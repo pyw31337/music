@@ -1,210 +1,245 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>탐색 · 렛츠뮤직</title>
-  <link rel="stylesheet" href="assets/app/app.css">
-  <style>
-    .toolbar { display: flex; gap: 12px; flex-wrap: wrap; margin: 20px 0; align-items: center; }
-    .toolbar input { flex: 1; min-width: 200px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; }
-    .filters { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
-    .filters button { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: #fff; cursor: pointer; font-size: 14px; }
-    .filters button.active { background: var(--ink); color: #fff; }
-    .work-card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.06); display: flex; gap: 16px; align-items: center; }
-    .work-card img { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; background: var(--bg-2); flex-shrink: 0; }
-    .work-card h3 { margin: 0 0 6px; font-size: 17px; }
-    .work-card p { margin: 4px 0; color: var(--mute); font-size: 14px; }
-    .play-btn { padding: 8px 16px; border-radius: 999px; background: var(--ink); color: #fff; border: none; cursor: pointer; white-space: nowrap; margin-left: auto; }
-    .pagination { display: flex; gap: 8px; justify-content: center; margin: 24px 0; }
-    .pagination button { padding: 8px 14px; border-radius: 6px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
-    .pagination button.active { background: var(--ink); color: #fff; }
-    .stats { color: var(--mute); font-size: 13px; margin-bottom: 8px; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#F6F1E6">
+<title>탐색 — 렛츠뮤직</title>
+<meta name="description" content="렛츠뮤직 카탈로그 탐색 — 장르·시대·무드·라이선스로 골라 바로 재생합니다.">
+<link rel="stylesheet" href="assets/base.css?v=20261207a">
+<link rel="stylesheet" href="assets/site.css?v=20261207a">
 </head>
 <body>
-  <header class="la-header">
-    <a class="la-logo" href="index.html">렛츠뮤직</a>
-    <nav class="la-nav">
-      <a href="index.html">홈</a>
+
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="index.html"><b>렛츠뮤직</b><span>VINYL ROOM</span></a>
+    <nav aria-label="주요">
+      <a href="index.html">턴테이블</a>
+      <a href="index.html#shelves">테마 선반</a>
       <a href="explore.html" aria-current="page">탐색</a>
-      <a href="player.html">내 플레이리스트</a>
-      <a href="stats.html">시각화</a>
+      <a href="stats.html">수집 현황</a>
+      <a href="frame.html">액자 모드</a>
     </nav>
-    <div class="spacer"></div>
-  </header>
-  <main class="wrap" style="padding-top:40px;">
-    <h1 class="serif" style="font-size:32px;">탐색</h1>
-    <div class="stats" id="stats"></div>
-    <div class="toolbar">
-      <input type="search" id="search" placeholder="한글·원제·작곡가·연주자 검색...">
+    <span class="grow"></span>
+    <span class="ticker"><i></i><span id="tickerText">카탈로그 불러오는 중</span></span>
+    <button class="menubtn" id="menuBtn" type="button" aria-label="메뉴" aria-expanded="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+  </div>
+  <div class="mobilenav" id="mobileNav">
+    <a href="index.html">턴테이블</a>
+    <a href="index.html#shelves">테마 선반</a>
+    <a href="explore.html" aria-current="page">탐색</a>
+    <a href="stats.html">수집 현황</a>
+    <a href="frame.html">액자 모드</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="pagehead">
+    <h1>탐색</h1>
+    <p>모든 곡이 렛츠뮤직 플레이어에서 즉시 재생됩니다. 표지는 원본 음반 레이블·앨범 아트입니다.</p>
+  </div>
+
+  <div class="filters" id="filters">
+    <label class="searchfield">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="6"/><path d="M13.5 13.5L18 18"/></svg>
+      <input id="q" type="search" placeholder="곡·작곡가·연주자 검색" autocomplete="off">
+    </label>
+    <div class="fgroup" id="genreGroup"><span>장르</span></div>
+    <div class="fgroup" id="eraGroup"><span>시대</span></div>
+    <div class="fgroup" id="moodGroup"><span>무드</span></div>
+    <div class="fgroup" id="licGroup"><span>라이선스</span></div>
+  </div>
+
+  <div class="count-line">
+    <span id="countLine">불러오는 중…</span>
+    <span style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <a class="chip" id="playFiltered" href="#">이 목록 재생</a>
+      <a class="chip" id="frameFiltered" href="#">액자 모드로</a>
+      <select id="sort" aria-label="정렬" style="border:1px solid var(--rule-2);background:transparent;border-radius:999px;padding:4px 10px;font-size:11.5px;color:var(--muted)">
+        <option value="reco">추천 순</option>
+        <option value="old">연대 순</option>
+        <option value="new">최근 연대 순</option>
+        <option value="title">제목 순</option>
+        <option value="dur">짧은 곡 순</option>
+      </select>
+    </span>
+  </div>
+
+  <div class="grid" id="grid"></div>
+  <button class="more" id="more" type="button">더 보기</button>
+  <div class="empty" id="empty" hidden>조건에 맞는 곡이 없습니다. 필터를 풀어 보세요.</div>
+
+  <section class="band">
+    <div class="band-head">
+      <div><h2>이 카탈로그에 대하여</h2><p>렛츠뮤직은 매일 새 음원을 검증해 더합니다.</p></div>
+      <a class="all" href="stats.html">수집 현황 보기</a>
     </div>
-    <div class="filters" id="genre-filters">
-      <button data-genre="all" class="active">전체 장르</button>
-    </div>
-    <div class="filters" id="era-filters">
-      <button data-era="all" class="active">전체 시대</button>
-    </div>
-    <div class="filters" id="theme-filters">
-      <button data-theme="all" class="active">전체 테마</button>
-    </div>
-    <div id="results"></div>
-    <div class="pagination" id="pagination"></div>
-  </main>
-  <script src="assets/app/catalog.js"></script>
-  <script src="assets/app/playlists.js"></script>
-  <script>
-    let allWorks = [];
-    let filtered = [];
-    let page = 1;
-    const PAGE_SIZE = 30;
-    let currentGenre = "all";
-    let currentEra = "all";
-    let currentTheme = "all";
+    <p class="prose">곡은 Internet Archive의 퍼블릭 도메인·크리에이티브 커먼즈 자료에서 모읍니다. 수집할 때마다 실제 파일을 확인한 뒤에만 목록에 올리고, 비음악(설교·라디오·인터뷰)과 라이선스가 불명확한 자료는 제외합니다. <b>모든 곡은 렛츠뮤직 화면에서 바로 재생</b>되며, 원본 아카이브 주소와 라이선스는 곡마다 함께 표시합니다.</p>
+  </section>
+</main>
 
-    async function load() {
-      const data = await loadLetsMusicCatalog();
-      allWorks = (data.works || []).filter(w => w.content_type !== "spoken_word");
-      document.getElementById("stats").textContent = `총 ${data.total_works || allWorks.length}곡 · 작곡가 ${data.total_composers || '-'} 명`;
+<footer>
+  <div class="wrap cols">
+    <span>렛츠뮤직 — 탐색</span>
+    <span id="footCounts">—</span>
+    <a href="https://archive.org" target="_blank" rel="noopener">음원 원본: Internet Archive</a>
+  </div>
+</footer>
 
-      const genres = [...new Set(allWorks.map(w => w.genre_ko || w.genre).filter(Boolean))].sort();
-      const eras = [...new Set(allWorks.map(w => w.era_ko || w.era).filter(Boolean))].sort();
-      const themes = [...new Set(allWorks.flatMap(w => w.themes || []))].sort();
+<div class="toast" id="toast" role="status"></div>
 
-      buildFilters("genre-filters", genres, "genre");
-      buildFilters("era-filters", eras, "era");
-      buildFilters("theme-filters", themes, "theme");
+<script src="assets/core.js?v=20261207a"></script>
+<script>
+(function () {
+  const $ = (s) => document.querySelector(s);
+  const P = LM.player;
+  const toast = LM.toast;
+  const PAGE = 60;
 
-      const params = new URLSearchParams(location.search);
-      const query = params.get("q") || "";
-      document.getElementById("search").value = query;
-      const requestedGenre = params.get("genre");
-      if (requestedGenre) {
-        const work = allWorks.find(w => w.genre === requestedGenre || w.genre_ko === requestedGenre);
-        currentGenre = work ? (work.genre_ko || work.genre) : requestedGenre;
-        document.querySelectorAll("#genre-filters button").forEach(button => {
-          button.classList.toggle("active", button.dataset.genre === currentGenre);
-        });
-      }
-      const requestedEra = params.get("era");
-      if (requestedEra) {
-        const work = allWorks.find(w => w.era === requestedEra || w.era_ko === requestedEra);
-        currentEra = work ? (work.era_ko || work.era) : requestedEra;
-        document.querySelectorAll("#era-filters button").forEach(button => {
-          button.classList.toggle("active", button.dataset.era === currentEra);
-        });
-      }
-      const requestedTheme = params.get("theme");
-      if (requestedTheme && themes.includes(requestedTheme)) {
-        currentTheme = requestedTheme;
-        document.querySelectorAll("#theme-filters button").forEach(button => {
-          button.classList.toggle("active", button.dataset.theme === currentTheme);
-        });
-      }
+  const state = {
+    q: LM.qs('q', ''), genre: LM.qs('g', ''), era: LM.qs('era', ''), mood: LM.qs('mood', ''),
+    lic: LM.qs('lic', ''), sort: LM.qs('sort', 'reco'), shown: PAGE,
+  };
+  let filtered = [];
 
-      apply();
-    }
+  const viz = new LM.Visualizer($('#spectrum') || document.createElement('canvas'), { bars: 48 });
+  P.use(viz);
 
-    function buildFilters(id, items, type) {
-      const el = document.getElementById(id);
-      items.forEach(v => {
-        const b = document.createElement("button");
-        b.textContent = v;
-        b.dataset[type] = v;
-        b.onclick = () => {
-          el.querySelectorAll("button").forEach(x => x.classList.remove("active"));
-          b.classList.add("active");
-          if (type === "genre") currentGenre = v;
-          if (type === "era") currentEra = v;
-          if (type === "theme") currentTheme = v;
-          apply();
-        };
-        el.appendChild(b);
-      });
-      const allBtn = el.querySelector("button");
-      if (allBtn) {
-        allBtn.onclick = () => {
-          el.querySelectorAll("button").forEach(x => x.classList.remove("active"));
-          allBtn.classList.add("active");
-          if (type === "genre") currentGenre = "all";
-          if (type === "era") currentEra = "all";
-          if (type === "theme") currentTheme = "all";
-          apply();
-        };
-      }
-    }
+  $('#menuBtn').addEventListener('click', () => {
+    const n = $('#mobileNav'); n.classList.toggle('open');
+    $('#menuBtn').setAttribute('aria-expanded', n.classList.contains('open'));
+  });
 
-    function apply() {
-      const q = document.getElementById("search").value.toLowerCase().trim();
-      filtered = allWorks.filter(w => {
-        const searchable = [w.title, w.title_ko, w.title_original, w.title_en, w.composer, w.lyricist, w.performer, w.conductor, w.ensemble, w.album, w.genre, w.genre_ko].filter(Boolean).join(" ").toLocaleLowerCase();
-        const matchQ = !q || searchable.includes(q);
-        const g = w.genre_ko || w.genre || "";
-        const e = w.era_ko || w.era || "";
-        const matchG = currentGenre === "all" || g === currentGenre;
-        const matchE = currentEra === "all" || e === currentEra;
-        const matchTheme = currentTheme === "all" || (w.themes || []).includes(currentTheme);
-        return matchQ && matchG && matchE && matchTheme;
-      });
-      page = 1;
-      render();
-    }
-
-    function render() {
-      const el = document.getElementById("results");
-      const start = (page - 1) * PAGE_SIZE;
-      const slice = filtered.slice(start, start + PAGE_SIZE);
-      el.innerHTML = slice.map(w => {
-        const hasRec = (w.recordings || []).length > 0;
-        const canPlay = musicHasPlayableRecording(w);
-        const img = w.image ? `<img src="${escapeHtml(w.image)}" alt="" loading="lazy" onerror="this.style.display='none'">` : `<img src="" alt="">`;
-        return `<article class="work-card">
-          ${img}
-          <div style="flex:1">
-            <h3>${escapeHtml(musicTitlePrimary(w))}</h3>
-            ${musicTitleOriginal(w) ? `<p><small>${escapeHtml(musicTitleOriginal(w))}</small></p>` : ''}
-          ${w.translation?.status === 'machine_draft' ? '<p><small>자동 번역 초안 · 검수 전</small></p>' : ''}
-          <p>${w.composer ? `작곡: ${escapeHtml(w.composer_ko || w.composer)}` : '작곡가 확인 중'} ${w.lyricist ? '· 작사: ' + escapeHtml(w.lyricist) : ''}${w.performer ? ' · 연주: ' + escapeHtml(w.performer) : ''}</p>
-          ${w.source_creator ? `<p>원본 크레딧: ${escapeHtml(w.source_creator)} · 작곡가 여부 미확인</p>` : ''}
-            ${w.album ? `<p>앨범: ${escapeHtml(w.album)}${w.track_number ? ` · ${escapeHtml(w.track_number)}` : ''}</p>` : ''}
-          ${(w.themes || []).length ? `<p>${w.themes.map(theme => `<span>${escapeHtml(theme)}</span>`).join(' · ')}</p>` : ''}
-            <p>${escapeHtml(w.era_ko || w.era || '')} · ${escapeHtml(w.genre_ko || w.genre || '')}</p>
-            <p>${escapeHtml(w.description_ko || w.description || '')}</p>
-          </div>
-            <div style="display:flex;gap:8px;align-items:center;margin-left:auto">${hasRec ? `<button class="play-btn" data-play="${escapeHtml(w.id || '')}">${canPlay ? '재생' : '권리 확인'}</button>` : ''}${canPlay ? `<button class="play-btn" style="background:#fff;color:var(--ink);border:1px solid var(--line-2)" data-save="${escapeHtml(w.id || '')}">저장</button>` : ''}</div>
-        </article>`;
-      }).join("") || "<p>검색 결과가 없습니다.</p>";
-      el.querySelectorAll("[data-play]").forEach(button => button.addEventListener("click", () => playWork(button.dataset.play)));
-      el.querySelectorAll("[data-save]").forEach(button => button.addEventListener("click", () => {
-        const saved = LetsMusicPlaylists.add(button.dataset.save);
-        if (saved) { button.textContent = "저장됨"; setTimeout(() => { button.textContent = "저장"; }, 1400); }
-      }));
-
-      const pages = Math.ceil(filtered.length / PAGE_SIZE);
-      const pag = document.getElementById("pagination");
-      pag.innerHTML = "";
-      for (let i = 1; i <= Math.min(pages, 10); i++) {
-        const b = document.createElement("button");
-        b.textContent = i;
-        if (i === page) b.classList.add("active");
-        b.onclick = () => { page = i; render(); window.scrollTo(0, 200); };
-        pag.appendChild(b);
-      }
-    }
-
-    function playWork(id) {
-      if (id) location.href = "player.html?id=" + encodeURIComponent(id);
-    }
-
-    function escapeHtml(s) {
-      return String(s).replace(/[&<>"']/g, c => ({'&':'&','<':'<','>':'>','"':'"',"'":"&#39;"}[c]));
-    }
-
-    document.getElementById("search").addEventListener("input", apply);
-    load().catch(error => {
-      document.getElementById("stats").textContent = "카탈로그를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.";
-      console.error(error);
+  function chips(el, items, key) {
+    el.querySelectorAll('.chip').forEach((c) => c.remove());
+    const all = document.createElement('button');
+    all.className = 'chip'; all.type = 'button'; all.textContent = '전체';
+    all.setAttribute('aria-pressed', String(!state[key]));
+    all.addEventListener('click', () => { state[key] = ''; state.shown = PAGE; sync(); });
+    el.appendChild(all);
+    items.forEach(([name, count]) => {
+      const b = document.createElement('button');
+      b.className = 'chip'; b.type = 'button';
+      b.textContent = `${name} ${count}`;
+      b.setAttribute('aria-pressed', String(state[key] === name));
+      b.addEventListener('click', () => { state[key] = state[key] === name ? '' : name; state.shown = PAGE; sync(); });
+      el.appendChild(b);
     });
-  </script>
+  }
+
+  function buildFilters() {
+    const m = LM.meta || {};
+    chips($('#genreGroup'), (m.genres || []).filter(([, c]) => c > 2).slice(0, 10), 'genre');
+    const decades = (m.decades || []).filter(([d]) => d >= 1900);
+    chips($('#eraGroup'), decades.slice(-8).map(([d, c]) => [d + '년대', c]), 'era');
+    chips($('#moodGroup'), (m.moods || []).slice(0, 6), 'mood');
+    const lic = (m.licenses || []).map(([name, c]) => [name, c]);
+    chips($('#licGroup'), lic, 'lic');
+  }
+
+  function matches(t) {
+    if (state.genre && t.genreKo !== state.genre) return false;
+    if (state.era) {
+      const dec = t.year ? Math.floor(t.year / 10) * 10 : null;
+      if (String(dec) !== String(state.era).replace('년대', '')) return false;
+    }
+    if (state.mood && !(t.moods || []).includes(state.mood)) return false;
+    if (state.lic && t.lic !== state.lic) return false;
+    if (state.q) {
+      const q = state.q.toLowerCase();
+      const hay = [t.title, t.titleKo, t.composer, t.composerKo, t.artist, t.album, t.genreKo, t.year].filter(Boolean).join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }
+
+  function sortTracks(list) {
+    const l = list.slice();
+    const reco = (t) => (t.composer ? -2 : 0) + (t.year && t.year < 1930 ? -1 : 0) + (t.moods || []).length * -0.2;
+    if (state.sort === 'old') l.sort((a, b) => (a.year || 9999) - (b.year || 9999));
+    else if (state.sort === 'new') l.sort((a, b) => (b.year || 0) - (a.year || 0));
+    else if (state.sort === 'title') l.sort((a, b) => String(a.titleKo || a.title).localeCompare(String(b.titleKo || b.title), 'ko'));
+    else if (state.sort === 'dur') l.sort((a, b) => (a.dur || 0) - (b.dur || 0));
+    else l.sort((a, b) => reco(a) - reco(b) || String(a.title).localeCompare(String(b.title)));
+    return l;
+  }
+
+  function sync() {
+    const u = new URLSearchParams();
+    for (const [k, v] of Object.entries({ q: state.q, g: state.genre, era: state.era, mood: state.mood, lic: state.lic, sort: state.sort })) {
+      if (v && !(k === 'sort' && v === 'reco')) u.set(k, v);
+    }
+    history.replaceState(null, '', location.pathname + (u.toString() ? '?' + u.toString() : ''));
+    const m = LM.meta || {};
+    buildFilters();
+    filtered = sortTracks((LM.tracks || []).filter(matches));
+    render();
+    $('#tickerText').innerHTML = `카탈로그 <b class="num">${LM.nf(m.total)}</b>곡 · 모두 즉시 재생`;
+    $('#footCounts').innerHTML = `전체 <b class="num">${LM.nf(m.total)}</b>곡 · 지금 조건 <b class="num">${LM.nf(filtered.length)}</b>곡`;
+    $('#frameFiltered').href = LM.frameHref('query:' + encodeURIComponent(JSON.stringify({ g: state.genre, era: state.era, mood: state.mood, lic: state.lic, q: state.q })), { theme: 'mood', go: 1 });
+  }
+
+  function card(t) {
+    return `<article class="card" data-id="${t.id}">
+      <div class="art" data-tid="${t.id}">${LM.cover(t)}
+        <button class="play" type="button" data-play="${t.id}" aria-label="${LM.esc(t.titleKo || t.title)} 재생">
+          <svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>
+        </button>
+        <button class="add" type="button" data-add="${t.id}">＋ 담기</button>
+      </div>
+      <h4><a href="${LM.trackHref(t)}">${LM.esc(t.titleKo || t.title)}</a></h4>
+      <p>${LM.esc(t.composerKo || t.composer || t.artist || '—')}</p>
+      <span class="dur">${t.genreKo || ''}${t.year ? ' · ' + t.year : ''}${t.dur ? ' · ' + LM.fmt(t.dur) : ''}</span>
+    </article>`;
+  }
+
+  function render() {
+    const list = filtered.slice(0, state.shown);
+    $('#grid').innerHTML = list.map(card).join('');
+    $('#countLine').textContent = `${LM.nf(filtered.length)}곡${filtered.length > state.shown ? ` · ${LM.nf(state.shown)}곡 표시 중` : ''}`;
+    $('#more').hidden = filtered.length <= state.shown;
+    $('#empty').hidden = filtered.length > 0;
+  }
+
+  document.addEventListener('click', (e) => {
+    const play = e.target.closest('[data-play]');
+    if (play) { P.play(play.dataset.play, filtered.map((t) => t.id)); return; }
+    const add = e.target.closest('[data-add]');
+    if (add) { LM.store.add(add.dataset.add); toast('내 플레이리스트에 담았습니다'); return; }
+    const c = e.target.closest('.card');
+    if (c && !e.target.closest('button') && !e.target.closest('a')) { P.play(c.dataset.id, filtered.map((t) => t.id)); }
+  });
+
+  let qt = null;
+  $('#q').addEventListener('input', (e) => {
+    state.q = e.target.value.trim();
+    state.shown = PAGE;
+    clearTimeout(qt); qt = setTimeout(sync, 180);
+  });
+  $('#sort').addEventListener('change', (e) => { state.sort = e.target.value; state.shown = PAGE; sync(); });
+  $('#more').addEventListener('click', () => { state.shown += PAGE; render(); });
+  $('#playFiltered').addEventListener('click', (e) => {
+    e.preventDefault();
+    if (!filtered.length) return;
+    P.play(filtered[0].id, filtered.map((t) => t.id));
+  });
+
+  P.on('state', (s) => {
+    document.querySelectorAll('.card').forEach((c) => c.classList.toggle('playing', s === 'playing' && P.current && c.dataset.id === P.current.id));
+  });
+
+  (async function boot() {
+    $('#q').value = state.q;
+    if (LM.fr) {}
+    const f = await LM.loadFeatured();
+    if (f.length) sync();
+    const all = await LM.loadAll();
+    if (all.length) { buildFilters(); sync(); }
+  })();
+})();
+</script>
 </body>
 </html>

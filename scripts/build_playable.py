@@ -1,0 +1,846 @@
+#!/usr/bin/env python3
+"""
+렛츠뮤직 playable catalog builder v1 (2026-12-07)
+
+본서비스에 노출되는 모든 곡이 렛츠뮤직 자체 <audio> 플레이어에서 즉시 재생되도록
+Internet Archive 아이템의 실제 파일 목록(/metadata/{id})에서 음원 URL을 확정하고,
+HTTP Range 요청으로 재생 가능 여부를 검증한 카탈로그를 만든다.
+
+원칙
+- 재생 가능(`stream` 확정 + 검증) 음원만 `data/playable_catalog.json.gz`에 들어간다.
+- 비음악(설교·라디오·인터뷰·팟캐스트·해시 문자열)은 수집 단계에서 제외한다.
+- 라이선스는 PD / CC0 / CC BY / CC BY-SA 만 통과. NC·ND·불명은 제외.
+- 이미지는 archive.org 아이템 이미지(78회전 레이블 스캔·앨범 아트)를 쓰고,
+  실패하면 화면에서 타이포 표지로 폴백한다(깨진 <img> 0건).
+- 매일 실행하면 커서(page)를 이어받아 새 음원을 조금씩 더 검증·복구한다.
+"""
+from __future__ import annotations
+
+import argparse
+import concurrent.futures as cf
+import gzip
+import html
+import json
+import os
+import re
+import sys
+import time
+import unicodedata
+import urllib.error
+import urllib.parse
+import urllib.request
+from collections import Counter, defaultdict
+from datetime import datetime, timezone
+from pathlib import Path
+
+DATA = Path(__file__).resolve().parent.parent / "data"
+CATALOG = DATA / "playable_catalog.json.gz"
+STATE = DATA / "playable_state.json"
+CURATION = DATA / "curation.json"
+FEATURED = DATA / "featured.json"
+UA = "letsmusic-catalog/1.0 (personal public-domain music archive; +https://pyw31337.github.io/music/)"
+
+# ---------------------------------------------------------------- 소스 정의
+# weight: 한 번 실행에서 페이지를 몇 장까지 볼지. 매일 커서를 이어받는다.
+SOURCES = [
+    {
+        "key": "78rpm-pd",
+        "label": "Internet Archive · 78회전 퍼블릭 도메인",
+        "query": 'collection:78rpm AND mediatype:audio AND licenseurl:*publicdomain* AND year:[1900 TO 1928]',
+        "pages": 6, "rows": 100, "rights": "pd-by-year",
+    },
+    {
+        "key": "gb-classical",
+        "label": "Internet Archive · Great 78 클래식",
+        "query": 'collection:georgeblood AND mediatype:audio AND year:[1900 TO 1928] AND subject:Classical',
+        "pages": 4, "rows": 100, "rights": "pd-by-year",
+    },
+    {
+        "key": "gb-instrumental",
+        "label": "Internet Archive · Great 78 기악",
+        "query": 'collection:georgeblood AND mediatype:audio AND year:[1900 TO 1928] AND subject:Instrumental',
+        "pages": 4, "rows": 100, "rights": "pd-by-year",
+    },
+    {
+        "key": "gb-opera",
+        "label": "Internet Archive · Great 78 오페라·성악",
+        "query": 'collection:georgeblood AND mediatype:audio AND year:[1900 TO 1928] AND subject:Opera',
+        "pages": 3, "rows": 100, "rights": "pd-by-year",
+    },
+    {
+        "key": "gb-vocal",
+        "label": "Internet Archive · Great 78 성악",
+        "query": 'collection:georgeblood AND mediatype:audio AND year:[1900 TO 1928] AND subject:Vocal',
+        "pages": 3, "rows": 100, "rights": "pd-by-year",
+    },
+    {
+        "key": "gb-jazz",
+        "label": "Internet Archive · Great 78 재즈",
+        "query": 'collection:georgeblood AND mediatype:audio AND year:[1900 TO 1928] AND subject:Jazz',
+        "pages": 3, "rows": 100, "rights": "pd-by-year",
+    },
+    {
+        "key": "gb-blues",
+        "label": "Internet Archive · Great 78 블루스",
+        "query": 'collection:georgeblood AND mediatype:audio AND year:[1900 TO 1928] AND subject:Blues',
+        "pages": 2, "rows": 100, "rights": "pd-by-year",
+    },
+    {
+        "key": "gb-folk",
+        "label": "Internet Archive · Great 78 포크",
+        "query": 'collection:georgeblood AND mediatype:audio AND year:[1900 TO 1928] AND subject:Folk',
+        "pages": 2, "rows": 100, "rights": "pd-by-year",
+    },
+    {
+        "key": "gb-dance",
+        "label": "Internet Archive · Great 78 춤곡",
+        "query": 'collection:georgeblood AND mediatype:audio AND year:[1900 TO 1928] AND subject:Dance',
+        "pages": 2, "rows": 100, "rights": "pd-by-year",
+    },
+    {
+        "key": "gb-country",
+        "label": "Internet Archive · Great 78 컨트리",
+        "query": 'collection:georgeblood AND mediatype:audio AND year:[1900 TO 1928] AND subject:Country',
+        "pages": 1, "rows": 100, "rights": "pd-by-year",
+    },
+    {
+        "key": "gb-popular",
+        "label": "Internet Archive · Great 78 대중음악",
+        "query": 'collection:georgeblood AND mediatype:audio AND year:[1900 TO 1928] AND subject:Popular',
+        "pages": 4, "rows": 100, "rights": "pd-by-year",
+    },
+    {
+        "key": "netlabels",
+        "label": "Internet Archive · 넷레이블 (CC)",
+        "query": 'collection:netlabels AND mediatype:audio',
+        "pages": 5, "rows": 100, "rights": "license-field",
+    },
+    {
+        "key": "musopen",
+        "label": "Internet Archive · Musopen",
+        "query": 'collection:musopen AND mediatype:audio',
+        "pages": 2, "rows": 100, "rights": "license-field",
+    },
+]
+
+# 비음악 — 메타데이터 어느 필드에든 있으면 제외
+SPOKEN = re.compile(
+    r"\b(sermons?|preach\w*|radio|airchecks?|podcasts?|interviews?|lectures?|speeches?|talks?\s+show|"
+    r"audiobooks?|audio\s*books?|storytelling|spoken\s*word|newscasts?|news\s*programs?|debates?|"
+    r"conferences?|emisi[oó]n|programa\s+de\s+radio|predigt|predik\w*|conferencia|"
+    r"field\s+recordings?|sound\s+effects?|test\s+tones?|tuning\s+note|"
+    r"documentar\w*|comedy\s+sketch|stand[\s-]?up)\b",
+    re.I,
+)
+SPOKEN_COLLECTIONS = {
+    "librivoxaudio", "radio", "radioprograms", "sermons", "podcasts", "audio_bookspoetry",
+    "oldradioprograms", "radioprograms", "78rpm_speech", "spokenword", "opensource_audio_speech",
+    "american_storytellers", "education", "news", "tvarchive",
+}
+BAD_SUBJECTS = {"speech", "spoken word", "comedy", "sermon", "field recording", "radio", "interview",
+                "audiobook", "poetry", "political", "lecture", "sound effect", "test"}
+HASH_TITLE = re.compile(r"^(?:[0-9a-f]{10,}|[A-Za-z0-9+/=]{24,})$")
+
+# 라이선스
+LICENSE_OK = [
+    (re.compile(r"publicdomain/zero|/zero/", re.I), "CC0", "크리에이티브 커먼즈 0 (퍼블릭 도메인 기증)"),
+    (re.compile(r"publicdomain/mark|/mark/|licenses/publicdomain", re.I), "PD", "퍼블릭 도메인 마크"),
+    (re.compile(r"licenses/by-sa/", re.I), "CC BY-SA", "크리에이티브 커먼즈 저작자표시-동일조건변경허락"),
+    (re.compile(r"licenses/by/", re.I), "CC BY", "크리에이티브 커먼즈 저작자표시"),
+]
+LICENSE_BAD = re.compile(r"by-nc|by-nd|/nc/|/nd/|sampling|devnations", re.I)
+
+# 장르
+GENRE_MAP = {
+    "jazz": ("재즈", "jazz"), "blues": ("블루스", "blues"), "classical": ("클래식", "classical"),
+    "opera": ("오페라", "opera"), "vocal": ("성악", "vocal"), "orchestral": ("관현악", "classical"),
+    "instrumental": ("기악", "classical"), "chamber": ("실내악", "classical"),
+    "piano": ("피아노", "classical"), "keyboard": ("건반", "classical"),
+    "folk": ("포크", "folk"), "country": ("컨트리", "folk"), "oldtime": ("옛 노래", "folk"),
+    "dance": ("춤곡", "dance"), "waltz": ("왈츠", "dance"), "tango": ("탱고", "world"),
+    "popular": ("대중음악", "popular"), "pop": ("팝", "popular"), "latin": ("라틴", "world"),
+    "world": ("월드", "world"), "gospel": ("가스펠", "gospel"), "christmas": ("크리스마스", "seasonal"),
+    "ragtime": ("래그타임", "jazz"), "march": ("행진곡", "march"), "military": ("군악", "march"),
+    "electronic": ("전자", "electronic"), "ambient": ("앰비언트", "electronic"),
+    "hip-hop": ("힙합", "electronic"), "hiphop": ("힙합", "electronic"), "rock": ("록", "rock"),
+    "indie": ("인디", "rock"), "acoustic": ("어쿠스틱", "folk"), "singer-songwriter": ("싱어송라이터", "folk"),
+    "soundtrack": ("사운드트랙", "stage"), "experimental": ("실험", "electronic"),
+    "chillout": ("칠아웃", "electronic"), "downtempo": ("다운템포", "electronic"),
+    "trip-hop": ("트립합", "electronic"), "lo-fi": ("로파이", "electronic"),
+}
+GENRE_KO = {v[1]: v[0] for v in GENRE_MAP.values()}
+ERA_LABEL = [(1900, "1890년대 이전"), (1910, "1900년대"), (1920, "1910년대"), (1930, "1920년대"),
+             (1950, "1930–40년대"), (1970, "1950–60년대"), (1990, "1970–80년대"),
+             (2010, "1990–2000년대"), (2100, "2010년대 이후")]
+
+# 주요 작곡가 한글명·생몰년 (UI 표기용). Open Opus 덤프에서 생몰년을 보강한다.
+COMPOSER_KO = {
+    "Johann Sebastian Bach": ("요한 제바스티안 바흐", "1685–1750"),
+    "Ludwig van Beethoven": ("루트비히 판 베토벤", "1770–1827"),
+    "Wolfgang Amadeus Mozart": ("볼프강 아마데우스 모차르트", "1756–1791"),
+    "Franz Schubert": ("프란츠 슈베르트", "1797–1828"),
+    "Frédéric Chopin": ("프레데리크 쇼팽", "1810–1849"),
+    "Frederic Chopin": ("프레데리크 쇼팽", "1810–1849"),
+    "Pyotr Ilyich Tchaikovsky": ("표트르 일리치 차이콥스키", "1840–1893"),
+    "Peter Ilyich Tchaikovsky": ("표트르 일리치 차이콥스키", "1840–1893"),
+    "Johannes Brahms": ("요하네스 브람스", "1833–1897"),
+    "Franz Liszt": ("프란츠 리스트", "1811–1886"),
+    "Giuseppe Verdi": ("주세페 베르디", "1813–1901"),
+    "Giacomo Puccini": ("자코모 푸치니", "1858–1924"),
+    "Antonín Dvořák": ("안토닌 드보르자크", "1841–1904"),
+    "Antonin Dvorak": ("안토닌 드보르자크", "1841–1904"),
+    "Richard Wagner": ("리하르트 바그너", "1813–1883"),
+    "Robert Schumann": ("로베르트 슈만", "1810–1856"),
+    "Felix Mendelssohn": ("펠릭스 멘델스존", "1809–1847"),
+    "Joseph Haydn": ("프란츠 요제프 하이든", "1732–1809"),
+    "Franz Joseph Haydn": ("프란츠 요제프 하이든", "1732–1809"),
+    "George Frideric Handel": ("게오르크 프리드리히 헨델", "1685–1759"),
+    "Georg Friedrich Händel": ("게오르크 프리드리히 헨델", "1685–1759"),
+    "Claude Debussy": ("클로드 드뷔시", "1862–1918"),
+    "Maurice Ravel": ("모리스 라벨", "1875–1937"),
+    "Sergei Rachmaninoff": ("세르게이 라흐마니노프", "1873–1943"),
+    "Sergei Rachmaninov": ("세르게이 라흐마니노프", "1873–1943"),
+    "Igor Stravinsky": ("이고르 스트라빈스키", "1882–1971"),
+    "Gustav Mahler": ("구스타프 말러", "1860–1911"),
+    "Johann Strauss II": ("요한 슈트라우스 2세", "1825–1899"),
+    "Johann Strauss Jr": ("요한 슈트라우스 2세", "1825–1899"),
+    "Johann Strauss Jr.": ("요한 슈트라우스 2세", "1825–1899"),
+    "Antonio Vivaldi": ("안토니오 비발디", "1678–1741"),
+    "George Gershwin": ("조지 거슈윈", "1898–1937"),
+    "Edvard Grieg": ("에드바르 그리그", "1843–1907"),
+    "Camille Saint-Saëns": ("카미유 생상스", "1835–1921"),
+    "Gabriel Fauré": ("가브리엘 포레", "1845–1924"),
+    "César Franck": ("세자르 프랑크", "1822–1890"),
+    "Bedřich Smetana": ("베드르지흐 스메타나", "1824–1884"),
+    "Jean Sibelius": ("장 시벨리우스", "1865–1957"),
+    "Nikolai Rimsky-Korsakov": ("니콜라이 림스키코르사코프", "1844–1908"),
+    "Modest Mussorgsky": ("모데스트 무소륵스키", "1839–1881"),
+    "Alexander Borodin": ("알렉산드르 보로딘", "1833–1887"),
+    "Gaetano Donizetti": ("가에타노 도니체티", "1797–1848"),
+    "Gioachino Rossini": ("조아키노 로시니", "1792–1868"),
+    "Ruggero Leoncavallo": ("루제로 레온카발로", "1857–1919"),
+    "Pietro Mascagni": ("피에트로 마스카니", "1863–1945"),
+    "Jules Massenet": ("쥘 마스네", "1842–1912"),
+    "Charles Gounod": ("샤를 구노", "1818–1893"),
+    "Jacques Offenbach": ("자크 오펜바흐", "1819–1880"),
+    "Arthur Sullivan": ("아서 설리번", "1842–1900"),
+    "Stephen Foster": ("스티븐 포스터", "1826–1864"),
+    "Scott Joplin": ("스콧 조플린", "1868–1917"),
+    "John Philip Sousa": ("존 필립 수자", "1854–1932"),
+    "Irving Berlin": ("어빙 벌린", "1888–1989"),
+    "Cole Porter": ("콜 포터", "1891–1964"),
+    "Jerome Kern": ("제롬 컨", "1885–1945"),
+    "Duke Ellington": ("듀크 엘링턴", "1899–1974"),
+    "W.C. Handy": ("W. C. 핸디", "1873–1958"),
+    "Pablo de Sarasate": ("파블로 데 사라사테", "1844–1908"),
+    "Niccolò Paganini": ("니콜로 파가니니", "1782–1840"),
+    "Mikhail Glinka": ("미하일 글린카", "1804–1857"),
+    "Carl Maria von Weber": ("카를 마리아 폰 베버", "1786–1826"),
+    "Christoph Willibald Gluck": ("크리스토프 빌리발트 글루크", "1714–1787"),
+    "Domenico Scarlatti": ("도메니코 스카를라티", "1685–1757"),
+    "Arcangelo Corelli": ("아르칸젤로 코렐리", "1653–1713"),
+    "Henry Purcell": ("헨리 퍼셀", "1659–1695"),
+    "Jean-Philippe Rameau": ("장필리프 라모", "1683–1764"),
+    "Isaac Albéniz": ("이사크 알베니스", "1860–1909"),
+    "Enrique Granados": ("엔리케 그라나도스", "1867–1916"),
+    "Manuel de Falla": ("마누엘 데 파야", "1876–1946"),
+    "Heitor Villa-Lobos": ("에이토르 빌라로부스", "1887–1959"),
+}
+
+# 한 사람의 성만으로 작곡가를 단정하기 위험한 성 — 정식 이름이 있어야만 인정
+AMBIGUOUS_SURNAMES = {"wagner", "strauss", "weber", "harris", "barber", "elgar", "foster", "sullivan",
+                      "bach", "mozart", "haydn", "schumann", "schubert", "fischer", "miller", "davis"}
+# 연주자로 더 유명해 단독으로는 작곡가로 세우지 않는 이름 (다른 작곡가가 함께 있으면 그쪽을 택한다)
+PERFORMER_LIKE = {"fritz kreisler", "enrico caruso", "john mccormack", "amelita galli-curci",
+                  "jascha heifetz", "mischa elman", "efrem zimbalist", "pablo casals"}
+
+STREAM_FORMATS = ["VBR MP3", "128Kbps MP3", "64Kbps MP3", "32Kbps MP3", "Ogg Vorbis", "Flac"]
+LABEL_LIMIT = 26  # 아이템 하나에서 가져올 최대 트랙(앨범) 수
+
+
+def log(*a):
+    print(*a, flush=True)
+
+
+def http_get(url: str, timeout: int = 30, tries: int = 3) -> bytes:
+    last = None
+    for i in range(tries):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*"})
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read()
+        except Exception as e:  # noqa: BLE001
+            last = e
+            time.sleep(0.6 * (i + 1))
+    raise last  # type: ignore[misc]
+
+
+def http_ok(url: str, timeout: int = 25) -> tuple[bool, int, str]:
+    """Range 요청으로 실제 오디오 응답을 확인한다. (HEAD는 302만 오므로 GET 2KB)"""
+    for i in range(2):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA, "Range": "bytes=0-2047"})
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                ct = (r.headers.get("Content-Type") or "").lower()
+                r.read(512)
+                return r.status in (200, 206) and ("audio" in ct or "octet-stream" in ct), r.status, ct
+        except urllib.error.HTTPError as e:
+            if e.code in (404, 403, 410):
+                return False, e.code, ""
+            time.sleep(0.5)
+        except Exception:  # noqa: BLE001
+            time.sleep(0.5)
+    return False, 0, ""
+
+
+def clean(s) -> str:
+    s = html.unescape(str(s or ""))
+    s = unicodedata.normalize("NFC", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def as_list(v) -> list:
+    if v is None:
+        return []
+    return v if isinstance(v, list) else [v]
+
+
+def parse_len(v) -> float | None:
+    if v is None:
+        return None
+    s = str(v).strip()
+    if not s:
+        return None
+    try:
+        if ":" in s:
+            parts = [float(p) for p in s.split(":")]
+            sec = 0.0
+            for p in parts:
+                sec = sec * 60 + p
+            return sec
+        return float(s)
+    except ValueError:
+        return None
+
+
+def license_of(meta: dict, rights_mode: str, year: int | None) -> tuple[str, str] | None:
+    lic = clean(meta.get("licenseurl"))
+    if lic:
+        if LICENSE_BAD.search(lic):
+            return None
+        for rx, name, desc in LICENSE_OK:
+            if rx.search(lic):
+                return name, desc
+        return None
+    if rights_mode == "pd-by-year" and year and year <= 1928:
+        return "PD", "1928년 이전 미국 발표 음반 — 퍼블릭 도메인"
+    return None
+
+
+def split_subjects(subjects: list[str]) -> list[str]:
+    out = []
+    for s in subjects:
+        for part in re.split(r"[;/,]", s):
+            part = part.strip()
+            if part:
+                out.append(part)
+    return out
+
+
+def genre_of(subjects: list[str], title: str) -> tuple[str, str] | None:
+    for s in subjects:
+        key = s.strip().lower()
+        if key in GENRE_MAP:
+            ko, fam = GENRE_MAP[key]
+            return ko, fam
+    t = title.lower()
+    for word, (ko, fam) in GENRE_MAP.items():
+        if re.search(r"\b" + re.escape(word) + r"\b", t):
+            return ko, fam
+    return None
+
+
+def default_genre(src_key: str) -> tuple[str, str]:
+    if src_key.startswith("78") or src_key.startswith("gb-"):
+        return "옛 노래", "folk"
+    if src_key.startswith("netlabels"):
+        return "전자", "electronic"
+    if src_key.startswith("musopen"):
+        return "클래식", "classical"
+    return "기타", "other"
+
+
+def is_nonmusic(meta: dict, title: str, subjects: list[str]) -> bool:
+    blob = " ".join([title] + subjects + as_list(meta.get("creator")) + [clean(meta.get("description"))[:400]])
+    if SPOKEN.search(blob):
+        return True
+    if {s.strip().lower() for s in subjects} & BAD_SUBJECTS:
+        return True
+    colls = {c.strip().lower() for c in as_list(meta.get("collection"))}
+    if colls & SPOKEN_COLLECTIONS:
+        return True
+    if HASH_TITLE.match(title.strip()):
+        return True
+    return False
+
+
+def era_of(year: int | None) -> str:
+    if not year:
+        return "연도 미상"
+    for edge, label in ERA_LABEL:
+        if year < edge:
+            return label
+    return "2000년대 이후"
+
+
+def mood_of(genre_ko: str, title: str, year: int | None) -> list[str]:
+    t = title.lower()
+    moods = []
+    if genre_ko in ("클래식", "피아노", "실내악", "기악"):
+        moods += ["집중", "새벽"]
+    if genre_ko in ("재즈", "블루스", "래그타임"):
+        moods += ["밤", "저녁"]
+    if genre_ko in ("포크", "옛 노래", "컨트리"):
+        moods += ["산책", "주말 아침"]
+    if genre_ko in ("전자", "앰비언트", "칠아웃"):
+        moods += ["집중", "밤"]
+    if genre_ko in ("춤곡", "왈츠"):
+        moods += ["저녁", "주말 아침"]
+    if genre_ko in ("오페라", "성악", "가스펠"):
+        moods += ["저녁"]
+    if re.search(r"lullab|berceuse|자장|nocturne|nacht|night|moon|달", t):
+        moods.append("밤")
+    if re.search(r"spring|fr[uü]hl|봄|morning|morgen", t):
+        moods.append("주말 아침")
+    return list(dict.fromkeys(moods))[:3]
+
+
+def build_composer_index(openopus_path: Path | None):
+    """이름·성씨 → 정식 표기. 동명이 성씨는 제외해 오분류를 막는다."""
+    full, by_surname = {}, defaultdict(list)
+    if openopus_path and openopus_path.exists():
+        try:
+            data = json.loads(openopus_path.read_text())
+            for c in data.get("composers", []):
+                name = clean(c.get("complete_name"))
+                if name:
+                    full[name.lower()] = name
+                    by_surname[c.get("name", "").lower()].append(name)
+        except Exception as e:  # noqa: BLE001
+            log("openopus load failed", e)
+    for name in COMPOSER_KO:
+        full.setdefault(name.lower(), name)
+        by_surname.setdefault(name.split()[-1].lower(), []).append(name)
+    unique = {k: v[0] for k, v in by_surname.items() if len(set(v)) == 1}
+    return full, unique
+
+
+def find_composer(creators: list[str], title: str, full: dict, surname: dict, context: str = "") -> tuple[str, str]:
+    """(composer 정식 표기, creator에서 매진 항목)
+    - 정식 이름 일치를 우선하고, 성만으로의 추정은 위험한 경우 건너뛴다.
+    - 연주자로 더 유명한 이름은 다른 작곡가가 함께 있을 때 양보한다.
+    - 작곡가의 성이 제목·식별자(context)에도 나타날 때만 인정해 원본 메타데이터의
+      잘못된 크레딧(예: 관계없는 곡에 붙은 이름)을 걸러낸다."""
+    hay = (title + " " + context).lower()
+
+    def corroborated(name: str) -> bool:
+        if not context and not title:
+            return True
+        parts = [p for p in re.split(r"[\s.]+", name.lower()) if len(p) > 2]
+        return any(p in hay for p in parts)
+
+    matches: list[tuple[str, str]] = []
+    for c in creators:
+        low = c.lower().strip()
+        base = re.sub(r"\(.*?\)", "", c).strip()
+        low2 = base.lower()
+        cand = None
+        if low in full:
+            cand = full[low]
+        elif low2 in full:
+            cand = full[low2]
+        else:
+            m = re.match(r"^([^,]+),\s*(.+)$", base)
+            if m and (m.group(2) + " " + m.group(1)).lower() in full:
+                cand = full[(m.group(2) + " " + m.group(1)).lower()]
+            else:
+                parts = base.split()
+                if parts:
+                    sn = parts[-1].lower().strip(".")
+                    long_enough = len(base) > len(sn) + 2 or (len(parts) == 1 and len(sn) >= 5)
+                    if sn in surname and long_enough and sn not in AMBIGUOUS_SURNAMES:
+                        cand = surname[sn]
+        if cand:
+            matches.append((cand, c))
+    matches = [m for m in matches if corroborated(m[0])]
+    if matches:
+        strong = [m for m in matches if m[0].lower() not in PERFORMER_LIKE]
+        return (strong or matches)[0]
+    # 제목에 성씨만 등장하는 경우 — 확실한 성만 인정
+    for sn, name in surname.items():
+        if len(sn) > 4 and sn not in AMBIGUOUS_SURNAMES and re.search(r"\b" + re.escape(sn) + r"\b", title, re.I):
+            return name, ""
+    return "", ""
+
+
+def pick_files(meta: dict) -> list[dict]:
+    files = meta.get("files") or []
+    out = []
+    for idx, f in enumerate(files):
+        fmt = (f.get("format") or "").strip()
+        name = f.get("name") or ""
+        low = name.lower()
+        if fmt not in STREAM_FORMATS:
+            continue
+        if not low.endswith((".mp3", ".ogg", ".flac")):
+            continue
+        dur = parse_len(f.get("length"))
+        if dur is None:
+            continue
+        out.append({"name": name, "format": fmt, "dur": dur, "title": clean(f.get("title")), "idx": idx,
+                    "artist": clean(f.get("artist")), "album": clean(f.get("album"))})
+    # 앨범 트랙은 파일 순서를 유지, 포맷은 mp3 우선
+    out.sort(key=lambda x: (0 if "mp3" in x["format"].lower() else 1 if "ogg" in x["format"].lower() else 2, x["idx"]))
+    # 같은 곡의 다른 포맷 중복 제거 (제목/길이 기준)
+    seen, uniq = set(), []
+    for f in out:
+        key = (re.sub(r"\W+", "", (f["title"] or f["name"]).lower()), round(f["dur"]))
+        if key in seen:
+            continue
+        seen.add(key)
+        uniq.append(f)
+    return uniq
+
+
+def stream_url(ident: str, name: str) -> str:
+    return "https://archive.org/download/" + urllib.parse.quote(ident) + "/" + urllib.parse.quote(name)
+
+
+def cover_of(ident: str, files: list[dict]) -> str:
+    # 아이템 이미지(78회전 레이블 스캔·자켓)를 우선 사용 — 실패 시 서비스 이미지
+    for pat in ("_itemimage.jpg", "itemimage.jpg", "_label.jpg"):
+        for f in files:
+            if f.get("name", "").lower().endswith(pat):
+                return stream_url(ident, f["name"])
+    return "https://archive.org/services/img/" + urllib.parse.quote(ident)
+
+
+def process_item(doc: dict, src: dict, comp_full: dict, comp_surname: dict) -> tuple[list[dict], str]:
+    ident = doc.get("identifier", "")
+    if not ident:
+        return [], "no-id"
+    try:
+        meta = json.loads(http_get("https://archive.org/metadata/" + urllib.parse.quote(ident)))
+    except Exception:  # noqa: BLE001
+        return [], "metadata-fail"
+    md = meta.get("metadata") or {}
+    files_all = meta.get("files") or []
+    title = clean(doc.get("title") or md.get("title"))
+    subjects = split_subjects([clean(s) for s in as_list(md.get("subject") or doc.get("subject"))])
+    creators = [clean(c) for c in as_list(md.get("creator") or doc.get("creator"))]
+    if is_nonmusic(md, title, subjects):
+        return [], "nonmusic"
+    year = None
+    for raw in (doc.get("year"), md.get("date"), md.get("year"), md.get("publicdate")):
+        m = re.search(r"(1[5-9]\d\d|20\d\d)", str(raw or ""))
+        if m:
+            year = int(m.group(1))
+            break
+    lic = license_of(md, src["rights"], year)
+    if not lic:
+        return [], "license"
+    g = genre_of(subjects, title) or default_genre(src["key"])
+    genre_ko, genre_fam = g
+
+    candidates = pick_files(meta)
+    if not candidates:
+        return [], "no-audio"
+    # 앨범(여러 트랙)은 최대 LABEL_LIMIT 곡까지 하나의 아이템으로 수용
+    album = bool(candidates[0].get("album") and len(candidates) > 1)
+    candidates = candidates[:LABEL_LIMIT]
+
+    composer, composer_creator = find_composer(creators, title, comp_full, comp_surname)
+    performers = [c for c in creators if c != composer_creator]
+    performer = " · ".join(performers[:2]) if performers else (clean(md.get("publisher")) or "")
+    publisher = clean(md.get("publisher"))
+    img = cover_of(ident, files_all)
+    out = []
+    for i, f in enumerate(candidates):
+        dur = f["dur"]
+        if dur < 40 or dur > 1800:
+            continue
+        if album:
+            raw = f.get("title") or f["name"].rsplit(".", 1)[0]
+            track_title = clean(re.sub(r"[_]+", " ", raw))
+            track_title = re.sub(r"^\d{1,2}\s*[-.]\s*", "", track_title).strip()
+            if not track_title or track_title.lower() in ("audio", "track") or track_title.lower() == title.lower():
+                track_title = f"{title} · {i + 1}"
+        else:
+            track_title = title
+        ok, status, ct = http_ok(stream_url(ident, f["name"]))
+        if not ok:
+            continue
+        tid = "ia-" + ident if not album else f"ia-{ident}-{i + 1}"
+        rec = {
+            "id": tid,
+            "title": track_title,
+            "artist": performer,
+            "composer": composer,
+            "creators": creators[:6],
+            "year": year,
+            "dur": round(dur, 1),
+            "genre": genre_fam,
+            "genreKo": genre_ko,
+            "moods": mood_of(genre_ko, track_title, year),
+            "lic": lic[0],
+            "licKo": lic[1],
+            "stream": stream_url(ident, f["name"]),
+            "page": "https://archive.org/details/" + ident,
+            "img": img,
+            "source": src["label"],
+            "publisher": publisher,
+            "subject": ", ".join(subjects[:4]),
+            "era": era_of(year),
+            "album": title if album else "",
+            "track": i + 1 if album else 0,
+            "pop": int(doc.get("downloads") or 0),
+            "added": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+        }
+        out.append(rec)
+    return out, ("ok" if out else "verify-fail")
+
+
+def search(src: dict, page: int) -> list[dict]:
+    params = {
+        "q": src["query"], "fl[]": ["identifier", "title", "creator", "year", "subject", "downloads"],
+        "sort[]": "downloads desc", "rows": src["rows"], "page": page, "output": "json",
+    }
+    url = "https://archive.org/advancedsearch.php?" + urllib.parse.urlencode(params, doseq=True)
+    try:
+        data = json.loads(http_get(url))
+        return data.get("response", {}).get("docs", [])
+    except Exception as e:  # noqa: BLE001
+        log("  search failed", src["key"], page, e)
+        return []
+
+
+def load_existing() -> dict:
+    if not CATALOG.exists():
+        return {"meta": {}, "tracks": [], "state": {"cursors": {}, "seen": []}}
+    with gzip.open(CATALOG, "rt", encoding="utf-8") as fh:
+        d = json.load(fh)
+    d.setdefault("tracks", [])
+    d.setdefault("meta", {})
+    return d
+
+
+def load_state() -> dict:
+    if STATE.exists():
+        try:
+            return json.loads(STATE.read_text())
+        except Exception:  # noqa: BLE001
+            pass
+    return {"cursors": {}, "seen": [], "runs": []}
+
+
+def merge_curation(tracks: list[dict]) -> list[dict]:
+    if not CURATION.exists():
+        return tracks
+    try:
+        cur = json.loads(CURATION.read_text())
+    except Exception:  # noqa: BLE001
+        log("curation.json parse failed")
+        return tracks
+    by_id = {t["id"]: t for t in tracks}
+    for cid, extra in cur.get("tracks", {}).items():
+        t = by_id.get(cid)
+        if not t:
+            continue
+        for k, v in extra.items():
+            if v not in (None, "", []):
+                t[k] = v
+    return tracks
+
+
+def normalize_tracks(tracks: list[dict]) -> list[dict]:
+    """카탈로그 전체에 규칙을 소급 적용한다 — 장르 재계산·연대 재계산·중복 제거."""
+    out, seen = [], {}
+    for t in tracks:
+        subs = split_subjects([s for s in (t.get("subject") or "").split(",") if s.strip()])
+        if subs:
+            t["subject"] = ", ".join(dict.fromkeys(subs))[:120]
+        if not t.get("genreKo") or t["genreKo"] == "기타":
+            g = genre_of(subs, t.get("title") or "")
+            if g:
+                t["genreKo"], t["genre"] = g
+        t["era"] = era_of(t.get("year"))
+        if not t.get("moods"):
+            t["moods"] = mood_of(t.get("genreKo") or "", t.get("title") or "", t.get("year"))
+        title = (t.get("title") or "").strip()
+        if len(title) < 2 or HASH_TITLE.match(title):
+            continue
+        key = (re.sub(r"[^\w가-힣]", "", title.lower()), re.sub(r"[^\w가-힣]", "", (t.get("artist") or "").lower())[:24])
+        prev = seen.get(key)
+        if prev:
+            # 같은 곡이면 다운로드가 많은(먼저 수집된) 쪽을 남긴다
+            if (t.get("pop") or 0) > (prev.get("pop") or 0):
+                out[out.index(prev)] = t
+                seen[key] = t
+            continue
+        seen[key] = t
+        out.append(t)
+    return out
+
+
+def build_meta(tracks: list[dict], picked_at: str) -> dict:
+    def cnt(key, top=14):
+        c = Counter(t.get(key) or "미상" for t in tracks)
+        return [[k, v] for k, v in c.most_common(top)]
+
+    composers = Counter(t["composer"] for t in tracks if t.get("composer"))
+    by_genre = defaultdict(int)
+    for t in tracks:
+        by_genre[t.get("genreKo") or "기타"] += 1
+    by_year = Counter()
+    for t in tracks:
+        if t.get("year"):
+            by_year[(t["year"] // 10) * 10] += 1
+    moods = Counter(m for t in tracks for m in (t.get("moods") or []))
+    return {
+        "updated": picked_at,
+        "total": len(tracks),
+        "children": sum(1 for t in tracks if t.get("track")),
+        "composers": len(composers),
+        "genres": [[k, v] for k, v in sorted(by_genre.items(), key=lambda x: -x[1])],
+        "decades": [[k, v] for k, v in sorted(by_year.items())],
+        "moods": [[k, v] for k, v in moods.most_common(8)],
+        "licenses": cnt("lic", 8),
+        "eras": cnt("era", 10),
+        "topComposers": [[k, v] for k, v in composers.most_common(18)],
+        "totalSeconds": round(sum(t.get("dur") or 0 for t in tracks)),
+        "sources": [["Internet Archive", len(tracks)]],
+        "verified": "모든 곡은 수집 시 실제 오디오 응답(Range 206)으로 재생 가능 여부를 확인했습니다.",
+    }
+
+
+def pick_featured(tracks: list[dict]) -> list[dict]:
+    """홈 액자·선반에 바로 쓰는 경량 파일 — 가장 먼저 로드된다."""
+    cur = {}
+    if CURATION.exists():
+        try:
+            cur = json.loads(CURATION.read_text())
+        except Exception:  # noqa: BLE001
+            cur = {}
+    hero_ids = cur.get("hero") or []
+    by_id = {t["id"]: t for t in tracks}
+    featured = [by_id[i] for i in hero_ids if i in by_id]
+    seen = {t["id"] for t in featured}
+    # 장르별로 곡을 채워 선반이 비지 않게 한다
+    by_genre = defaultdict(list)
+    for t in tracks:
+        by_genre[t.get("genreKo")].append(t)
+    for genre, items in by_genre.items():
+        items.sort(key=lambda t: (0 if t.get("composer") else 1, -(t.get("year") or 0)))
+        for t in items[:14]:
+            if t["id"] not in seen:
+                featured.append(t)
+                seen.add(t["id"])
+    return featured
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--sources", default="", help="comma separated source keys (기본: 모두)")
+    ap.add_argument("--pages", type=int, default=0, help="소스별 페이지 수 강제 지정")
+    ap.add_argument("--reset", action="store_true", help="카탈로그·커서를 새로 시작")
+    ap.add_argument("--openopus", default=str(DATA / "openopus_dump.json"))
+    args = ap.parse_args()
+
+    DATA.mkdir(parents=True, exist_ok=True)
+    t0 = time.time()
+    existing = {"meta": {}, "tracks": []} if args.reset else load_existing()
+    state = {"cursors": {}, "seen": [], "runs": []} if args.reset else load_state()
+    tracks = {t["id"]: t for t in existing["tracks"]}
+    seen = set(state.get("seen") or [])
+
+    comp_full, comp_surname = build_composer_index(Path(args.openopus))
+    sources = [s for s in SOURCES if not args.sources or s["key"] in args.sources.split(",")]
+    stats = Counter()
+
+    def checkpoint() -> None:
+        """페이지 단위 중간 저장 — 긴 백필이 중단되어도 진행을 잃지 않는다."""
+        now_s = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        tl = merge_curation(normalize_tracks(list(tracks.values())))
+        tl.sort(key=lambda t: (t.get("genreKo") or "", -(t.get("year") or 0), t.get("title") or ""))
+        meta_s = build_meta(tl, now_s)
+        meta_s["progress"] = True
+        tmp = CATALOG.with_suffix(".tmp")
+        with gzip.open(tmp, "wt", encoding="utf-8", compresslevel=9) as fh:
+            json.dump({"meta": meta_s, "tracks": tl}, fh, ensure_ascii=False, separators=(",", ":"))
+        tmp.replace(CATALOG)
+        state["seen"] = sorted(seen)[-400000:]
+        STATE.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
+
+    for src in sources:
+        pages = args.pages or src["pages"]
+        start = int(state["cursors"].get(src["key"], 1))
+        log(f"[{src['key']}] pages {start}..{start + pages - 1} — {src['label']}")
+        for page in range(start, start + pages):
+            docs = search(src, page)
+            if not docs:
+                break
+            todo = [d for d in docs if d.get("identifier") and d["identifier"] not in seen]
+            stats["candidates"] += len(todo)
+            with cf.ThreadPoolExecutor(max_workers=10) as ex:
+                futs = {ex.submit(process_item, d, src, comp_full, comp_surname): d for d in todo}
+                for fut in cf.as_completed(futs):
+                    d = futs[fut]
+                    try:
+                        recs, why = fut.result()
+                    except Exception as e:  # noqa: BLE001
+                        recs, why = [], "error:" + type(e).__name__
+                    seen.add(d["identifier"])
+                    stats[why] += 1
+                    for r in recs:
+                        if r["id"] not in tracks:
+                            tracks[r["id"]] = r
+                            stats["added"] += 1
+                            stats["added_" + r["genre"]] += 1
+            state["cursors"][src["key"]] = page + 1
+            checkpoint()
+            log(f"  page {page}: +{stats['added']} total {len(tracks)} ({why})")
+            time.sleep(0.25)
+        state["cursors"][src["key"]] = start + pages
+
+    tracks_list = merge_curation(normalize_tracks(list(tracks.values())))
+    tracks_list.sort(key=lambda t: (t.get("genreKo") or "", -(t.get("year") or 0), t.get("title") or ""))
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    meta = build_meta(tracks_list, now)
+    meta["run"] = {
+        "started": datetime.fromtimestamp(t0, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "seconds": round(time.time() - t0, 1),
+        "candidates": stats["candidates"], "added": stats["added"],
+        "rejected": {k: v for k, v in stats.items() if k in ("nonmusic", "license", "no-audio", "verify-fail", "no-genre", "metadata-fail")},
+    }
+    out = {"meta": meta, "tracks": tracks_list}
+    tmp = CATALOG.with_suffix(".tmp")
+    with gzip.open(tmp, "wt", encoding="utf-8", compresslevel=9) as fh:
+        json.dump(out, fh, ensure_ascii=False, separators=(",", ":"))
+    tmp.replace(CATALOG)
+
+    featured = pick_featured(tracks_list)[:120]
+    FEATURED.write_text(json.dumps({"updated": now, "meta": meta, "tracks": featured},
+                                   ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+    state["seen"] = sorted(seen)[-400000:]
+    state.setdefault("runs", []).append({"at": now, "added": stats["added"], "total": len(tracks_list)})
+    state["runs"] = state["runs"][-60:]
+    STATE.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
+
+    log(f"done: {len(tracks_list)} tracks, {len(featured)} featured, {time.time() - t0:.0f}s")
+    log("added by genre:", {k[6:]: v for k, v in stats.items() if k.startswith("added_")})
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

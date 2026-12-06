@@ -1,0 +1,64 @@
+/* 렛츠뮤직 v2 — 공용 바탕 */
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");
+@import url("https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Noto+Serif+KR:wght@400;500;600;700&display=swap");
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+html, body { overflow-x: clip; }
+body { margin: 0; word-break: keep-all; overflow-wrap: break-word; }
+img { display: block; max-width: 100%; }
+button, input, select { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 2px; }
+::selection { background: rgba(0,0,0,.12); }
+
+.cover-img { width: 100%; height: 100%; object-fit: cover; }
+.cover-gen {
+  container-type: inline-size;
+  width: 100%; height: 100%; position: relative; overflow: hidden;
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--cg-bg) 84%, #fff) 0%, var(--cg-bg) 62%, color-mix(in srgb, var(--cg-bg) 92%, #fff) 100%);
+  color: var(--cg-ink);
+  display: flex; flex-direction: column; justify-content: flex-end; padding: 11%;
+}
+.cover-gen::before {
+  content: ""; position: absolute; width: 76%; aspect-ratio: 1; border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--cg-ink) 32%, transparent);
+  right: -17%; top: -15%;
+}
+.cover-gen::after {
+  content: ""; position: absolute; inset: 7%; border: 1px solid color-mix(in srgb, var(--cg-ink) 16%, transparent);
+}
+.cg-imp { position: absolute; top: 8%; left: 8%; z-index: 1; font-size: clamp(3px, 3.2cqw, 9px); letter-spacing: .24em; text-transform: uppercase; opacity: .55; display: none; }
+@container (min-width: 120px) { .cg-imp { display: block; } }
+.cg-ini { position: relative; z-index: 1; font-family: "Instrument Serif", serif; font-size: clamp(10px, 19cqw, 88px); line-height: .9; letter-spacing: -.02em; }
+.cg-rule { position: relative; z-index: 1; width: 34%; height: 1px; background: currentColor; opacity: .5; margin: 10% 0 6%; }
+.cg-name { display: none; }
+
+.seal { width: 100%; height: 100%; color: currentColor; }
+.seal-ini { font-family: "Instrument Serif", serif; font-size: 30px; fill: currentColor; letter-spacing: -.02em; }
+.seal-name { font-family: "Pretendard Variable", sans-serif; font-weight: 600; fill: currentColor; }
+
+.eyebrow { font-size: 10.5px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; }
+.num { font-variant-numeric: tabular-nums; }
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.toast {
+  position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 16px);
+  background: #191712; color: #FBF7EF; padding: 11px 18px; border-radius: 999px;
+  font-size: 13px; opacity: 0; pointer-events: none; transition: .28s ease; z-index: 90;
+  box-shadow: 0 10px 30px rgba(0,0,0,.18); max-width: calc(100vw - 32px);
+}
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+.hr { height: 1px; background: currentColor; opacity: .16; border: 0; margin: 0; }
+
+.spin { animation: spin 6s linear infinite; animation-play-state: paused; }
+.spin.on { animation-play-state: running; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+}

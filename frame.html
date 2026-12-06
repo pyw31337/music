@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#F6F1E6">
+<title>액자 모드 — 렛츠뮤직</title>
+<link rel="stylesheet" href="assets/base.css?v=20261207a">
+<link rel="stylesheet" href="assets/site.css?v=20261207a">
+<style>
+  html,body{height:100%}
+  body{overflow:hidden;background:var(--paper)}
+  .frame{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--paper);overflow:hidden}
+  .frame.idle{cursor:none}
+
+  /* ---------- 시작 화면 ---------- */
+  .gate{position:absolute;inset:0;z-index:60;display:grid;place-items:center;background:
+    radial-gradient(1100px 600px at 70% 0%, #FFFDF8 0%, transparent 60%), var(--paper)}
+  .gate .inner{width:min(680px,calc(100vw - 48px));text-align:center}
+  .gate .eyebrow{color:var(--accent);letter-spacing:.26em;margin-bottom:14px}
+  .gate h1{font-family:var(--serif);font-weight:400;font-size:clamp(32px,5.4vw,58px);line-height:1.04;letter-spacing:-.02em;margin:0 0 10px}
+  .gate p{color:var(--muted);font-size:13.5px;margin:0 auto 22px;max-width:46ch}
+  .gate .themes{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:26px}
+  .gate .themes button{font-size:12px;border:1px solid var(--rule-2);border-radius:999px;padding:7px 14px;color:var(--muted)}
+  .gate .themes button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+  .gate .start{height:52px;padding:0 34px;border-radius:999px;background:var(--accent);color:#FBF7EF;font-size:14px;font-weight:700;
+    display:inline-flex;align-items:center;gap:10px;box-shadow:0 18px 34px -22px rgba(154,75,46,.9)}
+  .gate .start:hover{background:#863f26}
+  .gate .start svg{width:15px;height:15px;fill:currentColor}
+  .gate .tip{margin-top:18px;font-size:11px;color:var(--faint);letter-spacing:.02em}
+
+  /* ---------- 공통 HUD ---------- */
+  .hud{position:absolute;z-index:40;transition:opacity .45s ease, transform .45s ease}
+  .frame.idle .hud{opacity:0;pointer-events:none}
+  .topbar{top:0;left:0;right:0;display:flex;align-items:center;gap:18px;padding:max(16px,env(safe-area-inset-top)) clamp(16px,3vw,40px) 14px;
+    background:linear-gradient(180deg, color-mix(in srgb,var(--paper) 94%,transparent), transparent)}
+  .moodview .topbar{background:linear-gradient(180deg, rgba(246,241,230,.92), rgba(246,241,230,0))}
+  .topbar .listname{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .topbar .count{font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums}
+  .topbar .grow{flex:1}
+  .tbtn{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--rule-2);
+    font-size:11.5px;color:var(--ink-2);background:color-mix(in srgb,var(--paper) 70%,transparent)}
+  .tbtn:hover{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  .tbtn[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  .tbtn svg{width:13px;height:13px;fill:currentColor}
+
+  .bottombar{left:0;right:0;bottom:0;padding:20px clamp(16px,3vw,40px) max(20px,env(safe-area-inset-bottom));
+    background:linear-gradient(0deg, color-mix(in srgb,var(--paper) 95%,transparent), transparent)}
+  .progress{position:absolute;left:0;right:0;bottom:0;height:2px;background:rgba(0,0,0,.10)}
+  .progress i{display:block;height:100%;width:0;background:var(--ink);transition:width .3s linear}
+  .transport{display:flex;align-items:center;justify-content:center;gap:min(4vw,26px)}
+  .transport button{display:grid;place-items:center;color:var(--ink-2);width:44px;height:44px;border-radius:50%}
+  .transport button:hover{background:rgba(0,0,0,.06)}
+  .transport svg{width:20px;height:20px;fill:currentColor}
+  .transport .big{width:64px;height:64px;background:var(--ink);color:var(--paper)}
+  .transport .big svg{width:24px;height:24px}
+  .transport .big:hover{background:#2B251A}
+
+  /* ---------- LP 테마 ---------- */
+  .view{position:absolute;inset:0}
+  .lp{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:center;gap:clamp(20px,4vw,70px);
+    padding:clamp(64px,9vw,120px) clamp(24px,6vw,90px)}
+  .lp .meta-col{min-width:0}
+  .lp .kicker{font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:16px}
+  .lp h2{font-family:var(--serif);font-weight:400;font-size:clamp(30px,4.5vw,68px);line-height:1.03;letter-spacing:-.025em;margin:0 0 12px;text-wrap:balance}
+  .lp .who{font-size:clamp(13px,1.2vw,17px);color:var(--muted)}
+  .lp .who b{color:var(--ink-2)}
+  .lp .tags{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;font-size:11px;letter-spacing:.1em;color:var(--faint);text-transform:uppercase}
+  .lp .note{margin-top:22px;font-size:13px;line-height:1.8;color:var(--ink-2);max-width:44ch;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+  .lp .nextup{margin-top:26px;padding-top:12px;border-top:1px solid var(--rule);font-size:11.5px;color:var(--faint);max-width:44ch}
+  .lp .nextup b{color:var(--ink-2);font-weight:600}
+  .deckwrap{position:relative;width:100%;max-width:min(60vh,660px);justify-self:center;aspect-ratio:1}
+  .deckwrap .platter{inset:4%}
+  .deckwrap .disc{inset:4%}
+  .deckwrap .label{width:36%}
+  .deckwrap .label .cg-ini{font-size:60px}
+  .deckwrap .tonearm{right:-3%;width:44%}
+  .deckwrap .plinth{position:absolute;inset:-4% -4% -8% -4%;border-radius:50%;
+    box-shadow:0 44px 90px -46px rgba(30,24,14,.6)}
+  .spectrum{position:absolute;left:0;right:0;bottom:78px;height:56px;color:var(--teal);opacity:.85;pointer-events:none}
+  .moodview .spectrum{color:#2F5E5F}
+
+  /* ---------- 무드(그림) 테마 ---------- */
+  .mood{overflow:hidden}
+  .mood .bg,.mood .bg2{position:absolute;inset:0;background-size:cover;background-position:center;transition:opacity 1.6s ease;filter:saturate(.96)}
+  .mood .bg{opacity:1}.mood .bg2{opacity:0}
+  .mood::after{content:"";position:absolute;inset:0;background:
+    linear-gradient(180deg, rgba(246,241,230,.30) 0%, rgba(246,241,230,.06) 40%, rgba(246,241,230,.82) 88%)}
+  .mood .caption{position:absolute;right:clamp(16px,3vw,40px);top:70px;text-align:right;z-index:3;max-width:min(46vw,420px)}
+  .mood .caption b{display:block;font-family:var(--serif);font-size:15px;font-weight:400}
+  .mood .caption span{font-size:10.5px;color:var(--muted)}
+  .mood .content{position:absolute;left:0;right:0;bottom:clamp(96px,13vh,150px);z-index:3;padding:0 clamp(20px,6vw,90px)}
+  .mood .content .kicker{font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:12px}
+  .mood h2{font-family:var(--serif);font-weight:400;font-size:clamp(28px,4.6vw,62px);line-height:1.04;letter-spacing:-.02em;margin:0 0 8px;text-wrap:balance}
+  .mood .who{font-size:clamp(12.5px,1.1vw,16px);color:var(--ink-2)}
+  .mood .note{margin-top:14px;font-size:12.5px;line-height:1.75;color:var(--ink-2);max-width:60ch;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .mood.tall .content{bottom:120px}
+
+  /* ---------- 파동·해설 테마 ---------- */
+  .wave{display:grid;grid-template-rows:auto 1fr auto;padding:clamp(64px,9vw,110px) clamp(20px,6vw,90px) 90px}
+  .wave .head{display:flex;justify-content:space-between;gap:20px;align-items:flex-end;flex-wrap:wrap}
+  .wave .kicker{font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:10px}
+  .wave h2{font-family:var(--serif);font-weight:400;font-size:clamp(26px,3.7vw,52px);line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+  .wave .who{font-size:12.5px;color:var(--muted);margin-top:8px}
+  .wave .bigwave{display:flex;align-items:center;min-height:0}
+  .wave canvas{width:100%;height:min(34vh,300px);color:var(--teal)}
+  .wave .cards{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(20px,4vw,64px);align-items:end}
+  .wave .note{font-size:13px;line-height:1.85;color:var(--ink-2)}
+  .wave .lyric{font-family:var(--serif);font-size:14.5px;line-height:1.7;color:var(--ink-2);max-height:34vh;overflow:hidden}
+  .wave .lyric .ko{font-family:var(--sans);font-size:12.5px;color:var(--muted);margin-top:10px;padding-top:10px;border-top:1px solid var(--rule)}
+  .wave .none{font-size:12px;color:var(--faint)}
+
+  /* 노트 시트 */
+  .sheet{position:absolute;right:clamp(12px,3vw,40px);top:64px;bottom:96px;width:min(400px,calc(100vw - 24px));z-index:45;
+    background:color-mix(in srgb,var(--paper) 96%,transparent);border:1px solid var(--rule);box-shadow:0 40px 80px -50px rgba(0,0,0,.45);
+    padding:22px 22px 24px;overflow:auto;display:none}
+  .sheet.open{display:block}
+  .sheet h3{font-family:var(--serif);font-weight:400;font-size:22px;margin:0 0 4px;letter-spacing:-.01em}
+  .sheet .sub{font-size:11.5px;color:var(--muted);margin:0 0 16px}
+  .sheet dl{font-size:12px;margin:0 0 14px}
+  .sheet dl div{display:grid;grid-template-columns:66px 1fr;gap:10px;padding:6px 0;border-top:1px solid var(--rule)}
+  .sheet dl dt{color:var(--faint)}
+  .sheet dl dd{margin:0;color:var(--ink-2)}
+  .sheet p{font-size:12.5px;line-height:1.8;color:var(--ink-2)}
+  .sheet .close{position:absolute;top:14px;right:14px;width:26px;height:26px;display:grid;place-items:center;color:var(--faint)}
+  .sheet .playlist{list-style:none;margin:14px 0 0;padding:0}
+  .sheet .playlist li{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--rule);font-size:12px;cursor:pointer}
+  .sheet .playlist li span:first-child{color:var(--faint);font-variant-numeric:tabular-nums}
+  .sheet .playlist li b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+  .sheet .playlist li em{font-style:normal;color:var(--faint);font-size:10.5px}
+  .sheet .playlist li.on b{color:var(--accent)}
+
+  @media (max-width:900px){
+    .lp{grid-template-columns:1fr;gap:20px;padding-top:76px;align-content:center;text-align:center;justify-items:center}
+    .lp .meta-col{order:2}
+    .lp .note,.lp .nextup{display:none}
+    .deckwrap{max-width:min(46vh,420px);order:1}
+    .lp .tags{justify-content:center}
+    .spectrum{bottom:76px;height:44px}
+    .wave .cards{grid-template-columns:1fr}
+    .wave .lyric{display:none}
+  }
+  @media (max-width:640px){
+    .topbar{padding-top:max(12px,env(safe-area-inset-top));gap:10px}
+    .tbtn{padding:0 10px;font-size:10.5px}
+    .tbtn span{display:none}
+    .lp h2{font-size:clamp(24px,7.4vw,34px)}
+    .mood .content{bottom:110px}
+    .mood .note{display:none}
+    .mood .caption{top:58px;max-width:70vw}
+    .wave{padding-top:70px;padding-bottom:96px}
+    .bottombar{padding-bottom:max(16px,env(safe-area-inset-bottom))}
+    .gate .themes button{font-size:11px;padding:6px 11px}
+  }
+</style>
+</head>
+<body>
+
+<div class="frame" id="frame">
+  <!-- 시작 화면 -->
+  <div class="gate" id="gate">
+    <div class="inner">
+      <div class="eyebrow" id="gateList">렛츠뮤직 · 액자 모드</div>
+      <h1 id="gateTitle">액자 모드</h1>
+      <p id="gateDesc">선반을 전체화면으로 열고 LP를 돌립니다. 테마를 바꾸면 그림 배경과 파동·해설 화면으로 전환됩니다.</p>
+      <div class="themes" id="gateThemes">
+        <button type="button" data-theme="lp" aria-pressed="true">LP 턴테이블</button>
+        <button type="button" data-theme="mood" aria-pressed="false">감성 배경</button>
+        <button type="button" data-theme="wave" aria-pressed="false">파동·해설</button>
+      </div>
+      <button class="start" id="startBtn" type="button">
+        <svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>액자 시작
+      </button>
+      <div class="tip">전체화면 · 화면 꺼짐 방지 · 키보드 Space/←/→/T · 나가기 Esc</div>
+    </div>
+  </div>
+
+  <!-- 뷰 -->
+  <section class="view lp" id="viewLP" hidden>
+    <div class="meta-col">
+      <div class="kicker" id="lpKicker">NOW SPINNING</div>
+      <h2 id="lpTitle">—</h2>
+      <div class="who" id="lpWho"></div>
+      <div class="tags" id="lpTags"></div>
+      <p class="note" id="lpNote"></p>
+      <p class="nextup" id="lpNext"></p>
+    </div>
+    <div class="deckwrap">
+      <div class="plinth"></div>
+      <div class="platter"></div>
+      <div class="disc" id="disc"><div class="label" id="label"></div></div>
+      <div class="spindle"></div>
+      <svg class="tonearm" id="tonearm" viewBox="0 0 220 300" aria-hidden="true">
+        <circle cx="176" cy="42" r="27" fill="#CFC6B4"/><circle cx="176" cy="42" r="27" fill="none" stroke="#7C7260" stroke-width="1.4"/>
+        <circle cx="176" cy="42" r="12" fill="#8E8471"/><circle cx="176" cy="42" r="4" fill="#3A342A"/>
+        <path d="M170 58 L136 176 L118 214" stroke="#B9AF9B" stroke-width="7" stroke-linecap="round" fill="none"/>
+        <path d="M170 58 L136 176 L118 214" stroke="#EDE6D6" stroke-width="2" stroke-linecap="round" fill="none" opacity=".7"/>
+        <g transform="translate(108,214) rotate(24)"><rect x="-9" y="-6" width="30" height="17" rx="3" fill="#2A2620"/>
+          <rect x="14" y="-3" width="16" height="11" rx="2" fill="#CFC6B4"/><circle cx="18" cy="8" r="1.6" fill="#F6F1E6"/></g>
+        <rect x="166" y="14" width="20" height="10" rx="3" fill="#7C7260"/>
+      </svg>
+    </div>
+  </section>
+
+  <section class="view mood" id="viewMood" hidden>
+    <div class="bg" id="bgA"></div>
+    <div class="bg2" id="bgB"></div>
+    <div class="caption" id="moodCaption"></div>
+    <div class="content">
+      <div class="kicker" id="moodKicker">ESSENTIAL</div>
+      <h2 id="moodTitle">—</h2>
+      <div class="who" id="moodWho"></div>
+      <p class="note" id="moodNote"></p>
+    </div>
+  </section>
+
+  <section class="view wave" id="viewWave" hidden>
+    <div class="head">
+      <div>
+        <div class="kicker" id="waveKicker">LISTENING</div>
+        <h2 id="waveTitle">—</h2>
+        <div class="who" id="waveWho"></div>
+      </div>
+      <div class="eyebrow" id="waveMeta" style="color:var(--faint)"></div>
+    </div>
+    <div class="bigwave"><canvas id="bigwave" aria-hidden="true"></canvas></div>
+    <div class="cards">
+      <div>
+        <div class="eyebrow" style="color:var(--faint);margin-bottom:8px">작품 해설</div>
+        <p class="note" id="waveNote"></p>
+      </div>
+      <div>
+        <div class="eyebrow" style="color:var(--faint);margin-bottom:8px">가사</div>
+        <div class="lyric" id="waveLyric"></div>
+      </div>
+    </div>
+  </section>
+
+  <canvas class="spectrum" id="smallwave" aria-hidden="true"></canvas>
+
+  <!-- HUD -->
+  <div class="hud topbar">
+    <span class="listname" id="hudList">렛츠뮤직</span>
+    <span class="count" id="hudCount">—</span>
+    <span class="grow"></span>
+    <button class="tbtn" type="button" data-theme="lp" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="2"/></svg><span>LP</span></button>
+    <button class="tbtn" type="button" data-theme="mood" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 15l5-5 4 4 3-3 4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><span>배경</span></button>
+    <button class="tbtn" type="button" data-theme="wave" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 12h3l2-6 3 12 3-9 2 3h5" fill="none" stroke="currentColor" stroke-width="1.7"/></svg><span>파동</span></button>
+    <button class="tbtn" type="button" id="btnSheet"><svg viewBox="0 0 24 24"><path d="M5 5h14v14H5z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 9h8M8 13h8" stroke="currentColor" stroke-width="1.6"/></svg><span>해설</span></button>
+    <button class="tbtn" type="button" id="btnFs" aria-label="전체화면"><svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z"/></svg></button>
+    <button class="tbtn" type="button" id="btnExit" aria-label="나가기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" fill="none"/></svg></button>
+  </div>
+
+  <div class="hud bottombar">
+    <div class="transport">
+      <button type="button" id="prevBtn" aria-label="이전 곡"><svg viewBox="0 0 24 24"><path d="M7 6h2v12H7zM18 6v12l-9-6z"/></svg></button>
+      <button type="button" class="big" id="playBtn" aria-label="재생"><svg id="playIcon" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></button>
+      <button type="button" id="nextBtn" aria-label="다음 곡"><svg viewBox="0 0 24 24"><path d="M15 6h2v12h-2zM6 6v12l9-6z"/></svg></button>
+    </div>
+    <div class="progress"><i id="progressBar"></i></div>
+  </div>
+
+  <div class="sheet" id="sheet">
+    <button class="close" id="sheetClose" type="button" aria-label="닫기">✕</button>
+    <h3 id="sheetTitle">—</h3>
+    <p class="sub" id="sheetSub"></p>
+    <div id="sheetBody"></div>
+    <div class="eyebrow" style="color:var(--faint);margin:18px 0 6px">이 목록</div>
+    <ul class="playlist" id="sheetList"></ul>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="assets/core.js?v=20261207a"></script>
+<script>
+(function () {
+  const $ = (s) => document.querySelector(s);
+  const P = LM.player;
+  const toast = LM.toast;
+  const frame = $('#frame');
+
+  const params = new URLSearchParams(location.search);
+  const listRef = params.get('list') || 'shelf:classic';
+  const startId = params.get('start');
+  let theme = params.get('theme') || localStorage.getItem('letsmusic.frameTheme') || 'lp';
+  const autoGo = params.get('go') === '1';
+
+  let list = [];
+  let listName = '렛츠뮤직';
+  let started = false;
+  let sheetOpen = false;
+  let wakeLock = null;
+  let artPool = [];
+  let artIdx = 0;
+  let bgFlip = false;
+  let artTimer = null;
+
+  /* ---------------- 목록 해석 ---------------- */
+  function resolveList() {
+    const [kind, ...rest] = listRef.split(':');
+    const arg = rest.join(':');
+    const all = LM.tracks || [];
+    let ids = [];
+    if (kind === 'shelf') {
+      const s = LM.shelves.find((x) => x.id === arg);
+      const hits = s ? all.filter(s.match) : [];
+      hits.sort((a, b) => (b.composer ? 1 : 0) - (a.composer ? 1 : 0) || (a.year || 9999) - (b.year || 9999));
+      ids = hits.slice(0, 60).map((t) => t.id);
+      listName = s ? s.name : '테마 선반';
+    } else if (kind === 'mood') {
+      ids = all.filter((t) => (t.moods || []).includes(arg)).slice(0, 60).map((t) => t.id);
+      listName = arg + ' 무드';
+    } else if (kind === 'genre') {
+      ids = all.filter((t) => t.genreKo === arg).slice(0, 60).map((t) => t.id);
+      listName = arg;
+    } else if (kind === 'mine') {
+      ids = LM.store.read().filter((id) => LM.byId[id]);
+      listName = '나만의 플레이리스트';
+    } else if (kind === 'track') {
+      const t = LM.byId[arg]; const g = t ? t.genreKo : null;
+      ids = (g ? all.filter((x) => x.genreKo === g).slice(0, 40) : [arg]).map((x) => x.id);
+      if (t && !ids.includes(t.id)) ids.unshift(t.id);
+      listName = t ? '한 곡에서 시작' : '렛츠뮤직';
+    } else if (kind === 'query') {
+      let q = {};
+      try { q = JSON.parse(decodeURIComponent(arg)); } catch (e) { q = {}; }
+      ids = all.filter((t) => {
+        if (q.g && t.genreKo !== q.g) return false;
+        if (q.mood && !(t.moods || []).includes(q.mood)) return false;
+        if (q.lic && t.lic !== q.lic) return false;
+        if (q.era && String(t.year ? Math.floor(t.year / 10) * 10 : '') !== String(q.era)) return false;
+        if (q.q && !JSON.stringify(t).toLowerCase().includes(String(q.q).toLowerCase())) return false;
+        return true;
+      }).slice(0, 60).map((t) => t.id);
+      listName = '탐색 결과';
+    }
+    if (!ids.length) {
+      ids = all.filter((t) => t.composer).slice(0, 40).map((t) => t.id);
+      listName = '렛츠뮤직 선반';
+    }
+    list = ids;
+    const at = startId && ids.includes(startId) ? ids.indexOf(startId) : 0;
+    P.setQueue(ids, at);
+  }
+
+  /* ---------------- 시각화 ---------------- */
+  const small = new LM.Visualizer($('#smallwave'), { bars: 84, color: '#2F5E5F' });
+  const big = new LM.Visualizer($('#bigwave'), { bars: 120, color: '#2F5E5F' });
+  P.use(small); P.use(big);
+
+  /* ---------------- 렌더 ---------------- */
+  const KEY_LABEL = { lp: 'LP 턴테이블', mood: '감성 배경', wave: '파동·해설' };
+
+  function setTheme(t, announce) {
+    theme = t;
+    localStorage.setItem('letsmusic.frameTheme', t);
+    document.querySelectorAll('[data-theme]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.theme === t)));
+    $('#viewLP').hidden = t !== 'lp';
+    $('#viewMood').hidden = t !== 'mood';
+    $('#viewWave').hidden = t !== 'wave';
+    $('#smallwave').hidden = t !== 'lp';
+    frame.classList.toggle('moodview', t === 'mood');
+    if (t === 'mood') startArt();
+    if (announce) toast(KEY_LABEL[t] + ' 테마');
+    if (t !== 'mood') stopArt();
+    setTimeout(() => { small.resize(); big.resize(); }, 60);
+  }
+
+  function renderTrack(t) {
+    if (!t) return;
+    const who = `${LM.esc(t.composerKo || t.composer || t.artist || '연주자 미상')}${t.artist && t.composer ? ' · ' + LM.esc(t.artist) : ''}`;
+    // LP
+    $('#lpTitle').textContent = t.titleKo || t.title;
+    $('#lpWho').innerHTML = who;
+    $('#lpKicker').textContent = `${t.genreKo || '음악'} · ${t.year || '연도 미상'} · ${t.lic || 'PD'}`;
+    $('#lpTags').innerHTML = [`<span>${LM.esc(t.era || '')}</span>`, `<span>${LM.esc(t.licKo || '퍼블릭 도메인')}</span>`, `<span>${LM.fmt(t.dur)}</span>`].join('');
+    $('#lpNote').textContent = t.note || '';
+    const nx = P.queue[(P.index + 1) % Math.max(1, P.queue.length)];
+    const nt = nx ? LM.byId[nx] : null;
+    $('#lpNext').innerHTML = nt ? `다음 · <b>${LM.esc(nt.titleKo || nt.title)}</b> — ${LM.esc(nt.composerKo || nt.artist || '')}` : '';
+    $('#label').innerHTML = LM.cover(t) + `<span class="label-tag"><b>LET'S MUSIC</b>${LM.esc(t.lic || '')} · ${t.year || '—'}</span>`;
+    $('#label').dataset.tid = t.id;
+    // MOOD
+    $('#moodTitle').textContent = t.titleKo || t.title;
+    $('#moodWho').innerHTML = who;
+    $('#moodKicker').textContent = `${(t.moods || [])[0] || t.genreKo || 'ESSENTIAL'} · ${t.year || '연도 미상'}`;
+    $('#moodNote').textContent = t.note || '';
+    // WAVE
+    $('#waveTitle').textContent = t.titleKo || t.title;
+    $('#waveWho').innerHTML = who;
+    $('#waveKicker').textContent = `${t.genreKo || '음악'} · ${LM.fmt(t.dur)}`;
+    $('#waveMeta').textContent = `${t.lic || 'PD'} · ${t.year || ''}`;
+    $('#waveNote').textContent = t.note || '이 작품에 대한 해설이 아직 없습니다.';
+    $('#waveLyric').innerHTML = t.lyrics
+      ? `<div>${t.lyrics.lines.map((l) => LM.esc(l)).join('<br>')}</div>${t.lyrics.ko ? `<div class="ko">${t.lyrics.ko.map((l) => LM.esc(l)).join('<br>')}</div>` : ''}`
+      : '<p class="none">기악곡 — 연결된 가사가 없습니다.</p>';
+    // HUD
+    $('#hudCount').textContent = `${P.index + 1} / ${P.queue.length}`;
+    $('#hudList').textContent = listName;
+    $('#sheetTitle').textContent = t.titleKo || t.title;
+    $('#sheetSub').textContent = `${t.composerKo || t.composer || t.artist || ''}${t.composerKo && t.composer ? ' · ' + t.composer : ''}`;
+    $('#sheetBody').innerHTML = `
+      <p>${LM.esc(t.note || '해설이 아직 없습니다.')}</p>
+      <dl>
+        <div><dt>연주</dt><dd>${LM.esc(t.artist || '—')}</dd></div>
+        <div><dt>수록</dt><dd>${LM.esc(t.album || '—')}</dd></div>
+        <div><dt>연대</dt><dd>${LM.esc(t.year ? t.year + '년' : '연도 미상')}${t.era ? ' · ' + LM.esc(t.era) : ''}</dd></div>
+        <div><dt>라이선스</dt><dd>${LM.esc(t.lic || 'PD')} · ${LM.esc(t.licKo || '')}</dd></div>
+        <div><dt>출처</dt><dd><a href="${LM.esc(t.page)}" target="_blank" rel="noopener" style="border-bottom:1px solid var(--rule-2)">${LM.esc(t.source || 'Internet Archive')} ↗</a></dd></div>
+      </dl>`;
+    renderSheetList();
+    document.title = `${t.titleKo || t.title} — 렛츠뮤직 액자`;
+    if (theme === 'mood') startArt(true);
+  }
+
+  function renderSheetList() {
+    const items = P.queue.slice(0, 60).map((id, i) => {
+      const t = LM.byId[id]; if (!t) return '';
+      return `<li data-goto="${id}" class="${P.current && P.current.id === id ? 'on' : ''}"><span>${String(i + 1).padStart(2, '0')}</span>
+        <span><b>${LM.esc(t.titleKo || t.title)}</b><em>${LM.esc(t.composerKo || t.artist || '')}</em></span><span>${LM.fmt(t.dur)}</span></li>`;
+    }).join('');
+    $('#sheetList').innerHTML = items;
+  }
+
+  /* ---------------- 그림 배경 ---------------- */
+  const MOOD_MAP = { '밤': 'night', '새벽': 'solitude', '집중': 'calm', '저녁': 'warm', '산책': 'spring', '주말 아침': 'spring' };
+  function buildArtPool(t) {
+    const lists = LM.art.lists || {};
+    let key = null;
+    for (const m of (t && t.moods) || []) { if (lists[MOOD_MAP[m]]) { key = MOOD_MAP[m]; break; } }
+    const pool = (key && lists[key]) || lists.highlights || lists.calm || [];
+    return pool.slice(0, 40);
+  }
+  function showArt(force) {
+    if (!artPool.length) return;
+    const art = artPool[artIdx % artPool.length];
+    artIdx++;
+    const url = art.im || art.th;
+    const visible = bgFlip ? $('#bgA') : $('#bgB');
+    const incoming = bgFlip ? $('#bgB') : $('#bgA');
+    incoming.style.backgroundImage = `url("${url}")`;
+    incoming.style.opacity = '1';
+    visible.style.opacity = '0';
+    bgFlip = !bgFlip;
+    $('#moodCaption').innerHTML = `<b>${LM.esc(art.t || '')}</b><span>${LM.esc([art.a, art.y, art.m].filter(Boolean).join(' · '))}</span>`;
+  }
+  function startArt(rebuild) {
+    stopArt();
+    if (rebuild || !artPool.length) { artPool = buildArtPool(P.current); artIdx = 0; }
+    if (!artPool.length) return;
+    showArt(true);
+    artTimer = setInterval(showArt, 24000);
+  }
+  function stopArt() { if (artTimer) clearInterval(artTimer); artTimer = null; }
+
+  /* ---------------- 재생 상태 ---------------- */
+  function paintState(on) {
+    $('#disc').classList.toggle('on', on);
+    $('#tonearm').classList.toggle('on', on);
+    $('#playIcon').innerHTML = on ? '<path d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z"/>' : '<path d="M8 5.5v13l11-6.5z"/>';
+  }
+  P.on('track', renderTrack);
+  P.on('state', paintState);
+  P.on('time', (cur) => {
+    const d = P.audio.duration || (P.current && P.current.dur) || 0;
+    $('#progressBar').style.width = (d ? Math.min(100, (cur / d) * 100) : 0) + '%';
+  });
+  P.on('error', () => {
+    toast('재생에 실패해 다음 곡으로 넘어갑니다');
+    setTimeout(() => P.next(true), 1200);
+  });
+  P.on('blocked', () => toast('재생 버튼을 눌러 주세요'));
+
+  $('#playBtn').addEventListener('click', () => P.toggle());
+  $('#prevBtn').addEventListener('click', () => P.prev());
+  $('#nextBtn').addEventListener('click', () => P.next());
+
+  /* ---------------- HUD 자동 숨김 ---------------- */
+  let idleT = null;
+  function wake() {
+    frame.classList.remove('idle');
+    clearTimeout(idleT);
+    idleT = setTimeout(() => { if (started && !sheetOpen) frame.classList.add('idle'); }, 3600);
+  }
+  ['pointermove', 'pointerdown', 'keydown', 'touchstart'].forEach((ev) => addEventListener(ev, wake, { passive: true }));
+
+  /* ---------------- 전체화면 · 화면 유지 ---------------- */
+  function enterFs() {
+    const el = document.documentElement;
+    const fn = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!fn) return;
+    try { const r = fn.call(el); if (r && r.catch) r.catch(() => {}); } catch (e) { /* iOS 사파리 미지원 */ }
+  }
+  function exitFs() {
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      try { const r = (document.exitFullscreen || document.webkitExitFullscreen).call(document); if (r && r.catch) r.catch(() => {}); } catch (e) { /* 무시 */ }
+    }
+  }
+  async function keepAwake() {
+    try { if ('wakeLock' in navigator && !wakeLock) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) { /* 미지원 */ }
+  }
+  $('#btnFs').addEventListener('click', () => {
+    if (document.fullscreenElement) { exitFs(); } else { enterFs(); keepAwake(); }
+    wake();
+  });
+  $('#btnExit').addEventListener('click', () => {
+    exitFs();
+    if (history.length > 1) history.back(); else location.href = 'index.html';
+  });
+
+  /* ---------------- 시트 ---------------- */
+  function toggleSheet(open) {
+    sheetOpen = open === undefined ? !sheetOpen : open;
+    $('#sheet').classList.toggle('open', sheetOpen);
+    if (sheetOpen) wake();
+    else idleT = setTimeout(() => frame.classList.add('idle'), 1800);
+  }
+  $('#btnSheet').addEventListener('click', () => toggleSheet());
+  $('#sheetClose').addEventListener('click', () => toggleSheet(false));
+  document.addEventListener('click', (e) => {
+    const go = e.target.closest('[data-goto]');
+    if (go) { P.play(go.dataset.goto, P.queue); toggleSheet(false); return; }
+    const th = e.target.closest('[data-theme]');
+    if (th) { setTheme(th.dataset.theme, true); wake(); }
+  });
+
+  /* ---------------- 키보드 ---------------- */
+  document.addEventListener('keydown', (e) => {
+    if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+    if (!started) { if (e.key === 'Enter' || e.code === 'Space') { start(); e.preventDefault(); } return; }
+    if (e.code === 'Space') { e.preventDefault(); P.toggle(); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); P.next(); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); P.prev(); }
+    else if (e.key.toLowerCase() === 't') { const order = ['lp', 'mood', 'wave']; setTheme(order[(order.indexOf(theme) + 1) % 3], true); }
+    else if (e.key.toLowerCase() === 'n') toggleSheet();
+    else if (e.key.toLowerCase() === 'f') { document.fullscreenElement ? exitFs() : enterFs(); }
+    else if (e.key === 'Escape') { if (sheetOpen) toggleSheet(false); }
+    wake();
+  });
+
+  /* 스와이프 */
+  let tx = 0, ty = 0;
+  addEventListener('touchstart', (e) => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+  addEventListener('touchend', (e) => {
+    const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+    if (Math.abs(dx) > 60 && Math.abs(dy) < 50) { dx < 0 ? P.next() : P.prev(); }
+  }, { passive: true });
+
+  /* ---------------- 시작 ---------------- */
+  async function start() {
+    started = true;
+    $('#gate').style.display = 'none';
+    enterFs();
+    keepAwake();
+    setTheme(theme, false);
+    try { await P.play(P.queue[P.index] || list[0], list); } catch (e) { /* 사용자가 다시 누르면 재생 */ }
+    renderTrack(P.current || LM.byId[list[0]]);
+    paintState(P.playing);
+    wake();
+  }
+  function paintGate() {
+    const n = list.length;
+    const total = list.reduce((a, id) => a + ((LM.byId[id] && LM.byId[id].dur) || 0), 0);
+    $('#gateList').textContent = `렛츠뮤직 · ${listName}`;
+    $('#gateTitle').textContent = listName;
+    $('#gateDesc').textContent = n
+      ? `${n}곡 · ${LM.fmtLong(total)} · 모든 곡 렛츠뮤직 자체 재생 · 테마를 바꾸면 그림 배경과 파동·해설 화면으로 전환됩니다.`
+      : '재생할 곡을 찾지 못했습니다.';
+    document.querySelectorAll('#gateThemes button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.theme === theme)));
+  }
+  document.querySelectorAll('#gateThemes button').forEach((b) => b.addEventListener('click', () => {
+    theme = b.dataset.theme;
+    localStorage.setItem('letsmusic.frameTheme', theme);
+    document.querySelectorAll('#gateThemes button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.theme === theme)));
+    document.querySelectorAll('[data-theme]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.theme === theme)));
+  }));
+  $('#startBtn').addEventListener('click', start);
+
+  (async function boot() {
+    await LM.loadFeatured();
+    await LM.loadArt();
+    await LM.loadAll();
+    resolveList();
+    paintGate();
+    setTheme(theme, false);
+    if (autoGo) start();
+    else wake();
+  })();
+})();
+</script>
+</body>
+</html>
