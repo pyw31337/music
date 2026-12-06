@@ -1,0 +1,52 @@
+/* Let's Music — Let's Art 디자인 시스템 반영 */
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");
+@import url("https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600;700&display=swap");
+
+:root {
+  --bg: #F5F2EC;
+  --bg-2: #EDE9E1;
+  --card: #FFFFFF;
+  --ink: #16181A;
+  --ink-2: #474A4C;
+  --mute: #686B6A;
+  --faint: #8F8E89;
+  --line: #E2DED6;
+  --line-2: #D3CEC3;
+  --teal: #5B9A9B;
+  --teal-d: #2F5E5F;
+  --font-sans: "Pretendard Variable", Pretendard, sans-serif;
+  --font-serif: "Noto Serif KR", serif;
+  --r-md: 16px;
+  --maxw: 1312px;
+  --gutter: clamp(16px, 4.4vw, 64px);
+  --header-h: 72px;
+  --sec-gap: 88px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 15px; line-height: 1.6; min-height: 100vh; }
+.wrap { max-width: calc(var(--maxw) + 2 * var(--gutter)); margin: 0 auto; padding: 0 var(--gutter); }
+.la-header { position: sticky; top: 0; z-index: 50; height: var(--header-h); display: flex; align-items: center; gap: 40px; padding: 0 var(--gutter); background: rgba(245,242,236,.92); backdrop-filter: blur(14px); }
+.la-logo { font-family: var(--font-serif); font-weight: 700; font-size: 22px; }
+.la-nav { display: flex; gap: 28px; font-weight: 600; }
+.la-nav a[aria-current="page"] { opacity: 1; }
+.la-nav a { opacity: .62; }
+.spacer { flex: 1; }
+.la-search input { border: 1px solid var(--line-2); border-radius: 999px; padding: 8px 14px; background: transparent; }
+
+.hx { height: 60vh; min-height: 400px; background: linear-gradient(135deg, #2F5E5F, #5B9A9B); color: #fff; display: flex; align-items: center; padding: 0 var(--gutter); }
+.hc h1 { font-family: var(--font-serif); font-size: clamp(36px, 5vw, 56px); font-weight: 600; letter-spacing: -0.04em; line-height: 1.2; }
+.ey { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 12px; }
+.btn { display: inline-flex; align-items: center; height: 48px; padding: 0 24px; border-radius: 999px; font-weight: 700; background: #fff; color: var(--ink); margin-top: 20px; }
+
+.sec { padding-top: var(--sec-gap); }
+.sh h2 { font-family: var(--font-serif); font-size: 34px; font-weight: 600; }
+.arts { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 18px; }
+.ar .ph { height: 180px; border-radius: var(--r-md); overflow: hidden; background: var(--bg-2); }
+.ar .ph img { width: 100%; height: 100%; object-fit: cover; }
+.ar h4 { margin-top: 10px; font-size: 16px; }
+.eras { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 18px; }
+.moods { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+.mood { position: relative; height: 280px; border-radius: 22px; overflow: hidden; color: #fff; }
+.mood img { width: 100%; height: 100%; object-fit: cover; }
+.mood .t { position: absolute; bottom: 20px; left: 20px; }
