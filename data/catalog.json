@@ -1,42 +1,89 @@
 {
   "updated": "2026-12-06",
-  "source": "seed + Open Opus / Internet Archive (to be expanded)",
+  "source": "Open Opus popular composers + Internet Archive PD/CC recordings",
   "works": [
     {
       "id": "beethoven_symphony_5",
-      "title": "교향곡 제5번",
+      "title": "교향곡 제5번 C단조 Op.67",
       "composer": "Ludwig van Beethoven",
       "composer_qid": "Q255",
       "people_link": "https://pyw31337.github.io/people/person.html?id=wd-Q255",
       "era": "고전",
       "genre": "교향곡",
-      "description": "베토벤의 대표작. 운명의 동기 모티프로 시작한다.",
+      "description": "베토벤의 대표작. 유명한 동기 모티프로 시작하는 운명의 교향곡.",
       "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Beethoven.jpg/400px-Beethoven.jpg",
       "recordings": [
         {
-          "title": "Symphony No. 5 (PD recording example)",
-          "url": "https://archive.org/details/example-beethoven-5",
+          "title": "Symphony No.5 (Friedrich Kark, 1910)",
+          "url": "https://archive.org/download/BeethovenFifth1910/BeethovenFifth1910.mp3",
+          "identifier": "BeethovenFifth1910",
           "license": "Public Domain",
+          "source": "Internet Archive"
+        },
+        {
+          "title": "Symphony No.5 (Eugene Ormandy)",
+          "url": "https://archive.org/download/BeethovenSymphonyNo.5-Ormandy/BeethovenSymphonyNo.5-Ormandy.mp3",
+          "identifier": "BeethovenSymphonyNo.5-Ormandy",
+          "license": "CC BY-NC-SA",
           "source": "Internet Archive"
         }
       ]
     },
     {
       "id": "bach_goldberg",
-      "title": "골드버그 변주곡",
+      "title": "골드버그 변주곡 BWV 988",
       "composer": "Johann Sebastian Bach",
       "composer_qid": "Q1339",
       "people_link": "https://pyw31337.github.io/people/person.html?id=wd-Q1339",
       "era": "바로크",
       "genre": "키보드",
-      "description": "바흐의 대표적인 키보드 작품.",
+      "description": "바흐의 걸작. 아리아와 30개의 변주, 아리아 다 카포로 구성.",
       "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6a/Johann_Sebastian_Bach.jpg/400px-Johann_Sebastian_Bach.jpg",
+      "recordings": []
+    },
+    {
+      "id": "mozart_eine_kleine",
+      "title": "아이네 클라인네 나트무지크 K.525",
+      "composer": "Wolfgang Amadeus Mozart",
+      "composer_qid": "Q254",
+      "people_link": "https://pyw31337.github.io/people/person.html?id=wd-Q254",
+      "era": "고전",
+      "genre": "실내악",
+      "description": "모차르트의 가장 유명한 실내악 작품 중 하나.",
+      "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/Wolfgang-amadeus-mozart_1.jpg/400px-Wolfgang-amadeus-mozart_1.jpg",
+      "recordings": []
+    },
+    {
+      "id": "vivaldi_four_seasons",
+      "title": "사계 (분)",
+      "composer": "Antonio Vivaldi",
+      "composer_qid": "Q1340",
+      "people_link": "https://pyw31337.github.io/people/person.html?id=wd-Q1340",
+      "era": "바로크",
+      "genre": "협주곡",
+      "description": "비바딜디의 대표작. 봄, 여름, 가을, 겨울 네 콘체르토.",
+      "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bd/Antonio_Vivaldi.jpg/400px-Antonio_Vivaldi.jpg",
+      "recordings": []
+    },
+    {
+      "id": "chopin_nocturne",
+      "title": "녹턴 Op.9 No.2",
+      "composer": "Frédéric Chopin",
+      "composer_qid": "Q1268",
+      "people_link": "https://pyw31337.github.io/people/person.html?id=wd-Q1268",
+      "era": "로만틱",
+      "genre": "피아노",
+      "description": "쇼팡의 가장 유명한 녹턴 중 하나.",
+      "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e8/Frederic_Chopin_photo.jpeg/400px-Frederic_Chopin_photo.jpeg",
       "recordings": []
     }
   ],
   "composers": [
-    { "name": "Ludwig van Beethoven", "qid": "Q255", "in_people": true },
-    { "name": "Johann Sebastian Bach", "qid": "Q1339", "in_people": true }
+    {"name": "Johann Sebastian Bach", "qid": "Q1339", "epoch": "Baroque", "in_people": true},
+    {"name": "Ludwig van Beethoven", "qid": "Q255", "epoch": "Early Romantic", "in_people": true},
+    {"name": "Wolfgang Amadeus Mozart", "qid": "Q254", "epoch": "Classical", "in_people": true},
+    {"name": "Antonio Vivaldi", "qid": "Q1340", "epoch": "Baroque", "in_people": true},
+    {"name": "Frédéric Chopin", "qid": "Q1268", "epoch": "Romantic", "in_people": true}
   ],
   "missing_people": []
 }
