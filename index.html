@@ -27,7 +27,7 @@
 </head>
 <body>
   <header class="la-header">
-    <a class="la-logo" href="/">렛츠뮤직</a>
+    <a class="la-logo" href="index.html">렛츠뮤직</a>
     <nav class="la-nav">
       <a href="index.html" aria-current="page">홈</a>
       <a href="explore.html">탐색</a>
@@ -42,12 +42,12 @@
     <div class="hero-mini" id="featured"></div>
 
     <section class="shelf">
-      <div class="shelf-header"><h2>차트</h2><a href="explore.html">더보기</a></div>
+      <div class="shelf-header"><h2>감상 가능한 작품</h2><a href="explore.html">전체 보기</a></div>
       <div class="row" id="charts"></div>
     </section>
 
     <section class="shelf">
-      <div class="shelf-header"><h2>플레이리스트</h2></div>
+      <div class="shelf-header"><h2>장르 바로가기</h2></div>
       <div class="row" id="playlists"></div>
     </section>
 
@@ -62,13 +62,13 @@
     </section>
 
     <section class="shelf">
-      <div class="shelf-header"><h2>인기 작곡가</h2></div>
+      <div class="shelf-header"><h2>작품 수 많은 작곡가</h2></div>
       <div class="row" id="composers"></div>
     </section>
   </main>
 
   <footer style="padding:40px 0; text-align:center; color:var(--mute); font-size:13px;">
-    렛츠뮤직 · PD/저작권 없는 음원
+    렛츠뮤직 · 퍼블릭 도메인·CC 녹음 링크 · 개별 권리는 원본 페이지에서 확인
   </footer>
 
   <script>
@@ -85,6 +85,7 @@
 
     async function load() {
       const res = await fetch("data/catalog.json");
+      if (!res.ok) throw new Error(`catalog.json: HTTP ${res.status}`);
       const data = await res.json();
       const works = data.works || [];
       const composers = data.composers || [];
@@ -158,7 +159,10 @@
     document.getElementById("q").addEventListener("keydown", e => {
       if (e.key === "Enter") location.href = "explore.html?q=" + encodeURIComponent(e.target.value);
     });
-    load();
+    load().catch(error => {
+      document.getElementById("featured").textContent = "음원 카탈로그를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.";
+      console.error(error);
+    });
   </script>
 </body>
 </html>
