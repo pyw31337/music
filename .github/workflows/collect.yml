@@ -4,13 +4,17 @@ on:
   pull_request:
     paths:
       - 'data/catalog.json.gz'
+      - 'data/observability/latest.json'
       - 'scripts/validate_catalog.py'
+      - 'scripts/build_observability.py'
       - '.github/workflows/collect.yml'
   push:
     branches: [main]
     paths:
       - 'data/catalog.json.gz'
+      - 'data/observability/latest.json'
       - 'scripts/validate_catalog.py'
+      - 'scripts/build_observability.py'
       - '.github/workflows/collect.yml'
 
 jobs:

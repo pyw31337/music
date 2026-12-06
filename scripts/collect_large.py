@@ -18,6 +18,7 @@ import os
 from package_catalog import package_catalog
 
 FETCH_FAILURES = []
+FETCH_SUCCESSES = 0
 
 DATA_DIR = Path(__file__).parent.parent / "data"
 CATALOG = Path(os.environ.get("LETS_MUSIC_SOURCE_CATALOG", DATA_DIR / "catalog.json"))
@@ -52,10 +53,13 @@ ERA_KO = {
 }
 
 def fetch_json(url: str, timeout=40):
+    global FETCH_SUCCESSES
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "LetsMusicCollector/6.0"})
         with urllib.request.urlopen(req, timeout=timeout) as r:
-            return json.loads(r.read().decode("utf-8"))
+            result = json.loads(r.read().decode("utf-8"))
+            FETCH_SUCCESSES += 1
+            return result
     except Exception as e:
         print(f"Fetch error: {e}")
         FETCH_FAILURES.append({"url": url, "error": str(e)})
@@ -323,6 +327,13 @@ def main():
         "total_works": len(all_works),
         "total_composers": len(composers),
         "last_added": len(new_works),
+        "last_collection": {
+            "observed_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+            "added": len(new_works),
+            "request_successes": FETCH_SUCCESSES,
+            "request_failures": len(FETCH_FAILURES),
+            "failed_sources": sorted({urllib.parse.urlparse(item["url"]).hostname or "unknown" for item in FETCH_FAILURES}),
+        },
         "note": "Incremental. Images via archive.org/services/img. Korean labels included.",
         "composers": top_composers,
         "works": all_works

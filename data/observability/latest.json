@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0.0",
+  "service": "music",
+  "observed_at": "2026-12-06T11:46:11.343507Z",
+  "run_id": "music-20261206T114611.343507Z-2d2633fb0f",
+  "note": "Collected and analyzed locally on the iMac; only the compressed public catalog and aggregate telemetry are published. Raw catalog remains on the external LETS data volume.",
+  "stages": {
+    "collect": {
+      "status": "success",
+      "ok": 818,
+      "fail": null,
+      "source_requests_succeeded": null,
+      "failed_sources": [],
+      "artifact": true
+    },
+    "analyze": {
+      "status": "success",
+      "ok": 16884,
+      "fail": 0
+    },
+    "quality": {
+      "status": "success",
+      "blocking_issue_count": 0,
+      "quality_issue_count": 381,
+      "legacy_warning_counts": {
+        "mojibake_titles": 66,
+        "metadata_only_works_without_recordings": 315
+      },
+      "catalog_validation": "structural validation passed; warnings describe legacy metadata gaps",
+      "artifact": true
+    },
+    "publish": {
+      "status": "prepared",
+      "artifact": "data/catalog.json.gz"
+    }
+  },
+  "counts": {
+    "records": 16884,
+    "increment": 818,
+    "recordings": 16569,
+    "compressed_bytes": 1297934
+  }
+}
