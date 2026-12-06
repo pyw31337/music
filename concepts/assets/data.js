@@ -279,7 +279,7 @@ window.LM = {
     "Library of Congress · National Jukebox — 퍼블릭 도메인 마크"
    ],
    "source": "Library of Congress · National Jukebox",
-   "art": "assets/art/cover-classical.webp",
+   "art": "assets/art/cover-nordic.webp",
    "moods": [
     "아침",
     "산책",
@@ -311,7 +311,7 @@ window.LM = {
     "Library of Congress · National Jukebox — 퍼블릭 도메인 마크"
    ],
    "source": "Library of Congress · National Jukebox",
-   "art": "assets/art/cover-archive.webp",
+   "art": "assets/art/cover-opera.webp",
    "moods": [
     "비 오는 날",
     "노을",
@@ -343,7 +343,7 @@ window.LM = {
     "Library of Congress · National Jukebox — 퍼블릭 도메인 마크"
    ],
    "source": "Library of Congress · National Jukebox",
-   "art": "assets/art/cover-classical.webp",
+   "art": "assets/art/cover-opera.webp",
    "moods": [
     "노을",
     "밤"
@@ -436,7 +436,7 @@ window.LM = {
     "Library of Congress · National Jukebox — 퍼블릭 도메인 마크"
    ],
    "source": "Library of Congress · National Jukebox",
-   "art": "assets/art/cover-archive.webp",
+   "art": "assets/art/cover-archive2.webp",
    "moods": [
     "오후",
     "집중"
@@ -499,7 +499,7 @@ window.LM = {
     "Library of Congress · National Jukebox — 퍼블릭 도메인 마크"
    ],
    "source": "Library of Congress · National Jukebox",
-   "art": "assets/art/cover-archive.webp",
+   "art": "assets/art/cover-archive2.webp",
    "moods": [
     "비 오는 날",
     "밤"
@@ -530,7 +530,7 @@ window.LM = {
     "Library of Congress · National Jukebox — 퍼블릭 도메인 마크"
    ],
    "source": "Library of Congress · National Jukebox",
-   "art": "assets/art/cover-classical.webp",
+   "art": "assets/art/cover-opera.webp",
    "moods": [
     "오후",
     "집중"
@@ -586,7 +586,7 @@ window.LM = {
     "Library of Congress · National Jukebox — 퍼블릭 도메인 마크"
    ],
    "source": "Library of Congress · National Jukebox",
-   "art": "assets/art/cover-classical.webp",
+   "art": "assets/art/cover-nocturne.webp",
    "moods": [
     "밤",
     "비 오는 날"
@@ -666,7 +666,7 @@ window.LM = {
     "Library of Congress · National Jukebox — 퍼블릭 도메인 마크"
    ],
    "source": "Library of Congress · National Jukebox",
-   "art": "assets/art/cover-classical.webp",
+   "art": "assets/art/cover-world.webp",
    "moods": [
     "비 오는 날",
     "오후"
@@ -697,7 +697,7 @@ window.LM = {
     "Library of Congress · National Jukebox — 퍼블릭 도메인 마크"
    ],
    "source": "Library of Congress · National Jukebox",
-   "art": "assets/art/cover-classical.webp",
+   "art": "assets/art/cover-nocturne.webp",
    "moods": [
     "새벽",
     "밤",
@@ -791,7 +791,7 @@ window.LM = {
     "Library of Congress · National Jukebox — 퍼블릭 도메인 마크"
    ],
    "source": "Library of Congress · National Jukebox",
-   "art": "assets/art/cover-jazz.webp",
+   "art": "assets/art/cover-jazz2.webp",
    "moods": [
     "재즈 바",
     "아이와 함께"
@@ -822,7 +822,7 @@ window.LM = {
     "Library of Congress · National Jukebox — 퍼블릭 도메인 마크"
    ],
    "source": "Library of Congress · National Jukebox",
-   "art": "assets/art/cover-jazz.webp",
+   "art": "assets/art/cover-jazz2.webp",
    "moods": [
     "재즈 바",
     "활기"
@@ -853,7 +853,7 @@ window.LM = {
     "Library of Congress · National Jukebox — 퍼블릭 도메인 마크"
    ],
    "source": "Library of Congress · National Jukebox",
-   "art": "assets/art/cover-archive.webp",
+   "art": "assets/art/cover-jazz.webp",
    "moods": [
     "재즈 바",
     "활기"
@@ -885,7 +885,7 @@ window.LM = {
     "Library of Congress · National Jukebox — 퍼블릭 도메인 마크"
    ],
    "source": "Library of Congress · National Jukebox",
-   "art": "assets/art/cover-jazz.webp",
+   "art": "assets/art/cover-jazz2.webp",
    "moods": [
     "재즈 바",
     "비 오는 날"
@@ -916,7 +916,7 @@ window.LM = {
     "Library of Congress · National Jukebox — 퍼블릭 도메인 마크"
    ],
    "source": "Library of Congress · National Jukebox",
-   "art": "assets/art/cover-jazz.webp",
+   "art": "assets/art/cover-archive.webp",
    "moods": [
     "재즈 바",
     "노을"
@@ -978,7 +978,7 @@ window.LM = {
     "Library of Congress · National Jukebox — 퍼블릭 도메인 마크"
    ],
    "source": "Internet Archive · Jazztone",
-   "art": "assets/art/cover-jazz.webp",
+   "art": "assets/art/cover-archive2.webp",
    "moods": [
     "재즈 바",
     "활기"
@@ -1040,7 +1040,7 @@ window.LM = {
     "Library of Congress · National Jukebox — 퍼블릭 도메인 마크"
    ],
    "source": "Library of Congress · National Jukebox",
-   "art": "assets/art/cover-world.webp",
+   "art": "assets/art/cover-nordic.webp",
    "moods": [
     "아침",
     "산책",
@@ -1072,7 +1072,7 @@ window.LM = {
     "Library of Congress · National Jukebox — 퍼블릭 도메인 마크"
    ],
    "source": "Internet Archive",
-   "art": "assets/art/cover-world.webp",
+   "art": "assets/art/cover-ambient.webp",
    "moods": [
     "밤",
     "아이와 함께"
