@@ -47,7 +47,7 @@ body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:
 .now-title{font-family:var(--serif);font-size:clamp(30px,3.55vw,50px);font-weight:400;line-height:1.08;letter-spacing:-.02em;margin:0;text-wrap:balance}
 .now-sub{margin:12px 0 0;font-size:14px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 14px}
 .now-sub b{color:var(--ink-2);font-weight:600}
-.turntable{position:relative;width:min(100%,580px);aspect-ratio:1;margin:0 auto 6px}
+.turntable{position:relative;width:min(100%,560px);max-width:min(100%,54vh);aspect-ratio:1;margin:0 auto 6px}
 .platter{position:absolute;inset:5%;border-radius:50%;
   background:
    radial-gradient(circle at 50% 50%, rgba(255,255,255,.10) 0 33%, transparent 33.4%),
@@ -106,7 +106,7 @@ body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:
 .review{display:inline-flex;align-items:center;gap:6px;font-size:10px;letter-spacing:.12em;color:var(--accent);
   border:1px solid rgba(154,75,46,.35);border-radius:999px;padding:2px 8px;margin-top:8px}
 .note{font-size:13.6px;line-height:1.78;color:var(--ink-2);margin:0 0 20px}
-.note::first-letter{font-family:var(--serif);font-size:34px;float:left;line-height:.9;margin:4px 8px 0 0;color:var(--accent)}
+.note{margin-bottom:22px}
 dl.meta{margin:0 0 20px;font-size:12.5px}
 dl.meta div{display:grid;grid-template-columns:74px 1fr;gap:10px;padding:7px 0;border-top:1px solid var(--rule)}
 dl.meta div:last-child{border-bottom:1px solid var(--rule)}
@@ -129,6 +129,14 @@ details.lyrics[open] summary::after{content:"–"}
 .lyric-body .ko{margin-top:12px;padding-top:12px;border-top:1px solid var(--rule);color:var(--muted)}
 .lyric-body .credit{font-size:10.5px;color:var(--faint);margin-top:12px;line-height:1.5}
 .no-lyric{font-size:12px;color:var(--faint);border-top:1px solid var(--rule);padding-top:12px}
+.panel-next{margin-top:22px;border-top:1px solid var(--ink);padding-top:12px}
+.panel-next .ph{display:flex;justify-content:space-between;font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--faint);margin-bottom:6px}
+.panel-next .nx{display:grid;grid-template-columns:20px 36px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule);cursor:pointer}
+.panel-next .nx:hover b{color:var(--accent)}
+.panel-next .nx .n{font-size:10px;color:var(--faint)}
+.panel-next .nx .th{width:36px;height:36px;overflow:hidden;background:var(--paper-2)}
+.panel-next .nx b{display:block;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.panel-next .nx span{font-size:10.5px;color:var(--faint)}
 
 /* shelves */
 section.band{padding:clamp(34px,5vw,64px) 0;border-top:1px solid var(--rule)}
@@ -390,6 +398,13 @@ footer a:hover{color:var(--ink)}
   P.use(viz);
 
   function renderPanel(t){
+    const idx = P.queue.indexOf(t.id);
+    const nextIds = P.queue.slice(idx+1).concat(P.queue.slice(0,Math.max(0,idx))).slice(0,3);
+    const nextItems = nextIds.map((id,i)=>{ const x=byId[id]; if(!x) return ''; return `
+      <div class="nx" data-goto="${id}"><span class="n">${String(i+1).padStart(2,'0')}</span>
+        <span class="th">${LM.cover(x)}</span>
+        <div><b>${x.titleKo||x.title}</b><span>${x.composerKo||x.performer}</span></div>
+        <span>${LM.fmt(x.dur)}</span></div>`;}).join('');
     const licName = t.lic ? t.lic[1] : '라이선스 확인 중';
     const licDetail = t.lic ? t.lic[2] : '';
     const lyrics = t.lyrics ? `
@@ -424,6 +439,10 @@ footer a:hover{color:var(--ink)}
       </div>
       <p class="tip" style="margin:-4px 0 14px;font-size:10.5px">${licDetail}</p>
       ${lyrics}
+      <div class="panel-next">
+        <div class="ph"><span>다음 큐</span><span>${Math.max(0,P.queue.length-1)}곡 대기</span></div>
+        ${nextItems}
+      </div>
     `;
   }
 
@@ -512,6 +531,8 @@ footer a:hover{color:var(--ink)}
     if (add){ P.add(add.dataset.add); toast('큐에 담았습니다'); renderQueue(); return; }
     const rm = e.target.closest('[data-rm]');
     if (rm){ P.queue = P.queue.filter(id => id !== rm.dataset.rm); if (P.index >= P.queue.length) P.index = P.queue.length - 1; renderQueue(); return; }
+    const go = e.target.closest('[data-goto]');
+    if (go){ P.play(go.dataset.goto, P.queue); return; }
     const row = e.target.closest('.qrow');
     if (row && !e.target.closest('[data-rm]')){ P.play(row.dataset.id, P.queue); setPlayingUI(true); return; }
     const card = e.target.closest('.card');
