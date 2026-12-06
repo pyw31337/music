@@ -26,7 +26,13 @@ def main():
     if not isinstance(works, list) or len(works) != catalog.get("total_works"):
         raise SystemExit("Catalog count contract failed")
     latest = catalog.get("last_collection") or {}
-    observed_at = latest.get("observed_at") or catalog.get("updated")
+    maintenance = catalog.get("last_maintenance") or {}
+    maintenance_is_newer = bool(
+        maintenance.get("observed_at")
+        and (not latest.get("observed_at") or maintenance["observed_at"] > latest["observed_at"])
+    )
+    event = maintenance if maintenance_is_newer else latest
+    observed_at = event.get("observed_at") or catalog.get("updated")
     if not observed_at:
         raise SystemExit("Collection timestamp is missing")
 
@@ -39,22 +45,23 @@ def main():
     no_recording = len(works) - recording_count
     timestamp_id = observed_at.replace(":", "").replace("-", "")
     run_hash = hashlib.sha256(f"{observed_at}:{len(works)}".encode()).hexdigest()[:10]
-    failures_value = latest.get("request_failures")
+    failures_value = latest.get("request_failures") if not maintenance_is_newer else None
     request_failures = int(failures_value) if failures_value is not None else None
-    collect_status = "degraded" if request_failures and request_failures > 0 else "success"
+    collect_status = "observed" if maintenance_is_newer else ("degraded" if request_failures and request_failures > 0 else "success")
     payload = {
         "schema_version": "1.0.0",
         "service": "music",
         "observed_at": observed_at,
         "run_id": f"music-{timestamp_id}-{run_hash}",
-        "note": "Collected and analyzed locally on the iMac; only the compressed public catalog and aggregate telemetry are published. Raw catalog remains on the external LETS data volume.",
+        "note": "Collected, analyzed, and quality-repaired locally on the iMac; only the compressed public catalog and aggregate telemetry are published. Raw catalog remains on the external LETS data volume.",
         "stages": {
             "collect": {
                 "status": collect_status,
-                "ok": int(latest.get("added", catalog.get("last_added", 0)) or 0),
+                "ok": 0 if maintenance_is_newer else int(latest.get("added", catalog.get("last_added", 0)) or 0),
                 "fail": request_failures,
-                "source_requests_succeeded": latest.get("request_successes"),
-                "failed_sources": latest.get("failed_sources") or [],
+                "source_requests_succeeded": None if maintenance_is_newer else latest.get("request_successes"),
+                "failed_sources": [] if maintenance_is_newer else latest.get("failed_sources") or [],
+                "detail": "Quality-only maintenance; no external collection was performed." if maintenance_is_newer else None,
                 "artifact": True,
             },
             "analyze": {"status": "success", "ok": len(works), "fail": 0},
@@ -73,7 +80,7 @@ def main():
         },
         "counts": {
             "records": len(works),
-            "increment": int(latest.get("added", catalog.get("last_added", 0)) or 0),
+            "increment": 0 if maintenance_is_newer else int(latest.get("added", catalog.get("last_added", 0)) or 0),
             "recordings": sum(len(work.get("recordings") or []) for work in works),
             "compressed_bytes": len(packed_bytes),
         },

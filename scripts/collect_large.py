@@ -24,6 +24,20 @@ DATA_DIR = Path(__file__).parent.parent / "data"
 CATALOG = Path(os.environ.get("LETS_MUSIC_SOURCE_CATALOG", DATA_DIR / "catalog.json"))
 PUBLIC_CATALOG = DATA_DIR / "catalog.json.gz"
 MAX_NEW_PER_RUN = 800
+MOJIBAKE_MARKERS = ("Ã", "Â", "�")
+
+
+def repair_mojibake_text(value):
+    """Reverse only lossless UTF-8-as-Latin-1/CP1252 title corruption."""
+    if not isinstance(value, str) or not any(marker in value for marker in MOJIBAKE_MARKERS):
+        return value
+    try:
+        candidate = value.encode("latin-1").decode("utf-8")
+    except (UnicodeEncodeError, UnicodeDecodeError):
+        return value
+    old_markers = sum(value.count(marker) for marker in MOJIBAKE_MARKERS)
+    new_markers = sum(candidate.count(marker) for marker in MOJIBAKE_MARKERS)
+    return candidate if new_markers < old_markers else value
 
 GENRE_KO = {
     "Jazz": "재즈",
@@ -315,6 +329,11 @@ def main():
         })
 
     all_works = existing_works + new_works
+    for work in all_works:
+        work["title"] = repair_mojibake_text(work.get("title"))
+        for recording in work.get("recordings") or []:
+            if isinstance(recording, dict):
+                recording["title"] = repair_mojibake_text(recording.get("title"))
     composers = Counter(w.get("composer", "Various") for w in all_works)
     top_composers = [
         {"name": name, "count": count, "epoch": "Various", "portrait": ""}
