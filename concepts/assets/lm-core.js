@@ -118,11 +118,13 @@
         let any = false;
         data = new Float32Array(this.bars);
         for (let i = 0; i < this.bars; i++) {
-          const p = Math.pow(i / this.bars, 1.6) * (buf.length * 0.55);
+          const x = i / this.bars;
+          const p = Math.pow(x, 1.35) * (buf.length * 0.5);
           const idx = Math.min(buf.length - 1, Math.round(p));
-          const v = buf[idx] / 255;
-          if (v > 0.01) any = true;
-          data[i] = v;
+          const raw = buf[idx] / 255;
+          if (raw > 0.02) any = true;
+          const v = Math.max(0, (raw - 0.2) / 0.8) * (1 - 0.3 * x);
+          data[i] = Math.min(1, Math.pow(v, 0.85));
         }
         if (!any) data = null;
       }

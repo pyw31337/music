@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#F6F1E6">
 <title>렛츠뮤직 VINYL ROOM — 턴테이블 라운지 (시안 A)</title>
-<link rel="stylesheet" href="assets/base.css?v=20261207b">
+<link rel="stylesheet" href="assets/base.css?v=20261207c">
 <style>
 :root{
   --paper:#F6F1E6; --paper-2:#EFE8D8; --ink:#191712; --ink-2:#403A2C;
@@ -66,6 +66,9 @@ body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:
 .label img{width:100%;height:100%;object-fit:cover;filter:saturate(.92) contrast(1.02)}
 .label .cover-gen{padding:0;align-items:center;justify-content:center}
 .label .cover-gen::after{display:none}
+.label-tag{position:absolute;left:0;right:0;bottom:12%;text-align:center;font-size:6.5px;letter-spacing:.24em;
+  text-transform:uppercase;color:#6B5B41;opacity:.85;line-height:1.5;pointer-events:none}
+.label-tag b{display:block;font-weight:700;font-size:7px;letter-spacing:.3em}
 .label .cg-ini{font-size:46px}.label .cg-rule{display:none}.label .cg-name{display:none}
 .spindle{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#0D0C0A;box-shadow:0 1px 2px rgba(255,255,255,.35)}
 .tonearm{position:absolute;right:-4%;top:-2%;width:46%;height:auto;transform-origin:78% 12%;
@@ -380,8 +383,8 @@ footer a:hover{color:var(--ink)}
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="assets/data.js?v=20261207b"></script>
-<script src="assets/lm-core.js?v=20261207b"></script>
+<script src="assets/data.js?v=20261207c"></script>
+<script src="assets/lm-core.js?v=20261207c"></script>
 <script>
 (function(){
   const byId = LM.byId;
@@ -451,7 +454,7 @@ footer a:hover{color:var(--ink)}
     $('#heroSub').innerHTML = `<span><b>${t.composerKo || t.performer}</b>${t.composer ? ' · ' + t.composer : ''}</span>
       <span>${t.genre}</span><span>${t.era}</span><span class="num">${LM.fmt(t.dur)}</span>`;
     $('#heroDate').textContent = `${(t.date||'').slice(0,4) || '연도 미상'} · ${t.instr || ''} · ${t.lic ? t.lic[1] : ''}`;
-    $('#heroLabel').innerHTML = LM.cover(t);
+    $('#heroLabel').innerHTML = LM.cover(t) + `<span class="label-tag"><b>LET'S MUSIC</b>${t.lic?t.lic[0]:''} · ${(t.date||'').slice(0,4) || '—'}</span>`;
     renderPanel(t);
     document.title = `${t.titleKo || t.title} — 렛츠뮤직 VINYL ROOM`;
   }
