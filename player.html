@@ -49,10 +49,16 @@
     async function load() {
       const res = await fetch("data/catalog.json");
       catalog = await res.json();
-      // 재생 가능한 항목만 필터 (녹음 있는 것)
       catalog.works = (catalog.works || []).filter(w => w.recordings && w.recordings.length > 0);
       renderPlaylist();
-      if (catalog.works.length) play(0);
+
+      const params = new URLSearchParams(location.search);
+      const playIdx = parseInt(params.get("play"), 10);
+      if (!isNaN(playIdx) && catalog.works[playIdx]) {
+        play(playIdx);
+      } else if (catalog.works.length) {
+        play(0);
+      }
     }
 
     function renderPlaylist() {
@@ -60,7 +66,7 @@
       catalog.works.forEach((w, i) => {
         const div = document.createElement("div");
         div.className = "playlist-item" + (i === current ? " active" : "");
-        div.innerHTML = `<div><b>${escapeHtml(w.title || "")}</b><br><small>${escapeHtml(w.composer || "")} · ${escapeHtml(w.era || "")}</small></div>`;
+        div.innerHTML = `<div><b>${escapeHtml(w.title || "")}</b><br><small>${escapeHtml(w.composer || "")} · ${escapeHtml(w.genre || "")} · ${escapeHtml(w.era || "")}</small></div>`;
         div.onclick = () => play(i);
         playlistEl.appendChild(div);
       });
@@ -72,7 +78,6 @@
         const res = await fetch(`https://archive.org/metadata/${encodeURIComponent(identifier)}`);
         const meta = await res.json();
         const files = meta.files || [];
-        // 우선순위: VBR MP3 > MP3 > Ogg
         const mp3 = files.find(f => /vbr mp3/i.test(f.format || "")) 
                  || files.find(f => /mp3/i.test(f.format || "") || /\.mp3$/i.test(f.name || ""))
                  || files.find(f => /ogg/i.test(f.format || "") || /\.ogg$/i.test(f.name || ""));
@@ -90,7 +95,7 @@
       current = idx;
       const w = catalog.works[idx];
       titleEl.textContent = w.title || "";
-      metaEl.textContent = `${w.composer || ""} · ${w.era || ""} · ${w.genre || ""}`;
+      metaEl.textContent = `${w.composer || ""} · ${w.era || ""} · ${w.genre || ""} · ${w.language || ""}`;
       statusEl.textContent = "";
 
       const rec = w.recordings && w.recordings[0];
@@ -105,11 +110,11 @@
       if (url) {
         audio.src = url;
         statusEl.textContent = "재생 준비 완료";
-        audio.play().catch(err => {
+        audio.play().catch(() => {
           statusEl.textContent = "재생을 시작하려면 재생 버튼을 눌러주세요.";
         });
       } else {
-        statusEl.textContent = "음원 파일을 찾지 못했습니다. 자세히 페이지를 확인해 보세요.";
+        statusEl.textContent = "음원 파일을 찾지 못했습니다.";
         audio.src = "";
       }
       renderPlaylist();
