@@ -9,7 +9,7 @@
     .toolbar { display: flex; gap: 12px; flex-wrap: wrap; margin: 20px 0; align-items: center; }
     .toolbar input { flex: 1; min-width: 200px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; }
     .filters { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
-    .filters button, .filters select { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: #fff; cursor: pointer; font-size: 14px; }
+    .filters button { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: #fff; cursor: pointer; font-size: 14px; }
     .filters button.active { background: var(--ink); color: #fff; }
     .work-card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.06); display: flex; justify-content: space-between; align-items: center; gap: 16px; }
     .work-card h3 { margin: 0 0 6px; font-size: 17px; }
@@ -24,7 +24,12 @@
 <body>
   <header class="la-header">
     <a class="la-logo" href="index.html">렛츠뮤직</a>
-    <nav class="la-nav"><a href="index.html">홈</a><a href="explore.html" aria-current="page">탐색</a><a href="player.html">플레이리스트</a></nav>
+    <nav class="la-nav">
+      <a href="index.html">홈</a>
+      <a href="explore.html" aria-current="page">탐색</a>
+      <a href="player.html">플레이리스트</a>
+      <a href="stats.html">시각화</a>
+    </nav>
     <div class="spacer"></div>
   </header>
   <main class="wrap" style="padding-top:40px;">
@@ -60,7 +65,6 @@
       allWorks = data.works || [];
       document.getElementById("stats").textContent = `총 ${data.total_works || allWorks.length}곡 · 작곡가 ${data.total_composers || '-'} 명`;
 
-      // 동적 필터 생성
       const genres = [...new Set(allWorks.map(w => w.genre).filter(Boolean))].sort();
       const eras = [...new Set(allWorks.map(w => w.era).filter(Boolean))].sort();
       const langs = [...new Set(allWorks.map(w => w.language).filter(Boolean))].sort();
@@ -88,14 +92,17 @@
         };
         el.appendChild(b);
       });
-      el.querySelector("button").onclick = () => {
-        el.querySelectorAll("button").forEach(x => x.classList.remove("active"));
-        el.querySelector("button").classList.add("active");
-        if (type === "genre") currentGenre = "all";
-        if (type === "era") currentEra = "all";
-        if (type === "lang") currentLang = "all";
-        apply();
-      };
+      const allBtn = el.querySelector("button");
+      if (allBtn) {
+        allBtn.onclick = () => {
+          el.querySelectorAll("button").forEach(x => x.classList.remove("active"));
+          allBtn.classList.add("active");
+          if (type === "genre") currentGenre = "all";
+          if (type === "era") currentEra = "all";
+          if (type === "lang") currentLang = "all";
+          apply();
+        };
+      }
     }
 
     function apply() {
@@ -115,8 +122,7 @@
       const el = document.getElementById("results");
       const start = (page - 1) * PAGE_SIZE;
       const slice = filtered.slice(start, start + PAGE_SIZE);
-      el.innerHTML = slice.map((w, i) => {
-        const globalIdx = allWorks.indexOf(w);
+      el.innerHTML = slice.map(w => {
         const hasRec = (w.recordings || []).length > 0;
         return `<article class="work-card">
           <div>
@@ -124,7 +130,7 @@
             <p>${escapeHtml(w.composer || '')} · ${escapeHtml(w.era || '')} · ${escapeHtml(w.genre || '')} · ${escapeHtml(w.language || '')}</p>
             <p>${escapeHtml(w.description || '')}</p>
           </div>
-          ${hasRec ? `<button class="play-btn" onclick="playWork(${globalIdx})">재생</button>` : ''}
+          ${hasRec ? `<button class="play-btn" onclick="playWork('${escapeHtml(w.id || '')}')">재생</button>` : ''}
         </article>`;
       }).join("") || "<p>검색 결과가 없습니다.</p>";
 
@@ -140,8 +146,8 @@
       }
     }
 
-    function playWork(idx) {
-      location.href = "player.html?play=" + idx;
+    function playWork(id) {
+      if (id) location.href = "player.html?id=" + encodeURIComponent(id);
     }
 
     function escapeHtml(s) {
