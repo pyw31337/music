@@ -26,7 +26,7 @@
     <nav class="la-nav">
       <a href="index.html">홈</a>
       <a href="explore.html">탐색</a>
-      <a href="player.html" aria-current="page">플레이리스트</a>
+      <a href="player.html" aria-current="page">내 플레이리스트</a>
       <a href="stats.html">시각화</a>
     </nav>
     <div class="spacer"></div>
@@ -36,22 +36,31 @@
       <img id="np-img" src="" alt="">
       <div>
         <h2 id="np-title">플레이리스트를 선택하세요</h2>
+        <p id="np-original" class="muted"></p>
+        <p id="translation-note" class="status"></p>
         <p id="np-meta" class="muted"></p>
         <p id="status" class="status"></p>
+        <p><a id="source-page" class="status" href="#" target="_blank" rel="noopener noreferrer" hidden>원본 자료·제공자 보기</a> · <a id="license-link" class="status" href="#" target="_blank" rel="noopener noreferrer" hidden>라이선스 보기</a></p>
       </div>
     </div>
     <audio id="audio" controls preload="none"></audio>
+    <div id="providers" class="controls" aria-label="다른 음악 서비스에서 찾기"></div>
     <div class="controls">
       <button id="prev">이전</button>
       <button id="playpause">재생/일시정지</button>
       <button id="next">다음</button>
     </div>
+    <button id="save-current" type="button">현재 곡을 플레이리스트에 저장</button>
+    <p id="library-help" class="status">플레이리스트는 이 브라우저에만 저장됩니다.</p>
     <div id="playlist"></div>
   </main>
   <script src="assets/app/catalog.js"></script>
+  <script src="assets/app/playlists.js"></script>
   <script>
     let catalog = null;
     let current = 0;
+    let queue = [];
+    let activePlaylist = null;
     let visibleCount = 100;
     let playbackRequest = 0;
     const audio = document.getElementById("audio");
@@ -60,38 +69,89 @@
     const metaEl = document.getElementById("np-meta");
     const statusEl = document.getElementById("status");
     const imgEl = document.getElementById("np-img");
+    const originalEl = document.getElementById("np-original");
 
     async function load() {
       catalog = await loadLetsMusicCatalog();
-      catalog.works = (catalog.works || []).filter(w => w.recordings && w.recordings.length > 0);
-      renderPlaylist();
-
+      catalog.works = (catalog.works || []).filter(w => w.recordings && w.recordings.length > 0 && w.content_type !== "spoken_word");
       const params = new URLSearchParams(location.search);
       const id = params.get("id");
       if (id) {
-        const idx = catalog.works.findIndex(w => w.id === id);
+        queue = catalog.works;
+        const idx = queue.findIndex(w => w.id === id);
+        renderPlaylist();
         if (idx >= 0) { play(idx); return; }
       }
-      if (catalog.works.length) play(0);
+      const playlistId = params.get("playlist");
+      if (playlistId) {
+        activePlaylist = LetsMusicPlaylists.all().find(p => p.id === playlistId) || null;
+        if (activePlaylist) {
+          queue = activePlaylist.trackIds.map(trackId => catalog.works.find(w => w.id === trackId)).filter(Boolean);
+          document.getElementById("library-help").textContent = `${activePlaylist.name} · ${queue.length}곡`;
+          renderPlaylist();
+          if (queue.length) play(0);
+          else titleEl.textContent = "플레이리스트가 비어 있습니다";
+          return;
+        }
+      }
+      renderLibrary();
     }
 
     function renderPlaylist() {
       playlistEl.innerHTML = "";
-      catalog.works.slice(0, visibleCount).forEach((w, i) => {
+      queue.slice(0, visibleCount).forEach((w, i) => {
         const div = document.createElement("div");
         div.className = "playlist-item" + (i === current ? " active" : "");
         const img = w.image ? `<img src="${escapeHtml(w.image)}" alt="" onerror="this.style.display='none'">` : "";
-        div.innerHTML = `${img}<div><b>${escapeHtml(w.title || "")}</b><br><small>${escapeHtml(w.composer || "")} · ${escapeHtml(w.genre_ko || w.genre || "")}</small></div>`;
+        div.innerHTML = `${img}<div><b>${escapeHtml(musicTitlePrimary(w))}</b>${musicTitleOriginal(w) ? `<br><small>${escapeHtml(musicTitleOriginal(w))}</small>` : ""}<br><small>${escapeHtml(w.composer || "")} · ${escapeHtml(w.genre_ko || w.genre || "")}</small></div>`;
         div.onclick = () => play(i);
+        if (activePlaylist) {
+          const remove = document.createElement("button");
+          remove.textContent = "목록에서 제거";
+          remove.onclick = event => {
+            event.stopPropagation();
+            LetsMusicPlaylists.removeTrack(activePlaylist.id, w.id);
+            queue = queue.filter(track => track.id !== w.id);
+            if (current >= queue.length) current = Math.max(0, queue.length - 1);
+            renderPlaylist();
+          };
+          div.appendChild(remove);
+        }
         playlistEl.appendChild(div);
       });
-      if (visibleCount < catalog.works.length) {
+      if (visibleCount < queue.length) {
         const button = document.createElement("button");
         button.id = "show-more";
-        button.textContent = `더 불러오기 (${Math.min(100, catalog.works.length - visibleCount)}곡)`;
+        button.textContent = `더 불러오기 (${Math.min(100, queue.length - visibleCount)}곡)`;
         button.onclick = () => { visibleCount += 100; renderPlaylist(); };
         playlistEl.appendChild(button);
       }
+    }
+
+    function renderLibrary() {
+      playlistEl.innerHTML = "<h3>내 플레이리스트</h3>";
+      const lists = LetsMusicPlaylists.all();
+      if (!lists.length) {
+        playlistEl.insertAdjacentHTML("beforeend", '<p class="status">아직 목록이 없습니다. 탐색 화면에서 곡을 저장해 보세요.</p>');
+        return;
+      }
+      lists.forEach(list => {
+        const row = document.createElement("div");
+        row.className = "playlist-item";
+        const play = document.createElement("button");
+        play.textContent = `${list.name} · ${list.trackIds.length}곡 재생`;
+        play.onclick = () => { location.href = `player.html?playlist=${encodeURIComponent(list.id)}`; };
+        const remove = document.createElement("button");
+        remove.textContent = "삭제";
+        remove.onclick = () => {
+          if (confirm(`‘${list.name}’ 플레이리스트를 삭제할까요?`)) {
+            LetsMusicPlaylists.remove(list.id);
+            renderLibrary();
+          }
+        };
+        row.append(play, remove);
+        playlistEl.appendChild(row);
+      });
     }
 
     async function resolveStreamUrl(identifier) {
@@ -116,9 +176,12 @@
       if (!catalog || !catalog.works[idx]) return;
       const requestId = ++playbackRequest;
       current = idx;
-      const w = catalog.works[idx];
-      titleEl.textContent = w.title || "";
-      metaEl.textContent = `작곡: ${w.composer || "-"} · ${w.era_ko || w.era || ""} · ${w.genre_ko || w.genre || ""}`;
+      const w = queue[idx];
+      titleEl.textContent = musicTitlePrimary(w);
+      originalEl.textContent = musicTitleOriginal(w);
+      document.getElementById("translation-note").textContent = w.translation?.status === "machine_draft" ? "한국어 제목은 자동 번역 초안입니다 · 검수 전" : "";
+      metaEl.textContent = [w.composer && `작곡: ${w.composer_ko || w.composer}`, w.source_creator && `원본 크레딧(작곡가 여부 미확인): ${w.source_creator}`, w.lyricist && `작사: ${w.lyricist}`, w.performer && `연주: ${w.performer}`, w.conductor && `지휘: ${w.conductor}`, w.album && `앨범: ${w.album}`, w.era_ko || w.era, w.genre_ko || w.genre].filter(Boolean).join(" · ");
+      renderProviders(w);
       statusEl.textContent = "";
       if (w.image) {
         imgEl.src = w.image;
@@ -135,11 +198,28 @@
         return;
       }
 
+      const sourcePage = document.getElementById("source-page");
+      sourcePage.href = rec.details || (rec.identifier ? `https://archive.org/details/${encodeURIComponent(rec.identifier)}` : "#");
+      sourcePage.hidden = false;
+      const licenseLink = document.getElementById("license-link");
+      if (/^https?:\/\//i.test(rec.license || "")) {
+        licenseLink.href = rec.license;
+        licenseLink.hidden = false;
+      } else {
+        licenseLink.hidden = true;
+      }
+      if (!musicRecordingStreamAllowed(rec)) {
+        statusEl.textContent = "라이선스가 확인되지 않았거나 비상업·변경 제한 조건이 있어 여기서 직접 재생하지 않습니다.";
+        audio.removeAttribute("src");
+        audio.load();
+        renderPlaylist();
+        return;
+      }
       const url = await resolveStreamUrl(rec.identifier);
       if (requestId !== playbackRequest) return;
       if (url) {
         audio.src = url;
-        statusEl.textContent = "재생 준비 완료";
+        statusEl.textContent = `재생 준비 완료 · ${rec.rights?.category || "출처 라이선스"}`;
         audio.play().catch(() => {
           statusEl.textContent = "재생을 시작하려면 재생 버튼을 눌러주세요.";
         });
@@ -154,8 +234,34 @@
       return String(s).replace(/[&<>"']/g, c => ({'&':'&','<':'<','>':'>','"':'"',"'":"&#39;"}[c]));
     }
 
-    document.getElementById("prev").onclick = () => play((current - 1 + catalog.works.length) % catalog.works.length);
-    document.getElementById("next").onclick = () => play((current + 1) % catalog.works.length);
+    function renderProviders(work) {
+      const query = [musicTitleOriginal(work) || work.title || "", work.composer || ""].filter(Boolean).join(" ");
+      const encoded = encodeURIComponent(query);
+      const providers = [
+        ["YouTube Music", `https://music.youtube.com/search?q=${encoded}`],
+        ["Spotify", `https://open.spotify.com/search/${encoded}`],
+        ["Melon", `https://www.melon.com/search/total/index.htm?q=${encoded}`],
+        ["Bugs", `https://music.bugs.co.kr/search/integrated?q=${encoded}`]
+      ];
+      document.getElementById("providers").replaceChildren(...providers.map(([name, href]) => {
+        const link = document.createElement("a");
+        link.href = href; link.target = "_blank"; link.rel = "noopener noreferrer";
+        link.textContent = `${name}에서 찾기`;
+        link.className = "btn";
+        link.style.cssText = "height:auto;padding:8px 12px;margin:0;border:1px solid var(--line-2);font-size:13px";
+        return link;
+      }));
+    }
+
+    document.getElementById("prev").onclick = () => queue.length && play((current - 1 + queue.length) % queue.length);
+    document.getElementById("next").onclick = () => queue.length && play((current + 1) % queue.length);
+    document.getElementById("save-current").onclick = () => {
+      if (queue[current]) {
+        const saved = LetsMusicPlaylists.add(queue[current].id);
+        if (saved) statusEl.textContent = `‘${saved.name}’에 저장했습니다.`;
+      } else statusEl.textContent = "먼저 저장할 곡을 선택하세요.";
+    };
+    audio.addEventListener("ended", () => { if (queue.length && current + 1 < queue.length) play(current + 1); });
     document.getElementById("playpause").onclick = () => {
       if (audio.paused) audio.play(); else audio.pause();
     };

@@ -23,7 +23,7 @@
     <nav class="la-nav">
       <a href="index.html">홈</a>
       <a href="explore.html">탐색</a>
-      <a href="player.html">플레이리스트</a>
+      <a href="player.html">내 플레이리스트</a>
       <a href="stats.html" aria-current="page">시각화</a>
     </nav>
     <div class="spacer"></div>
@@ -46,16 +46,21 @@
   <script>
     async function load() {
       const data = await loadLetsMusicCatalog();
-      const works = data.works || [];
+      const allWorks = data.works || [];
+      const works = allWorks.filter(w => w.content_type !== "spoken_word");
 
       const total = works.length;
       const composers = new Set(works.map(w => w.composer).filter(Boolean)).size;
-      const withRec = works.filter(w => (w.recordings||[]).length > 0).length;
+      const withRec = works.filter(w => (w.recordings||[]).some(musicRecordingStreamAllowed)).length;
+      const needsRights = works.filter(w => (w.recordings||[]).some(r => !musicRecordingStreamAllowed(r))).length;
+      const spoken = allWorks.filter(w => w.content_type === "spoken_word").length;
 
       document.getElementById("summary").innerHTML = `
         <div><strong>${total.toLocaleString()}</strong>총 곡 수</div>
         <div><strong>${composers.toLocaleString()}</strong>작곡가</div>
         <div><strong>${withRec.toLocaleString()}</strong>재생 가능</div>
+        <div><strong>${needsRights.toLocaleString()}</strong>권리 확인 대기</div>
+        <div><strong>${spoken.toLocaleString()}</strong>음악 외 콘텐츠 제외</div>
       `;
 
       function count(key) {

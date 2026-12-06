@@ -8,6 +8,8 @@ on:
       - 'scripts/validate_catalog.py'
       - 'scripts/build_observability.py'
       - 'scripts/collect_large.py'
+      - 'scripts/classify_legacy_content.py'
+      - 'scripts/translate_titles_local.py'
       - 'scripts/repair_title_mojibake.py'
       - '.github/workflows/collect.yml'
   push:
@@ -18,6 +20,8 @@ on:
       - 'scripts/validate_catalog.py'
       - 'scripts/build_observability.py'
       - 'scripts/collect_large.py'
+      - 'scripts/classify_legacy_content.py'
+      - 'scripts/translate_titles_local.py'
       - 'scripts/repair_title_mojibake.py'
       - '.github/workflows/collect.yml'
 
