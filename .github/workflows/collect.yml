@@ -7,6 +7,8 @@ on:
       - 'data/observability/latest.json'
       - 'scripts/validate_catalog.py'
       - 'scripts/build_observability.py'
+      - 'scripts/collect_large.py'
+      - 'scripts/repair_title_mojibake.py'
       - '.github/workflows/collect.yml'
   push:
     branches: [main]
@@ -15,6 +17,8 @@ on:
       - 'data/observability/latest.json'
       - 'scripts/validate_catalog.py'
       - 'scripts/build_observability.py'
+      - 'scripts/collect_large.py'
+      - 'scripts/repair_title_mojibake.py'
       - '.github/workflows/collect.yml'
 
 jobs:

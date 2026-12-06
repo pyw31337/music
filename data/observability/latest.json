@@ -1,16 +1,17 @@
 {
   "schema_version": "1.0.0",
   "service": "music",
-  "observed_at": "2026-12-06T11:46:11.343507Z",
-  "run_id": "music-20261206T114611.343507Z-2d2633fb0f",
-  "note": "Collected and analyzed locally on the iMac; only the compressed public catalog and aggregate telemetry are published. Raw catalog remains on the external LETS data volume.",
+  "observed_at": "2026-12-06T12:15:25.278088Z",
+  "run_id": "music-20261206T121525.278088Z-20c54b53f4",
+  "note": "Collected, analyzed, and quality-repaired locally on the iMac; only the compressed public catalog and aggregate telemetry are published. Raw catalog remains on the external LETS data volume.",
   "stages": {
     "collect": {
-      "status": "success",
-      "ok": 818,
+      "status": "observed",
+      "ok": 0,
       "fail": null,
       "source_requests_succeeded": null,
       "failed_sources": [],
+      "detail": "Quality-only maintenance; no external collection was performed.",
       "artifact": true
     },
     "analyze": {
@@ -21,9 +22,9 @@
     "quality": {
       "status": "success",
       "blocking_issue_count": 0,
-      "quality_issue_count": 381,
+      "quality_issue_count": 318,
       "legacy_warning_counts": {
-        "mojibake_titles": 66,
+        "mojibake_titles": 3,
         "metadata_only_works_without_recordings": 315
       },
       "catalog_validation": "structural validation passed; warnings describe legacy metadata gaps",
@@ -36,8 +37,8 @@
   },
   "counts": {
     "records": 16884,
-    "increment": 818,
+    "increment": 0,
     "recordings": 16569,
-    "compressed_bytes": 1297934
+    "compressed_bytes": 1297896
   }
 }
