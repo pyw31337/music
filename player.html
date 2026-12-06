@@ -20,7 +20,12 @@
 <body>
   <header class="la-header">
     <a class="la-logo" href="index.html">렛츠뮤직</a>
-    <nav class="la-nav"><a href="index.html">홈</a><a href="explore.html">탐색</a><a href="player.html" aria-current="page">플레이리스트</a></nav>
+    <nav class="la-nav">
+      <a href="index.html">홈</a>
+      <a href="explore.html">탐색</a>
+      <a href="player.html" aria-current="page">플레이리스트</a>
+      <a href="stats.html">시각화</a>
+    </nav>
     <div class="spacer"></div>
   </header>
   <main class="player-wrap">
@@ -53,12 +58,15 @@
       renderPlaylist();
 
       const params = new URLSearchParams(location.search);
-      const playIdx = parseInt(params.get("play"), 10);
-      if (!isNaN(playIdx) && catalog.works[playIdx]) {
-        play(playIdx);
-      } else if (catalog.works.length) {
-        play(0);
+      const id = params.get("id");
+      if (id) {
+        const idx = catalog.works.findIndex(w => w.id === id);
+        if (idx >= 0) {
+          play(idx);
+          return;
+        }
       }
+      if (catalog.works.length) play(0);
     }
 
     function renderPlaylist() {
