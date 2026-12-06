@@ -279,9 +279,18 @@
     setQueue(ids, at = 0) { this.queue = ids.slice(); this.index = Math.max(0, Math.min(at, ids.length - 1)); }
     add(id) { if (!L.byId[id]) return; this.queue.push(id); this.emit('queue', this.queue); }
     _fail() {
+      const t = this.current;
+      const at = this.audio.currentTime;
+      // 1) 직접 서버(d1) 주소가 죽으면 archive.org 표준 주소로
+      if (t && t.streamAlt && this.audio.src !== t.streamAlt) {
+        this._loadedId = t.id;
+        this.audio.src = t.streamAlt;
+        this.audio.currentTime = at || 0;
+        this.audio.play().catch(() => this.emit('error', t));
+        return;
+      }
       // 교차 출처 분석기 문제로 실패하면 CORS 없이 재시도 (파형은 절차적)
       if (this.audio.crossOrigin) {
-        const t = this.current, at = this.audio.currentTime;
         this.audio.removeAttribute('crossorigin');
         this.mode = 'synthetic-only';
         if (t && t.stream) {
@@ -342,7 +351,7 @@
           this.audio.load();
           this.audio.play().catch(() => this.emit('error', t));
         }
-      }, 4000);
+      }, 7000);
     }
     _session(t) {
       if (!('mediaSession' in navigator) || !t) return;
