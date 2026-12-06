@@ -11,10 +11,11 @@
     .filters { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
     .filters button { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: #fff; cursor: pointer; font-size: 14px; }
     .filters button.active { background: var(--ink); color: #fff; }
-    .work-card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.06); display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+    .work-card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.06); display: flex; gap: 16px; align-items: center; }
+    .work-card img { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; background: var(--bg-2); flex-shrink: 0; }
     .work-card h3 { margin: 0 0 6px; font-size: 17px; }
     .work-card p { margin: 4px 0; color: var(--mute); font-size: 14px; }
-    .play-btn { padding: 8px 16px; border-radius: 999px; background: var(--ink); color: #fff; border: none; cursor: pointer; white-space: nowrap; }
+    .play-btn { padding: 8px 16px; border-radius: 999px; background: var(--ink); color: #fff; border: none; cursor: pointer; white-space: nowrap; margin-left: auto; }
     .pagination { display: flex; gap: 8px; justify-content: center; margin: 24px 0; }
     .pagination button { padding: 8px 14px; border-radius: 6px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
     .pagination button.active { background: var(--ink); color: #fff; }
@@ -44,9 +45,6 @@
     <div class="filters" id="era-filters">
       <button data-era="all" class="active">전체 시대</button>
     </div>
-    <div class="filters" id="lang-filters">
-      <button data-lang="all" class="active">전체 언어</button>
-    </div>
     <div id="results"></div>
     <div class="pagination" id="pagination"></div>
   </main>
@@ -57,7 +55,6 @@
     const PAGE_SIZE = 30;
     let currentGenre = "all";
     let currentEra = "all";
-    let currentLang = "all";
 
     async function load() {
       const res = await fetch("data/catalog.json");
@@ -65,13 +62,11 @@
       allWorks = data.works || [];
       document.getElementById("stats").textContent = `총 ${data.total_works || allWorks.length}곡 · 작곡가 ${data.total_composers || '-'} 명`;
 
-      const genres = [...new Set(allWorks.map(w => w.genre).filter(Boolean))].sort();
-      const eras = [...new Set(allWorks.map(w => w.era).filter(Boolean))].sort();
-      const langs = [...new Set(allWorks.map(w => w.language).filter(Boolean))].sort();
+      const genres = [...new Set(allWorks.map(w => w.genre_ko || w.genre).filter(Boolean))].sort();
+      const eras = [...new Set(allWorks.map(w => w.era_ko || w.era).filter(Boolean))].sort();
 
       buildFilters("genre-filters", genres, "genre");
       buildFilters("era-filters", eras, "era");
-      buildFilters("lang-filters", langs, "lang");
 
       apply();
     }
@@ -87,7 +82,6 @@
           b.classList.add("active");
           if (type === "genre") currentGenre = v;
           if (type === "era") currentEra = v;
-          if (type === "lang") currentLang = v;
           apply();
         };
         el.appendChild(b);
@@ -99,7 +93,6 @@
           allBtn.classList.add("active");
           if (type === "genre") currentGenre = "all";
           if (type === "era") currentEra = "all";
-          if (type === "lang") currentLang = "all";
           apply();
         };
       }
@@ -109,10 +102,11 @@
       const q = document.getElementById("search").value.toLowerCase().trim();
       filtered = allWorks.filter(w => {
         const matchQ = !q || (w.title || "").toLowerCase().includes(q) || (w.composer || "").toLowerCase().includes(q);
-        const matchG = currentGenre === "all" || w.genre === currentGenre;
-        const matchE = currentEra === "all" || w.era === currentEra;
-        const matchL = currentLang === "all" || w.language === currentLang;
-        return matchQ && matchG && matchE && matchL;
+        const g = w.genre_ko || w.genre || "";
+        const e = w.era_ko || w.era || "";
+        const matchG = currentGenre === "all" || g === currentGenre;
+        const matchE = currentEra === "all" || e === currentEra;
+        return matchQ && matchG && matchE;
       });
       page = 1;
       render();
@@ -124,11 +118,14 @@
       const slice = filtered.slice(start, start + PAGE_SIZE);
       el.innerHTML = slice.map(w => {
         const hasRec = (w.recordings || []).length > 0;
+        const img = w.image ? `<img src="${escapeHtml(w.image)}" alt="" loading="lazy" onerror="this.style.display='none'">` : `<img src="" alt="">`;
         return `<article class="work-card">
-          <div>
+          ${img}
+          <div style="flex:1">
             <h3>${escapeHtml(w.title || '')}</h3>
-            <p>${escapeHtml(w.composer || '')} · ${escapeHtml(w.era || '')} · ${escapeHtml(w.genre || '')} · ${escapeHtml(w.language || '')}</p>
-            <p>${escapeHtml(w.description || '')}</p>
+            <p>작곡: ${escapeHtml(w.composer || '-')} ${w.lyricist ? '· 작사: ' + escapeHtml(w.lyricist) : ''}</p>
+            <p>${escapeHtml(w.era_ko || w.era || '')} · ${escapeHtml(w.genre_ko || w.genre || '')}</p>
+            <p>${escapeHtml(w.description_ko || w.description || '')}</p>
           </div>
           ${hasRec ? `<button class="play-btn" onclick="playWork('${escapeHtml(w.id || '')}')">재생</button>` : ''}
         </article>`;
