@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#FBF8F2">
 <title>렛츠뮤직 클래식 — 아카이브 매거진 (시안 C)</title>
-<link rel="stylesheet" href="assets/base.css?v=20261207d">
+<link rel="stylesheet" href="assets/base.css?v=20261207e">
 <style>
 :root{
   --paper:#FBF8F2; --ink:#12130F; --ink-2:#3B3A32; --muted:#6E6A5D; --faint:#989283;
@@ -108,7 +108,7 @@ a{text-underline-offset:3px}
 .tabs button:disabled{opacity:.35;cursor:default}
 .pane{font-size:13.8px;line-height:1.85;color:var(--ink-2)}
 .pane p{margin:0 0 12px}
-.pane p:first-child::first-letter{font-family:var(--serif);font-size:40px;float:left;line-height:.85;margin:6px 9px 0 0;color:var(--teal)}
+.pane p:first-child{margin-top:2px}
 blockquote{margin:18px 0;padding:14px 0 14px 20px;border-left:2px solid var(--teal);font-family:var(--serif);font-size:19px;line-height:1.45;color:var(--ink)}
 blockquote cite{display:block;font-family:var(--sans);font-size:10.5px;letter-spacing:.1em;color:var(--faint);font-style:normal;margin-top:8px;text-transform:uppercase}
 .pane dl{margin:0;font-size:12.5px}
@@ -302,8 +302,8 @@ footer b{color:var(--ink-2);font-weight:600}
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="assets/data.js?v=20261207d"></script>
-<script src="assets/lm-core.js?v=20261207d"></script>
+<script src="assets/data.js?v=20261207e"></script>
+<script src="assets/lm-core.js?v=20261207e"></script>
 <script>
 (function(){
   const $ = s => document.querySelector(s);
@@ -322,6 +322,7 @@ footer b{color:var(--ink-2);font-weight:600}
     $('#miniTitle').textContent = t.titleKo || t.title;
     $('#miniSub').textContent = `${t.composerKo||t.performer} · ${t.instr||''}`;
     $('#licMini').textContent = t.lic ? t.lic[0] : '—';
+    $('#cTime').textContent = `0:00 / ${LM.fmt(t.dur)}`;
     $('#miniNext').innerHTML = leadIds.filter(id=>id!==t.id).slice(0,3).map((id,i)=>{
       const x=byId[id]; return `<div class="nx" data-id="${id}"><span class="n">${String(i+1).padStart(2,'0')}</span><b>${x.titleKo||x.title}</b><span>${LM.fmt(x.dur)}</span></div>`;
     }).join('');
@@ -377,8 +378,12 @@ footer b{color:var(--ink-2);font-weight:600}
   const genres = M.genres.slice(0,5);
   const themes = M.themes.slice(0,5);
   const comps = M.topComposers.slice(0,5);
+  const KO = {'Ludwig van Beethoven':'루트비히 판 베토벤','Wolfgang Amadeus Mozart':'볼프강 아마데우스 모차르트',
+    'Franz Schubert':'프란츠 슈베르트','Johann Sebastian Bach':'요한 제바스티안 바흐','Pyotr Ilyich Tchaikovsky':'표트르 일리치 차이콥스키',
+    'Antonín Dvořák':'안토닌 드보르자크','George Frideric Handel':'게오르크 프리드리히 헨델','Johannes Brahms':'요하네스 브람스',
+    'Igor Stravinsky':'이고르 스트라빈스키','Robert Schumann':'로베르트 슈만','Frédéric Chopin':'프레데리크 쇼팽','Franz Joseph Haydn':'프란츠 요제프 하이든'};
   const axes = [
-    {k:'작곡가', key:'composer', items: comps.map(c=>[c.name, c.count])},
+    {k:'작곡가', key:'composer', items: comps.map(c=>[KO[c.name]||c.name, c.count, c.name])},
     {k:'시대', key:'era', items: eras.map(([n,c])=>[n,c])},
     {k:'장르', key:'genre', items: genres.map(([n,c])=>[n,c])},
     {k:'악기·편성', key:'instr', items: themes.map(([n,c])=>[n,c])}
@@ -386,7 +391,7 @@ footer b{color:var(--ink-2);font-weight:600}
   const picks = {};
   $('#explorer').innerHTML = axes.map(a=>`
     <div class="axis"><h3>${a.k}</h3><ul>
-      ${a.items.map(it=>`<li><button type="button" data-axis="${a.key}" data-v="${it[2]||it[0]}" data-label="${it[0]}" aria-pressed="false">${it[0]}<em>${it[1]}</em></button></li>`).join('')}
+      ${a.items.map(it=>`<li><button type="button" data-axis="${a.key}" data-v="${it[2]||it[0]}" data-label="${it[0]}" aria-pressed="false">${it[0]}<em>${it[1].toLocaleString()}</em></button></li>`).join('')}
     </ul></div>`).join('');
 
   function matchTrack(t){
