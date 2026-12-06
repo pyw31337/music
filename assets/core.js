@@ -58,7 +58,10 @@
   /* 깨진 이미지는 타이포 표지로 교체 — 페이지에 깨진 <img> 0건 유지 */
   document.addEventListener('error', (e) => {
     const img = e.target;
-    if (!(img instanceof HTMLImageElement) || img.dataset.gen !== '1') return;
+    if (!(img instanceof HTMLImageElement)) return;
+    if (img.dataset.fallback && img.src !== img.dataset.fallback) { img.src = img.dataset.fallback; return; }
+    if (img.dataset.art === '1') { img.style.visibility = 'hidden'; return; }
+    if (img.dataset.gen !== '1') return;
     const holder = img.parentElement;
     if (!holder) return;
     const t = L.byId[holder.dataset.tid || ''] || { title: img.alt };
@@ -262,7 +265,12 @@
           if (raw > 0.02) any = true;
           data[i] = Math.min(1, Math.pow(Math.max(0, (raw - 0.2) / 0.8) * (1 - 0.3 * i / this.bars), 0.85));
         }
-        if (!any) data = null;
+        if (!any) {
+          data = null;
+          // 분석기가 계속 0을 내면(교차 출처 등) 절차적 파형으로 바꾼다
+          this._zero = (this._zero || 0) + 1;
+          if (this._zero > 150) { this.analyser = null; }
+        } else { this._zero = 0; }
       }
       ctx.fillStyle = this.color;
       const n = this.bars, gap = Math.max(1, (w / n) * 0.28), bw = Math.max(1.5, (w - gap * (n - 1)) / n);
