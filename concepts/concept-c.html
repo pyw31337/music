@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#FBF8F2">
 <title>렛츠뮤직 클래식 — 아카이브 매거진 (시안 C)</title>
-<link rel="stylesheet" href="assets/base.css?v=20261207e">
+<link rel="stylesheet" href="assets/base.css?v=20261207f">
 <style>
 :root{
   --paper:#FBF8F2; --ink:#12130F; --ink-2:#3B3A32; --muted:#6E6A5D; --faint:#989283;
@@ -171,9 +171,11 @@ footer b{color:var(--ink-2);font-weight:600}
   .masthead nav{display:none}
 }
 @media (max-width:680px){
-  .micro{font-size:8.5px;letter-spacing:.12em}
+  .micro{font-size:8.5px;letter-spacing:.1em}
+  .micro .wrap span:nth-child(2){display:none}
+  .micro .wrap{justify-content:space-between}
   .masthead h1{font-size:32px}
-  .lead h2{font-size:38px}
+  .lead h2{font-size:36px;letter-spacing:-.03em}
   .explorer{grid-template-columns:1fr}
   .dist{grid-template-columns:1fr;gap:26px}
   .stats{grid-template-columns:1fr 1fr;gap:22px}
@@ -302,8 +304,8 @@ footer b{color:var(--ink-2);font-weight:600}
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="assets/data.js?v=20261207e"></script>
-<script src="assets/lm-core.js?v=20261207e"></script>
+<script src="assets/data.js?v=20261207f"></script>
+<script src="assets/lm-core.js?v=20261207f"></script>
 <script>
 (function(){
   const $ = s => document.querySelector(s);

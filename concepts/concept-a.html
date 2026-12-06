@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#F6F1E6">
 <title>렛츠뮤직 VINYL ROOM — 턴테이블 라운지 (시안 A)</title>
-<link rel="stylesheet" href="assets/base.css?v=20261207e">
+<link rel="stylesheet" href="assets/base.css?v=20261207f">
 <style>
 :root{
   --paper:#F6F1E6; --paper-2:#EFE8D8; --ink:#191712; --ink-2:#403A2C;
@@ -245,7 +245,10 @@ footer a:hover{color:var(--ink)}
   .spectrum{height:56px}
   .pbtn{width:52px;height:52px}
   .vol{display:none}
-  .timeline{gap:8px}
+  .transport{flex-wrap:wrap;row-gap:10px}
+  .timeline{flex:1 0 100%;order:5;gap:10px}
+  .time{min-width:34px}
+  .seek{height:22px}
   .card{flex-basis:150px}
   .qrow{grid-template-columns:22px 40px minmax(0,1fr) auto;gap:10px}
   .qrow .thumb{width:40px;height:40px}
@@ -383,8 +386,8 @@ footer a:hover{color:var(--ink)}
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="assets/data.js?v=20261207e"></script>
-<script src="assets/lm-core.js?v=20261207e"></script>
+<script src="assets/data.js?v=20261207f"></script>
+<script src="assets/lm-core.js?v=20261207f"></script>
 <script>
 (function(){
   const byId = LM.byId;

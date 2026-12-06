@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#FBFAF7">
 <title>렛츠뮤직 ESSENTIAL — 무드 갤러리 (시안 B)</title>
-<link rel="stylesheet" href="assets/base.css?v=20261207e">
+<link rel="stylesheet" href="assets/base.css?v=20261207f">
 <style>
 :root{
   --paper:#FBFAF7; --ink:#15181A; --ink-2:#3C4245; --muted:#6C7370; --faint:#969B97;
@@ -180,14 +180,14 @@ footer a{border-bottom:1px solid var(--rule-2)}
   .top nav{display:none}
   .hero{min-height:min(92svh,760px);padding-top:96px}
   .hero-in{align-items:flex-end;padding-bottom:0}
-  .floatlp{width:132px;top:auto;bottom:212px;right:20px;transform:none}
+  .floatlp{display:none}
   .hero h1{font-size:clamp(40px,12vw,58px)}
   .hero .lead{font-size:14px;max-width:28ch}
   .actions{margin-top:22px}
   .playmain,.ghostbtn{height:48px}
   .hero-foot{flex-direction:column;align-items:stretch;gap:14px}
   .nowchip{order:2;align-self:flex-start}
-  .moods{overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px;scrollbar-width:none}
+  .moods{overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px;scrollbar-width:none;mask-image:linear-gradient(90deg,#000 88%,transparent)}
   .moods::-webkit-scrollbar{display:none}
   .moodtab{white-space:nowrap}
   .wavewrap{height:80px}
@@ -308,8 +308,8 @@ footer a{border-bottom:1px solid var(--rule-2)}
 </aside>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="assets/data.js?v=20261207e"></script>
-<script src="assets/lm-core.js?v=20261207e"></script>
+<script src="assets/data.js?v=20261207f"></script>
+<script src="assets/lm-core.js?v=20261207f"></script>
 <script>
 (function(){
   const $ = s => document.querySelector(s);
