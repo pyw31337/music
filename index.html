@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#F5F2EC">
+  <meta name="description" content="렛츠뮤직 — 고전 및 저작권 없는 음악을 플레이리스트로 감상하세요. 작곡가, 시대, 음원 정보와 함께.">
+  <title>렛츠뮤직 · 고전 음악 감상</title>
+  <link rel="stylesheet" href="assets/app/app.css">
+</head>
+<body>
+  <header class="la-header">
+    <a class="la-logo" href="/">렛츠뮤직</a>
+    <nav class="la-nav">
+      <a href="index.html" aria-current="page">홈</a>
+      <a href="explore.html">탐색</a>
+      <a href="player.html">플레이리스트</a>
+    </nav>
+    <div class="spacer"></div>
+    <div class="la-search"><input type="search" placeholder="작곡가, 작품 검색"></div>
+  </header>
+
+  <section class="hx" aria-label="히어로">
+    <div class="hc">
+      <div class="ey">Today's Music</div>
+      <h1>베토벤의 교향곡과<br>바흐의 평균율</h1>
+      <p>퍼블릭 도메인 녹음으로 듣는 고전의 시간. 작곡가 정보는 렛츠피플과 연동됩니다.</p>
+      <a class="btn btn-white" href="player.html">재생하기</a>
+    </div>
+  </section>
+
+  <main>
+    <div class="wrap">
+      <section class="sec">
+        <div class="sh"><div><div class="ey">Composer</div><h2>작곡가</h2><p>작곡가별로 작품을 모아 보세요. 렛츠피플 프로필과 연결됩니다.</p></div></div>
+        <div class="arts" id="composers">
+          <!-- 샘플: 베토벤, 모차르트, 바흐 등 -->
+          <a class="ar" href="explore.html?composer=beethoven"><div class="ph"><img src="https://upload.wikimedia.org/wikipedia/commons/6/6f/Beethoven.jpg" alt=""></div><h4>루드버히 반 베토벤</h4><p>교향곡, 피아노 소나타</p></a>
+          <a class="ar" href="explore.html?composer=bach"><div class="ph"><img src="https://upload.wikimedia.org/wikipedia/commons/6/6a/Johann_Sebastian_Bach.jpg" alt=""></div><h4>요한 세바스티안 바흐</h4><p>평균율, 골드버그 변주곡</p></a>
+        </div>
+      </section>
+
+      <section class="sec">
+        <div class="sh"><div><div class="ey">Era</div><h2>시대</h2></div></div>
+        <div class="eras">
+          <div class="era"><div class="ph"></div><div class="yr">1685–1750</div><h4>바로크</h4><p>바흐, 핸델, 비바딜디</p></div>
+          <div class="era"><div class="ph"></div><div class="yr">1750–1820</div><h4>고전</h4><p>모차르트, 하이든, 베토벤</p></div>
+        </div>
+      </section>
+
+      <section class="sec">
+        <div class="sh"><div><div class="ey">Playlist</div><h2>추천 플레이리스트</h2></div></div>
+        <div class="moods">
+          <a class="mood" href="player.html?list=symphony"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/Beethoven_Symphony_5.jpg/800px-Beethoven_Symphony_5.jpg" alt=""><div class="t"><div class="tm">교향곡</div><h3>베토벤 교향곡</h3></div></a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer style="padding:40px 0; text-align:center; color:var(--mute); font-size:13px;">
+    렛츠뮤직 · PD/저작권 없는 음원 기반 · 렛츠피플 연동
+  </footer>
+
+  <script>
+    // 기본 샘플. 실제 데이터는 data/catalog.json 에서 로드
+    console.log("Let's Music skeleton loaded. Expand with real catalog.");
+  </script>
+</body>
+</html>
