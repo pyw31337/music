@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>플레이어 · 렛츠뮤직</title>
+  <link rel="stylesheet" href="assets/app/app.css">
+</head>
+<body>
+  <header class="la-header">
+    <a class="la-logo" href="index.html">렛츠뮤직</a>
+    <nav class="la-nav"><a href="index.html">홈</a><a href="explore.html">탐색</a><a href="player.html" aria-current="page">플레이리스트</a></nav>
+    <div class="spacer"></div>
+  </header>
+  <main class="wrap" style="padding-top:40px;">
+    <h1 class="serif" style="font-size:32px;">플레이어</h1>
+    <p class="muted">플레이리스트를 재생합니다. HTML5 audio로 구현 예정.</p>
+    <audio id="player" controls style="width:100%; margin-top:20px;"></audio>
+    <div id="playlist" style="margin-top:30px;"></div>
+  </main>
+  <script>
+    // data/catalog.json을 fetch해서 플레이리스트 구성
+    fetch("data/catalog.json").then(r => r.json()).then(data => {
+      const el = document.getElementById("playlist");
+      data.works.forEach(w => {
+        const div = document.createElement("div");
+        div.innerHTML = `<b>${w.title}</b> — ${w.composer} <a href="${w.people_link}" target="_blank">인물 정보</a>`;
+        el.appendChild(div);
+      });
+    });
+  </script>
+</body>
+</html>
