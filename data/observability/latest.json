@@ -1,9 +1,9 @@
 {
   "schema_version": "1.0.0",
   "service": "music",
-  "observed_at": "2026-12-06T12:15:25.278088Z",
-  "run_id": "music-20261206T121525.278088Z-20c54b53f4",
-  "note": "Collected, analyzed, and quality-repaired locally on the iMac; only the compressed public catalog and aggregate telemetry are published. Raw catalog remains on the external LETS data volume.",
+  "observed_at": "2026-12-06T12:56:20.687457+00:00",
+  "run_id": "music-20261206T125620.687457+0000-f13fea92b7",
+  "note": "Collected and quality-reviewed locally on the iMac; only the compressed public catalog and aggregate telemetry are published. Raw catalog remains on the external LETS data volume.",
   "stages": {
     "collect": {
       "status": "observed",
@@ -11,7 +11,8 @@
       "fail": null,
       "source_requests_succeeded": null,
       "failed_sources": [],
-      "detail": "Quality-only maintenance; no external collection was performed.",
+      "filtered_spoken_word": 0,
+      "detail": "Content, rights, or language quality maintenance; no external collection was performed.",
       "artifact": true
     },
     "analyze": {
@@ -20,14 +21,18 @@
       "fail": 0
     },
     "quality": {
-      "status": "success",
+      "status": "degraded",
       "blocking_issue_count": 0,
-      "quality_issue_count": 318,
+      "quality_issue_count": 24123,
       "legacy_warning_counts": {
         "mojibake_titles": 3,
-        "metadata_only_works_without_recordings": 315
+        "metadata_only_works_without_recordings": 315,
+        "recordings_needing_rights_review": 6973,
+        "spoken_word_hidden_from_music_shelves": 263,
+        "unverified_creator_credits": 16569,
+        "machine_translation_drafts": 14
       },
-      "catalog_validation": "structural validation passed; warnings describe legacy metadata gaps",
+      "catalog_validation": "structural validation passed; quality warnings describe rights and metadata review queues",
       "artifact": true
     },
     "publish": {
@@ -39,6 +44,6 @@
     "records": 16884,
     "increment": 0,
     "recordings": 16569,
-    "compressed_bytes": 1297896
+    "compressed_bytes": 1485326
   }
 }

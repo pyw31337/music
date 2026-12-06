@@ -96,7 +96,7 @@ def fetch_json(url: str, timeout=40):
         return None
 
 def is_reusable_license(value):
-    """Only admit records with an explicit, machine-readable PD/CC license."""
+    """Only admit audio with terms compatible with broad redistribution and adaptation."""
     if isinstance(value, list):
         return any(is_reusable_license(item) for item in value)
     license_url = str(value or "").strip()
@@ -109,18 +109,42 @@ def is_reusable_license(value):
     return path.startswith((
         "/publicdomain/zero/",
         "/publicdomain/mark/",
+        "/licenses/publicdomain/",
         "/licenses/by/",
         "/licenses/by-sa/",
-        "/licenses/by-nc/",
-        "/licenses/by-nd/",
-        "/licenses/by-nc-sa/",
-        "/licenses/by-nc-nd/",
     ))
+
+def rights_record(license_url):
+    """Describe the source-declared license; keep the recording at its source."""
+    path = urllib.parse.urlparse(str(license_url or "")).path.lower()
+    if "/publicdomain/zero/" in path:
+        category = "cc0"
+    elif "/publicdomain/mark/" in path:
+        category = "public_domain_mark"
+    elif "/licenses/publicdomain/" in path:
+        category = "public_domain"
+    elif "/licenses/by-sa/" in path:
+        category = "cc_by_sa"
+    elif "/licenses/by/" in path:
+        category = "cc_by"
+    else:
+        category = "unknown"
+    return {
+        "status": "needs_review" if category == "unknown" else "source_declared",
+        "category": category,
+        "license_url": license_url or "",
+        "source_page": "",
+        "playback_mode": "source_stream" if category != "unknown" else "source_page",
+        "audio_mirrored": False,
+        "attribution_required": category in {"cc_by", "cc_by_sa"},
+        "commercial_allowed_by_license": category in {"cc0", "public_domain", "public_domain_mark", "cc_by", "cc_by_sa"},
+        "verified_by": "Internet Archive metadata licenseurl; verify item page before reuse",
+    }
 
 def search_ia(query: str, rows: int = 100, page: int = 1):
     params = {
         "q": query,
-        "fl[]": ["identifier", "title", "creator", "date", "licenseurl", "mediatype", "subject", "language"],
+        "fl[]": ["identifier", "title", "creator", "date", "licenseurl", "mediatype", "subject", "language", "album", "track", "publisher"],
         "rows": rows,
         "page": page,
         "output": "json"
@@ -309,8 +333,16 @@ def main():
         new_works.append({
             "id": f"ia-{ident}",
             "title": title,
-            "composer": creator,
+            "title_original": title,
+            "title_ko": "",
+            "translation": {"status": "missing", "source": "", "reviewed": False},
+            "composer": "",
+            "source_creator": creator,
+            "composer_verified": False,
             "lyricist": "",
+            "album": item.get("album", ""),
+            "track_number": item.get("track", ""),
+            "label": item.get("publisher", ""),
             "era": era,
             "era_ko": ERA_KO.get(era, era),
             "genre": genre,
@@ -323,6 +355,7 @@ def main():
                 "title": title,
                 "identifier": ident,
                 "license": license_url or "See archive.org",
+                "rights": {**rights_record(license_url), "source_page": f"https://archive.org/details/{ident}"},
                 "source": "Internet Archive",
                 "details": f"https://archive.org/details/{ident}"
             }],
@@ -354,7 +387,7 @@ def main():
         for recording in work.get("recordings") or []:
             if isinstance(recording, dict):
                 recording["title"] = repair_mojibake_text(recording.get("title"))
-    composers = Counter(w.get("composer", "Various") for w in all_works)
+    composers = Counter(w.get("composer") for w in all_works if w.get("composer") and w.get("composer_verified", True))
     top_composers = [
         {"name": name, "count": count, "epoch": "Various", "portrait": ""}
         for name, count in composers.most_common(60)

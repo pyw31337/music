@@ -43,6 +43,10 @@ fi
 git pull --rebase origin main
 export LETS_MUSIC_SOURCE_CATALOG="$RAW_CATALOG"
 python3 scripts/collect_large.py
+# Keep historical mismatches out of music shelves without deleting source records.
+python3 scripts/classify_legacy_content.py
+# Draft only a small batch of Korean titles on-device. No audio or catalog is sent to a translation API.
+python3 scripts/translate_titles_local.py
 python3 scripts/validate_catalog.py
 python3 scripts/build_observability.py
 

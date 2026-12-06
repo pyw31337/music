@@ -31,7 +31,7 @@
     <nav class="la-nav">
       <a href="index.html" aria-current="page">홈</a>
       <a href="explore.html">탐색</a>
-      <a href="player.html">플레이리스트</a>
+      <a href="player.html">내 플레이리스트</a>
       <a href="stats.html">시각화</a>
     </nav>
     <div class="spacer"></div>
@@ -47,7 +47,7 @@
     </section>
 
     <section class="shelf">
-      <div class="shelf-header"><h2>장르 바로가기</h2></div>
+      <div class="shelf-header"><h2>테마별 모아듣기</h2></div>
       <div class="row" id="playlists"></div>
     </section>
 
@@ -86,7 +86,7 @@
 
     async function load() {
       const data = await loadLetsMusicCatalog();
-      const works = data.works || [];
+      const works = (data.works || []).filter(w => w.content_type !== "spoken_word");
       const composers = data.composers || [];
 
       // Featured (with recordings)
@@ -95,8 +95,10 @@
         <a href="player.html?id=${encodeURIComponent(w.id||'')}">
           <img src="${escapeHtml(w.image||'')}" alt="" onerror="this.style.display='none'">
           <div>
-            <strong>${escapeHtml(w.title)}</strong>
-            <p>${escapeHtml(w.composer||'')}</p>
+            <strong>${escapeHtml(musicTitlePrimary(w))}</strong>
+            ${musicTitleOriginal(w) ? `<small>${escapeHtml(musicTitleOriginal(w))}</small>` : ''}
+            ${w.translation?.status === 'machine_draft' ? '<small>자동 번역 초안</small>' : ''}
+            <p>${escapeHtml(w.composer_ko || w.composer || (w.source_creator ? '원본 크레딧: ' + w.source_creator : '작곡가 확인 중'))}</p>
           </div>
         </a>
       `).join('');
@@ -106,24 +108,20 @@
       document.getElementById("charts").innerHTML = chartWorks.map(w => `
         <a class="card" href="player.html?id=${encodeURIComponent(w.id||'')}">
           <div class="cover">${cover(w)}</div>
-          <h4>${escapeHtml(w.title)}</h4>
-          <p>${escapeHtml(w.composer||'')}</p>
+          <h4>${escapeHtml(musicTitlePrimary(w))}</h4>
+          ${musicTitleOriginal(w) ? `<small>${escapeHtml(musicTitleOriginal(w))}</small>` : ''}
+          <p>${escapeHtml(w.composer_ko || w.composer || (w.source_creator ? '원본 크레딧: ' + w.source_creator : '작곡가 확인 중'))}</p>
         </a>
       `).join('');
 
-      // Playlists
-      const playlistDefs = [
-        { name: "클래식", q: "Classical" },
-        { name: "재즈", q: "Jazz" },
-        { name: "포크", q: "Folk" },
-        { name: "블루스", q: "Blues" },
-        { name: "78rpm", q: "78rpm" },
-        { name: "한국 음악", q: "Korean" }
-      ];
-      document.getElementById("playlists").innerHTML = playlistDefs.map(p => `
-        <a class="playlist-card" href="explore.html?genre=${encodeURIComponent(p.q)}">
-          <strong>${p.name}</strong>
-          <span>플레이리스트</span>
+      // Theme shelves use only explicit genre/title evidence stored in each record.
+      const themeCounts = new Map();
+      works.forEach(w => (w.themes || []).forEach(theme => themeCounts.set(theme, (themeCounts.get(theme) || 0) + 1)));
+      const themeCards = [...themeCounts].sort((a, b) => b[1] - a[1]).slice(0, 12);
+      document.getElementById("playlists").innerHTML = themeCards.map(([theme, count]) => `
+        <a class="playlist-card" href="explore.html?theme=${encodeURIComponent(theme)}">
+          <strong>${escapeHtml(theme)}</strong>
+          <span>${count.toLocaleString()}곡 · 제목·장르 근거 분류</span>
         </a>
       `).join('');
 
@@ -132,8 +130,9 @@
       document.getElementById("recent").innerHTML = recent.map(w => `
         <a class="card" href="${w.id ? 'player.html?id='+encodeURIComponent(w.id) : 'explore.html'}">
           <div class="cover">${cover(w)}</div>
-          <h4>${escapeHtml(w.title)}</h4>
-          <p>${escapeHtml(w.composer||'')}</p>
+          <h4>${escapeHtml(musicTitlePrimary(w))}</h4>
+          ${musicTitleOriginal(w) ? `<small>${escapeHtml(musicTitleOriginal(w))}</small>` : ''}
+          <p>${escapeHtml(w.composer_ko || w.composer || (w.source_creator ? '원본 크레딧: ' + w.source_creator : '작곡가 확인 중'))}</p>
         </a>
       `).join('');
 

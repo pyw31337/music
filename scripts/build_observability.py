@@ -14,6 +14,24 @@ PUBLIC = ROOT / "data/catalog.json.gz"
 OUTPUT = ROOT / "data/observability/latest.json"
 
 
+def _legacy_stream_allowed(value):
+    license_url = str(value or "").lower()
+    return (
+        "creativecommons.org/publicdomain/zero/" in license_url
+        or "creativecommons.org/publicdomain/mark/" in license_url
+        or "creativecommons.org/licenses/publicdomain/" in license_url
+        or "creativecommons.org/licenses/by/" in license_url
+        or "creativecommons.org/licenses/by-sa/" in license_url
+    )
+
+
+def _needs_rights_review(recording):
+    rights = recording.get("rights") or {}
+    if rights:
+        return rights.get("status") == "needs_review" or rights.get("playback_mode") != "source_stream"
+    return not _legacy_stream_allowed(recording.get("license", ""))
+
+
 def main():
     raw_bytes = RAW.read_bytes()
     catalog = json.loads(raw_bytes)
@@ -26,17 +44,28 @@ def main():
     if not isinstance(works, list) or len(works) != catalog.get("total_works"):
         raise SystemExit("Catalog count contract failed")
     latest = catalog.get("last_collection") or {}
-    maintenance = catalog.get("last_maintenance") or {}
+    maintenance_events = [catalog.get(key) or {} for key in (
+        "last_maintenance", "last_content_audit", "last_rights_audit",
+        "last_composer_credit_audit", "last_title_translation", "last_theme_analysis",
+    )]
+    maintenance_events = [item for item in maintenance_events if item.get("observed_at") or item.get("at")]
+    maintenance = max(maintenance_events, key=lambda item: item.get("observed_at") or item.get("at"), default={})
+    maintenance_at = maintenance.get("observed_at") or maintenance.get("at")
     maintenance_is_newer = bool(
-        maintenance.get("observed_at")
-        and (not latest.get("observed_at") or maintenance["observed_at"] > latest["observed_at"])
+        maintenance_at
+        and (not latest.get("observed_at") or maintenance_at > latest["observed_at"])
     )
     event = maintenance if maintenance_is_newer else latest
-    observed_at = event.get("observed_at") or catalog.get("updated")
+    observed_at = event.get("observed_at") or event.get("at") or catalog.get("updated")
     if not observed_at:
         raise SystemExit("Collection timestamp is missing")
 
     recording_count = sum(bool(work.get("recordings")) for work in works)
+    spoken_word_count = sum(work.get("content_type") == "spoken_word" for work in works)
+    rights_review_count = sum(_needs_rights_review(recording)
+                              for work in works for recording in (work.get("recordings") or []))
+    unverified_creator_count = sum(bool(work.get("source_creator")) and not work.get("composer_verified", False) for work in works)
+    translation_draft_count = sum((work.get("translation") or {}).get("status") == "machine_draft" for work in works)
     issues = []
     for work in works:
         title = str(work.get("title") or "")
@@ -48,12 +77,13 @@ def main():
     failures_value = latest.get("request_failures") if not maintenance_is_newer else None
     request_failures = int(failures_value) if failures_value is not None else None
     collect_status = "observed" if maintenance_is_newer else ("degraded" if request_failures and request_failures > 0 else "success")
+    quality_issue_count = len(issues) + no_recording + rights_review_count + spoken_word_count + unverified_creator_count
     payload = {
         "schema_version": "1.0.0",
         "service": "music",
         "observed_at": observed_at,
         "run_id": f"music-{timestamp_id}-{run_hash}",
-        "note": "Collected, analyzed, and quality-repaired locally on the iMac; only the compressed public catalog and aggregate telemetry are published. Raw catalog remains on the external LETS data volume.",
+        "note": "Collected and quality-reviewed locally on the iMac; only the compressed public catalog and aggregate telemetry are published. Raw catalog remains on the external LETS data volume.",
         "stages": {
             "collect": {
                 "status": collect_status,
@@ -62,19 +92,23 @@ def main():
                 "source_requests_succeeded": None if maintenance_is_newer else latest.get("request_successes"),
                 "failed_sources": [] if maintenance_is_newer else latest.get("failed_sources") or [],
                 "filtered_spoken_word": 0 if maintenance_is_newer else int(latest.get("filtered_spoken_word") or 0),
-                "detail": "Quality-only maintenance; no external collection was performed." if maintenance_is_newer else None,
+                "detail": "Content, rights, or language quality maintenance; no external collection was performed." if maintenance_is_newer else None,
                 "artifact": True,
             },
             "analyze": {"status": "success", "ok": len(works), "fail": 0},
             "quality": {
-                "status": "success",
                 "blocking_issue_count": 0,
-                "quality_issue_count": len(issues) + no_recording,
+                "quality_issue_count": quality_issue_count,
+                "status": "degraded" if quality_issue_count else "success",
                 "legacy_warning_counts": {
                     "mojibake_titles": len(issues),
                     "metadata_only_works_without_recordings": no_recording,
+                    "recordings_needing_rights_review": rights_review_count,
+                    "spoken_word_hidden_from_music_shelves": spoken_word_count,
+                    "unverified_creator_credits": unverified_creator_count,
+                    "machine_translation_drafts": translation_draft_count,
                 },
-                "catalog_validation": "structural validation passed; warnings describe legacy metadata gaps",
+                "catalog_validation": "structural validation passed; quality warnings describe rights and metadata review queues",
                 "artifact": True,
             },
             "publish": {"status": "prepared", "artifact": "data/catalog.json.gz"},

@@ -28,7 +28,7 @@
     <nav class="la-nav">
       <a href="index.html">홈</a>
       <a href="explore.html" aria-current="page">탐색</a>
-      <a href="player.html">플레이리스트</a>
+      <a href="player.html">내 플레이리스트</a>
       <a href="stats.html">시각화</a>
     </nav>
     <div class="spacer"></div>
@@ -37,7 +37,7 @@
     <h1 class="serif" style="font-size:32px;">탐색</h1>
     <div class="stats" id="stats"></div>
     <div class="toolbar">
-      <input type="search" id="search" placeholder="제목, 작곡가 검색...">
+      <input type="search" id="search" placeholder="한글·원제·작곡가·연주자 검색...">
     </div>
     <div class="filters" id="genre-filters">
       <button data-genre="all" class="active">전체 장르</button>
@@ -45,10 +45,14 @@
     <div class="filters" id="era-filters">
       <button data-era="all" class="active">전체 시대</button>
     </div>
+    <div class="filters" id="theme-filters">
+      <button data-theme="all" class="active">전체 테마</button>
+    </div>
     <div id="results"></div>
     <div class="pagination" id="pagination"></div>
   </main>
   <script src="assets/app/catalog.js"></script>
+  <script src="assets/app/playlists.js"></script>
   <script>
     let allWorks = [];
     let filtered = [];
@@ -56,17 +60,20 @@
     const PAGE_SIZE = 30;
     let currentGenre = "all";
     let currentEra = "all";
+    let currentTheme = "all";
 
     async function load() {
       const data = await loadLetsMusicCatalog();
-      allWorks = data.works || [];
+      allWorks = (data.works || []).filter(w => w.content_type !== "spoken_word");
       document.getElementById("stats").textContent = `총 ${data.total_works || allWorks.length}곡 · 작곡가 ${data.total_composers || '-'} 명`;
 
       const genres = [...new Set(allWorks.map(w => w.genre_ko || w.genre).filter(Boolean))].sort();
       const eras = [...new Set(allWorks.map(w => w.era_ko || w.era).filter(Boolean))].sort();
+      const themes = [...new Set(allWorks.flatMap(w => w.themes || []))].sort();
 
       buildFilters("genre-filters", genres, "genre");
       buildFilters("era-filters", eras, "era");
+      buildFilters("theme-filters", themes, "theme");
 
       const params = new URLSearchParams(location.search);
       const query = params.get("q") || "";
@@ -87,6 +94,13 @@
           button.classList.toggle("active", button.dataset.era === currentEra);
         });
       }
+      const requestedTheme = params.get("theme");
+      if (requestedTheme && themes.includes(requestedTheme)) {
+        currentTheme = requestedTheme;
+        document.querySelectorAll("#theme-filters button").forEach(button => {
+          button.classList.toggle("active", button.dataset.theme === currentTheme);
+        });
+      }
 
       apply();
     }
@@ -102,6 +116,7 @@
           b.classList.add("active");
           if (type === "genre") currentGenre = v;
           if (type === "era") currentEra = v;
+          if (type === "theme") currentTheme = v;
           apply();
         };
         el.appendChild(b);
@@ -113,6 +128,7 @@
           allBtn.classList.add("active");
           if (type === "genre") currentGenre = "all";
           if (type === "era") currentEra = "all";
+          if (type === "theme") currentTheme = "all";
           apply();
         };
       }
@@ -121,12 +137,14 @@
     function apply() {
       const q = document.getElementById("search").value.toLowerCase().trim();
       filtered = allWorks.filter(w => {
-        const matchQ = !q || (w.title || "").toLowerCase().includes(q) || (w.composer || "").toLowerCase().includes(q);
+        const searchable = [w.title, w.title_ko, w.title_original, w.title_en, w.composer, w.lyricist, w.performer, w.conductor, w.ensemble, w.album, w.genre, w.genre_ko].filter(Boolean).join(" ").toLocaleLowerCase();
+        const matchQ = !q || searchable.includes(q);
         const g = w.genre_ko || w.genre || "";
         const e = w.era_ko || w.era || "";
         const matchG = currentGenre === "all" || g === currentGenre;
         const matchE = currentEra === "all" || e === currentEra;
-        return matchQ && matchG && matchE;
+        const matchTheme = currentTheme === "all" || (w.themes || []).includes(currentTheme);
+        return matchQ && matchG && matchE && matchTheme;
       });
       page = 1;
       render();
@@ -142,14 +160,24 @@
         return `<article class="work-card">
           ${img}
           <div style="flex:1">
-            <h3>${escapeHtml(w.title || '')}</h3>
-            <p>작곡: ${escapeHtml(w.composer || '-')} ${w.lyricist ? '· 작사: ' + escapeHtml(w.lyricist) : ''}</p>
+            <h3>${escapeHtml(musicTitlePrimary(w))}</h3>
+            ${musicTitleOriginal(w) ? `<p><small>${escapeHtml(musicTitleOriginal(w))}</small></p>` : ''}
+          ${w.translation?.status === 'machine_draft' ? '<p><small>자동 번역 초안 · 검수 전</small></p>' : ''}
+          <p>${w.composer ? `작곡: ${escapeHtml(w.composer_ko || w.composer)}` : '작곡가 확인 중'} ${w.lyricist ? '· 작사: ' + escapeHtml(w.lyricist) : ''}${w.performer ? ' · 연주: ' + escapeHtml(w.performer) : ''}</p>
+          ${w.source_creator ? `<p>원본 크레딧: ${escapeHtml(w.source_creator)} · 작곡가 여부 미확인</p>` : ''}
+            ${w.album ? `<p>앨범: ${escapeHtml(w.album)}${w.track_number ? ` · ${escapeHtml(w.track_number)}` : ''}</p>` : ''}
+          ${(w.themes || []).length ? `<p>${w.themes.map(theme => `<span>${escapeHtml(theme)}</span>`).join(' · ')}</p>` : ''}
             <p>${escapeHtml(w.era_ko || w.era || '')} · ${escapeHtml(w.genre_ko || w.genre || '')}</p>
             <p>${escapeHtml(w.description_ko || w.description || '')}</p>
           </div>
-          ${hasRec ? `<button class="play-btn" onclick="playWork('${escapeHtml(w.id || '')}')">재생</button>` : ''}
+            <div style="display:flex;gap:8px;align-items:center;margin-left:auto">${hasRec ? `<button class="play-btn" data-play="${escapeHtml(w.id || '')}">재생</button>` : ''}<button class="play-btn" style="background:#fff;color:var(--ink);border:1px solid var(--line-2)" data-save="${escapeHtml(w.id || '')}">저장</button></div>
         </article>`;
       }).join("") || "<p>검색 결과가 없습니다.</p>";
+      el.querySelectorAll("[data-play]").forEach(button => button.addEventListener("click", () => playWork(button.dataset.play)));
+      el.querySelectorAll("[data-save]").forEach(button => button.addEventListener("click", () => {
+        const saved = LetsMusicPlaylists.add(button.dataset.save);
+        if (saved) { button.textContent = "저장됨"; setTimeout(() => { button.textContent = "저장"; }, 1400); }
+      }));
 
       const pages = Math.ceil(filtered.length / PAGE_SIZE);
       const pag = document.getElementById("pagination");
