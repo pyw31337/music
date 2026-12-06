@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#F6F1E6">
 <title>액자 모드 — 렛츠뮤직</title>
-<link rel="stylesheet" href="assets/base.css?v=20261207d">
-<link rel="stylesheet" href="assets/site.css?v=20261207d">
+<link rel="stylesheet" href="assets/base.css?v=20261207e">
+<link rel="stylesheet" href="assets/site.css?v=20261207e">
 <style>
   html,body{height:100%}
   body{overflow:hidden;background:var(--paper)}
@@ -88,8 +88,10 @@
   .mood .bg,.mood .bg2{position:absolute;inset:0;background-size:cover;background-position:center;transition:opacity 1.6s ease;filter:saturate(.96)}
   .mood .bg{opacity:1}.mood .bg2{opacity:0}
   .mood::after{content:"";position:absolute;inset:0;background:
-    linear-gradient(180deg, rgba(246,241,230,.30) 0%, rgba(246,241,230,.06) 40%, rgba(246,241,230,.82) 88%)}
-  .mood .caption{position:absolute;right:clamp(16px,3vw,40px);top:70px;text-align:right;z-index:3;max-width:min(46vw,420px)}
+    linear-gradient(180deg, rgba(246,241,230,.92) 0%, rgba(246,241,230,.20) 16%, rgba(246,241,230,.06) 46%,
+                    rgba(246,241,230,.62) 72%, rgba(246,241,230,.93) 88%, rgba(246,241,230,.99) 100%)}
+  .mood .caption{position:absolute;right:clamp(12px,3vw,40px);top:64px;text-align:right;z-index:3;max-width:min(46vw,420px);
+    background:color-mix(in srgb,var(--paper) 84%,transparent);padding:8px 13px;border-radius:2px;backdrop-filter:blur(6px)}
   .mood .caption b{display:block;font-family:var(--serif);font-size:15px;font-weight:400}
   .mood .caption span{font-size:10.5px;color:var(--muted)}
   .mood .content{position:absolute;left:0;right:0;bottom:clamp(96px,13vh,150px);z-index:3;padding:0 clamp(20px,6vw,90px)}
@@ -276,7 +278,7 @@
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="assets/core.js?v=20261207d"></script>
+<script src="assets/core.js?v=20261207e"></script>
 <script>
 (function () {
   const $ = (s) => document.querySelector(s);
