@@ -44,8 +44,9 @@ git pull --rebase origin main
 export LETS_MUSIC_SOURCE_CATALOG="$RAW_CATALOG"
 python3 scripts/collect_large.py
 python3 scripts/validate_catalog.py
+python3 scripts/build_observability.py
 
-git add data/catalog.json.gz
+git add data/catalog.json.gz data/observability/latest.json
 if ! git diff --cached --quiet; then
   git -c user.name="pyw31337 iMac collector" \
       -c user.email="pyw31337@users.noreply.github.com" \
