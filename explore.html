@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>탐색 · 렛츠뮤직</title>
+  <link rel="stylesheet" href="assets/app/app.css">
+</head>
+<body>
+  <header class="la-header">
+    <a class="la-logo" href="index.html">렛츠뮤직</a>
+    <nav class="la-nav"><a href="index.html">홈</a><a href="explore.html" aria-current="page">탐색</a><a href="player.html">플레이리스트</a></nav>
+    <div class="spacer"></div>
+  </header>
+  <main class="wrap" style="padding-top:40px;">
+    <h1 class="serif" style="font-size:32px;">탐색</h1>
+    <p>작곡가, 시대, 장르로 검색하세요. (스켈레톤 — catalog.json 기반으로 확장)</p>
+    <div id="results" style="margin-top:30px;"></div>
+  </main>
+  <script>
+    fetch("data/catalog.json").then(r => r.json()).then(data => {
+      const el = document.getElementById("results");
+      data.works.forEach(w => {
+        el.innerHTML += `<article style="margin-bottom:20px; padding:16px; background:#fff; border-radius:12px;">
+          <h3>${w.title}</h3>
+          <p>${w.composer} · ${w.era} · ${w.genre}</p>
+          <p>${w.description}</p>
+          <a href="${w.people_link}">작곡가 정보 (렛츠피플)</a>
+        </article>`;
+      });
+    });
+  </script>
+</body>
+</html>
