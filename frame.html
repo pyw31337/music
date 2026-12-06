@@ -58,6 +58,9 @@
 
   /* ---------- LP 테마 ---------- */
   .view{position:absolute;inset:0}
+  .view[hidden]{display:none!important}
+  #smallwave[hidden]{display:none!important}
+  .hud[hidden]{display:none!important}
   .lp{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:center;gap:clamp(20px,4vw,70px);
     padding:clamp(64px,9vw,120px) clamp(24px,6vw,90px)}
   .lp .meta-col{min-width:0}
@@ -395,7 +398,9 @@
     $('#waveNote').textContent = t.note || '이 작품에 대한 해설이 아직 없습니다.';
     $('#waveLyric').innerHTML = t.lyrics
       ? `<div>${t.lyrics.lines.map((l) => LM.esc(l)).join('<br>')}</div>${t.lyrics.ko ? `<div class="ko">${t.lyrics.ko.map((l) => LM.esc(l)).join('<br>')}</div>` : ''}`
-      : '<p class="none">기악곡 — 연결된 가사가 없습니다.</p>';
+      : (/오페라|성악|가스펠/.test(t.genreKo || '')
+          ? '<p class="none">가사가 아직 연결되지 않았습니다.</p>'
+          : '<p class="none">기악곡 — 연결된 가사가 없습니다.</p>');
     // HUD
     $('#hudCount').textContent = `${P.index + 1} / ${P.queue.length}`;
     $('#hudList').textContent = listName;
