@@ -58,6 +58,7 @@
 
     async function load() {
       const res = await fetch("data/catalog.json");
+      if (!res.ok) throw new Error(`catalog.json: HTTP ${res.status}`);
       const data = await res.json();
       allWorks = data.works || [];
       document.getElementById("stats").textContent = `총 ${data.total_works || allWorks.length}곡 · 작곡가 ${data.total_composers || '-'} 명`;
@@ -67,6 +68,26 @@
 
       buildFilters("genre-filters", genres, "genre");
       buildFilters("era-filters", eras, "era");
+
+      const params = new URLSearchParams(location.search);
+      const query = params.get("q") || "";
+      document.getElementById("search").value = query;
+      const requestedGenre = params.get("genre");
+      if (requestedGenre) {
+        const work = allWorks.find(w => w.genre === requestedGenre || w.genre_ko === requestedGenre);
+        currentGenre = work ? (work.genre_ko || work.genre) : requestedGenre;
+        document.querySelectorAll("#genre-filters button").forEach(button => {
+          button.classList.toggle("active", button.dataset.genre === currentGenre);
+        });
+      }
+      const requestedEra = params.get("era");
+      if (requestedEra) {
+        const work = allWorks.find(w => w.era === requestedEra || w.era_ko === requestedEra);
+        currentEra = work ? (work.era_ko || work.era) : requestedEra;
+        document.querySelectorAll("#era-filters button").forEach(button => {
+          button.classList.toggle("active", button.dataset.era === currentEra);
+        });
+      }
 
       apply();
     }
@@ -152,7 +173,10 @@
     }
 
     document.getElementById("search").addEventListener("input", apply);
-    load();
+    load().catch(error => {
+      document.getElementById("stats").textContent = "카탈로그를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.";
+      console.error(error);
+    });
   </script>
 </body>
 </html>

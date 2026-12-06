@@ -14,9 +14,13 @@ from datetime import datetime
 import time
 from collections import Counter
 import re
+import os
+
+FETCH_FAILURES = []
 
 DATA_DIR = Path(__file__).parent.parent / "data"
 CATALOG = DATA_DIR / "catalog.json"
+MAX_NEW_PER_RUN = 800
 
 GENRE_KO = {
     "Jazz": "재즈",
@@ -52,7 +56,30 @@ def fetch_json(url: str, timeout=40):
             return json.loads(r.read().decode("utf-8"))
     except Exception as e:
         print(f"Fetch error: {e}")
+        FETCH_FAILURES.append({"url": url, "error": str(e)})
         return None
+
+def is_reusable_license(value):
+    """Only admit records with an explicit, machine-readable PD/CC license."""
+    if isinstance(value, list):
+        return any(is_reusable_license(item) for item in value)
+    license_url = str(value or "").strip()
+    if not license_url:
+        return False
+    parsed = urllib.parse.urlparse(license_url)
+    if parsed.hostname not in {"creativecommons.org", "www.creativecommons.org"}:
+        return False
+    path = parsed.path.lower().rstrip("/") + "/"
+    return path.startswith((
+        "/publicdomain/zero/",
+        "/publicdomain/mark/",
+        "/licenses/by/",
+        "/licenses/by-sa/",
+        "/licenses/by-nc/",
+        "/licenses/by-nd/",
+        "/licenses/by-nc-sa/",
+        "/licenses/by-nc-nd/",
+    ))
 
 def search_ia(query: str, rows: int = 100, page: int = 1):
     params = {
@@ -130,10 +157,9 @@ def infer_language(title, subject, language):
 def collect_ia(existing_ids: set):
     queries = [
         'mediatype:audio AND licenseurl:*publicdomain*',
-        'collection:78rpm AND mediatype:audio',
+        'collection:78rpm AND mediatype:audio AND licenseurl:*',
         'mediatype:audio AND (subject:classical OR subject:jazz OR subject:folk OR subject:blues) AND licenseurl:*publicdomain*',
         'mediatype:audio AND subject:"public domain"',
-        'mediatype:audio AND collection:etree',
         'mediatype:audio AND (creator:beethoven OR creator:mozart OR creator:bach OR creator:chopin)',
         'mediatype:audio AND subject:opera',
         'mediatype:audio AND subject:"chamber music"',
@@ -148,18 +174,20 @@ def collect_ia(existing_ids: set):
             added = 0
             for d in docs:
                 ident = d.get("identifier")
-                if ident and f"ia-{ident}" not in existing_ids:
+                if ident and is_reusable_license(d.get("licenseurl")) and f"ia-{ident}" not in existing_ids:
                     new_items.append(d)
                     existing_ids.add(f"ia-{ident}")
                     added += 1
             print(f"  page {p}: +{added} new (total new {len(new_items)})")
             time.sleep(0.3)
-            if len(new_items) > 5000:
+            if len(new_items) >= MAX_NEW_PER_RUN:
                 return new_items
     return new_items
 
-def collect_openopus(existing_ids: set):
+def collect_openopus(existing_ids: set, limit: int):
     new_works = []
+    if limit <= 0:
+        return new_works
     data = fetch_json("https://api.openopus.org/composer/list/pop.json")
     if data and "composers" in data:
         for c in data["composers"][:25]:
@@ -179,6 +207,8 @@ def collect_openopus(existing_ids: set):
                             "source": "Open Opus"
                         })
                         existing_ids.add(wid)
+                        if len(new_works) >= limit:
+                            return new_works
             time.sleep(0.25)
     return new_works
 
@@ -203,12 +233,17 @@ def main():
     print(f"New IA items: {len(ia_new)}")
 
     print("=== 새로운 Open Opus 항목 수집 ===")
-    opus_new = collect_openopus(existing_ids)
+    opus_new = collect_openopus(existing_ids, MAX_NEW_PER_RUN - len(ia_new))
     print(f"New Open Opus works: {len(opus_new)}")
+
+    if FETCH_FAILURES and len(FETCH_FAILURES) >= 2 and not ia_new and not opus_new:
+        raise RuntimeError(f"All source requests failed; refusing to report an empty successful collection ({len(FETCH_FAILURES)} failures)")
 
     new_works = []
     for item in ia_new:
         ident = item.get("identifier")
+        license_value = item.get("licenseurl")
+        license_url = next((url for url in license_value if is_reusable_license(url)), "") if isinstance(license_value, list) else license_value
         title = item.get("title") or ident
         creator = item.get("creator") or "Various"
         if isinstance(creator, list):
@@ -232,12 +267,12 @@ def main():
             "genre_ko": GENRE_KO.get(genre, genre),
             "language": infer_language(title, subject, item.get("language")),
             "image": f"https://archive.org/services/img/{ident}",
-            "description": f"Internet Archive. License: {item.get('licenseurl', 'see page')}",
-            "description_ko": f"인터넷 아카이브 음원. 저작권: {item.get('licenseurl', '상세 페이지 참고')}",
+            "description": f"Internet Archive. License: {license_url or 'see page'}",
+            "description_ko": f"인터넷 아카이브 음원. 라이선스: {license_url or '원본 페이지 참고'}",
             "recordings": [{
                 "title": title,
                 "identifier": ident,
-                "license": item.get("licenseurl") or "See archive.org",
+                "license": license_url or "See archive.org",
                 "source": "Internet Archive",
                 "details": f"https://archive.org/details/{ident}"
             }],
@@ -281,7 +316,9 @@ def main():
         "works": all_works
     })
 
-    CATALOG.write_text(json.dumps(catalog, ensure_ascii=False, indent=2), encoding="utf-8")
+    temp_path = CATALOG.with_suffix(".json.tmp")
+    temp_path.write_text(json.dumps(catalog, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(temp_path, CATALOG)
     print(f"Total works now: {len(all_works)} (+{len(new_works)} new)")
 
 if __name__ == "__main__":

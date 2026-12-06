@@ -17,6 +17,7 @@
     .controls { display: flex; gap: 12px; margin: 16px 0; }
     .controls button { padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line-2); cursor: pointer; }
     .status { font-size: 13px; color: var(--mute); margin-top: 8px; }
+    #show-more { display: block; margin: 16px auto; padding: 10px 18px; border: 1px solid var(--line-2); border-radius: 999px; background: #fff; cursor: pointer; }
   </style>
 </head>
 <body>
@@ -50,6 +51,8 @@
   <script>
     let catalog = null;
     let current = 0;
+    let visibleCount = 100;
+    let playbackRequest = 0;
     const audio = document.getElementById("audio");
     const playlistEl = document.getElementById("playlist");
     const titleEl = document.getElementById("np-title");
@@ -59,6 +62,7 @@
 
     async function load() {
       const res = await fetch("data/catalog.json");
+      if (!res.ok) throw new Error(`catalog.json: HTTP ${res.status}`);
       catalog = await res.json();
       catalog.works = (catalog.works || []).filter(w => w.recordings && w.recordings.length > 0);
       renderPlaylist();
@@ -74,7 +78,7 @@
 
     function renderPlaylist() {
       playlistEl.innerHTML = "";
-      catalog.works.forEach((w, i) => {
+      catalog.works.slice(0, visibleCount).forEach((w, i) => {
         const div = document.createElement("div");
         div.className = "playlist-item" + (i === current ? " active" : "");
         const img = w.image ? `<img src="${escapeHtml(w.image)}" alt="" onerror="this.style.display='none'">` : "";
@@ -82,6 +86,13 @@
         div.onclick = () => play(i);
         playlistEl.appendChild(div);
       });
+      if (visibleCount < catalog.works.length) {
+        const button = document.createElement("button");
+        button.id = "show-more";
+        button.textContent = `더 불러오기 (${Math.min(100, catalog.works.length - visibleCount)}곡)`;
+        button.onclick = () => { visibleCount += 100; renderPlaylist(); };
+        playlistEl.appendChild(button);
+      }
     }
 
     async function resolveStreamUrl(identifier) {
@@ -104,6 +115,7 @@
 
     async function play(idx) {
       if (!catalog || !catalog.works[idx]) return;
+      const requestId = ++playbackRequest;
       current = idx;
       const w = catalog.works[idx];
       titleEl.textContent = w.title || "";
@@ -125,6 +137,7 @@
       }
 
       const url = await resolveStreamUrl(rec.identifier);
+      if (requestId !== playbackRequest) return;
       if (url) {
         audio.src = url;
         statusEl.textContent = "재생 준비 완료";
@@ -156,13 +169,18 @@
     });
 
     if ("mediaSession" in navigator) {
-      navigator.mediaSession.setActionHandler("previoustrack", () => document.getElementById("prev").click());
-      navigator.mediaSession.setActionHandler("nexttrack", () => document.getElementById("next").click());
-      navigator.mediaSession.setActionHandler("play", () => audio.play());
-      navigator.mediaSession.setActionHandler("pause", () => audio.pause());
+      try {
+        navigator.mediaSession.setActionHandler("previoustrack", () => document.getElementById("prev").click());
+        navigator.mediaSession.setActionHandler("nexttrack", () => document.getElementById("next").click());
+        navigator.mediaSession.setActionHandler("play", () => audio.play());
+        navigator.mediaSession.setActionHandler("pause", () => audio.pause());
+      } catch (e) { console.debug("Media Session controls are unavailable", e); }
     }
 
-    load();
+    load().catch(error => {
+      statusEl.textContent = "카탈로그를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.";
+      console.error(error);
+    });
   </script>
 </body>
 </html>
