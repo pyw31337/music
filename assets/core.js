@@ -432,12 +432,12 @@
   /* ---------------- 테마 선반 ---------------- */
   const inG = (t, ...names) => names.includes(t.genreKo);
   L.shelves = [
-    { id: 'classic', name: '클래식의 방', desc: '작곡가가 확인된 기악·관현악', match: (t) => (inG(t, '클래식', '관현악', '기악', '실내악') && !!t.composer) },
+    { id: 'classic', name: '클래식의 방', desc: '작곡가가 확인된 기악·관현악', match: (t) => inG(t, '기악', '관현악', '실내악'), perComposer: 2 },
     { id: 'jazz', name: '1920년대 재즈 클럽', desc: '비트가 살아 있는 78회전 원반', match: (t) => inG(t, '재즈', '래그타임') },
     { id: 'opera', name: '오페라의 목소리', desc: '아리아와 성악의 황금기', match: (t) => inG(t, '오페라', '성악') },
     { id: 'folk', name: '블루스와 옛 노래', desc: '포크·블루스·컨트리의 뿌리', match: (t) => inG(t, '블루스', '포크', '옛 노래', '컨트리', '어쿠스틱') },
     { id: 'dance', name: '춤곡과 왈츠', desc: '저녁 거실을 채우는 리듬', match: (t) => inG(t, '춤곡', '왈츠', '탱고', '행진곡') },
-    { id: 'modern', name: '넷레이블 · 전자', desc: '크리에이티브 커먼즈 새 음악', match: (t) => inG(t, '전자', '앰비언트', '칠아웃', '팝', '록', '힙합') },
+    { id: 'modern', name: '넷레이블 · 전자', desc: '크리에이티브 커먼즈 새 음악', match: (t) => inG(t, '전자', '앰비언트', '칠아웃', '팝', '록', '힙합') && (t.lic !== 'PD' || (t.year || 0) >= 1990) },
   ];
   L.buildShelves = function (limit = 14) {
     const tracks = L.tracks || [];
@@ -448,10 +448,16 @@
       hits.sort((a, b) => (b.composer ? 1 : 0) - (a.composer ? 1 : 0) || (a.year || 9999) - (b.year || 9999));
       // 같은 곡의 다른 녹음이 한 선반을 채우지 않게 제목 기준으로 한 번만
       const seen = new Set();
+      const byComposer = new Map();
       const picked = [];
       for (const t of hits) {
         const key = (t.titleKo || t.title || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
         if (seen.has(key)) continue;
+        if (s.perComposer && t.composer) {
+          const n = byComposer.get(t.composer) || 0;
+          if (n >= s.perComposer) continue;
+          byComposer.set(t.composer, n + 1);
+        }
         seen.add(key);
         picked.push(t.id);
         if (picked.length >= limit) break;
