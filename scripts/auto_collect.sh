@@ -5,8 +5,14 @@
 set -e
 cd "$(dirname "$0")/.."
 
-echo "=== git pull ==="
+echo "=== 미커밋 변경사항 임시 저장 ==="
+git stash push -u -m "auto-collect-temp" || true
+
+echo "=== git pull (rebase) ==="
 git pull --rebase || git pull
+
+echo "=== stash 복원 ==="
+git stash pop || true
 
 echo "=== 수집 실행 ==="
 python3 scripts/collect_large.py
