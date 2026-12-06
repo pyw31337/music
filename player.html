@@ -13,7 +13,8 @@
     .playlist-item { padding: 12px; border-bottom: 1px solid var(--line); cursor: pointer; display: flex; justify-content: space-between; }
     .playlist-item:hover, .playlist-item.active { background: var(--bg-2); }
     .controls { display: flex; gap: 12px; margin: 16px 0; }
-    .controls button { padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line-2); }
+    .controls button { padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line-2); cursor: pointer; }
+    .status { font-size: 13px; color: var(--mute); margin-top: 8px; }
   </style>
 </head>
 <body>
@@ -26,6 +27,7 @@
     <div id="now-playing">
       <h2 id="np-title">플레이리스트를 선택하세요</h2>
       <p id="np-meta" class="muted"></p>
+      <p id="status" class="status"></p>
     </div>
     <audio id="audio" controls preload="none"></audio>
     <div class="controls">
@@ -42,10 +44,13 @@
     const playlistEl = document.getElementById("playlist");
     const titleEl = document.getElementById("np-title");
     const metaEl = document.getElementById("np-meta");
+    const statusEl = document.getElementById("status");
 
     async function load() {
       const res = await fetch("data/catalog.json");
       catalog = await res.json();
+      // 재생 가능한 항목만 필터 (녹음 있는 것)
+      catalog.works = (catalog.works || []).filter(w => w.recordings && w.recordings.length > 0);
       renderPlaylist();
       if (catalog.works.length) play(0);
     }
@@ -55,27 +60,63 @@
       catalog.works.forEach((w, i) => {
         const div = document.createElement("div");
         div.className = "playlist-item" + (i === current ? " active" : "");
-        div.innerHTML = `<div><b>${w.title}</b><br><small>${w.composer} · ${w.era}</small></div><div><a href="${w.people_link}" target="_blank" onclick="event.stopPropagation()">인물</a></div>`;
+        div.innerHTML = `<div><b>${escapeHtml(w.title || "")}</b><br><small>${escapeHtml(w.composer || "")} · ${escapeHtml(w.era || "")}</small></div>`;
         div.onclick = () => play(i);
         playlistEl.appendChild(div);
       });
     }
 
-    function play(idx) {
+    async function resolveStreamUrl(identifier) {
+      statusEl.textContent = "음원 위치를 찾는 중...";
+      try {
+        const res = await fetch(`https://archive.org/metadata/${encodeURIComponent(identifier)}`);
+        const meta = await res.json();
+        const files = meta.files || [];
+        // 우선순위: VBR MP3 > MP3 > Ogg
+        const mp3 = files.find(f => /vbr mp3/i.test(f.format || "")) 
+                 || files.find(f => /mp3/i.test(f.format || "") || /\.mp3$/i.test(f.name || ""))
+                 || files.find(f => /ogg/i.test(f.format || "") || /\.ogg$/i.test(f.name || ""));
+        if (mp3) {
+          return `https://archive.org/download/${identifier}/${encodeURIComponent(mp3.name)}`;
+        }
+      } catch (e) {
+        console.error(e);
+      }
+      return null;
+    }
+
+    async function play(idx) {
       if (!catalog || !catalog.works[idx]) return;
       current = idx;
       const w = catalog.works[idx];
-      titleEl.textContent = w.title;
-      metaEl.textContent = `${w.composer} · ${w.era} · ${w.genre}`;
+      titleEl.textContent = w.title || "";
+      metaEl.textContent = `${w.composer || ""} · ${w.era || ""} · ${w.genre || ""}`;
+      statusEl.textContent = "";
+
       const rec = w.recordings && w.recordings[0];
-      if (rec) {
-        audio.src = rec.url;
-        audio.play().catch(() => {});
-      } else {
+      if (!rec || !rec.identifier) {
+        statusEl.textContent = "재생할 수 있는 음원이 없습니다.";
         audio.src = "";
-        metaEl.textContent += " (녹음 준비 중)";
+        renderPlaylist();
+        return;
+      }
+
+      const url = await resolveStreamUrl(rec.identifier);
+      if (url) {
+        audio.src = url;
+        statusEl.textContent = "재생 준비 완료";
+        audio.play().catch(err => {
+          statusEl.textContent = "재생을 시작하려면 재생 버튼을 눌러주세요.";
+        });
+      } else {
+        statusEl.textContent = "음원 파일을 찾지 못했습니다. 자세히 페이지를 확인해 보세요.";
+        audio.src = "";
       }
       renderPlaylist();
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({'&':'&','<':'<','>':'>','"':'"',"'":"&#39;"}[c]));
     }
 
     document.getElementById("prev").onclick = () => play((current - 1 + catalog.works.length) % catalog.works.length);
@@ -84,14 +125,13 @@
       if (audio.paused) audio.play(); else audio.pause();
     };
 
-    // 키보드: 왼쪽/오른쪽 화살표, 스페이스 재생/정지
     document.addEventListener("keydown", e => {
+      if (e.target.tagName === "INPUT") return;
       if (e.key === "ArrowLeft") document.getElementById("prev").click();
       if (e.key === "ArrowRight") document.getElementById("next").click();
       if (e.key === " ") { e.preventDefault(); document.getElementById("playpause").click(); }
     });
 
-    // 배경 재생 지원 (Media Session API)
     if ("mediaSession" in navigator) {
       navigator.mediaSession.setActionHandler("previoustrack", () => document.getElementById("prev").click());
       navigator.mediaSession.setActionHandler("nexttrack", () => document.getElementById("next").click());
