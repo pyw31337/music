@@ -8,12 +8,13 @@
   <style>
     .toolbar { display: flex; gap: 12px; flex-wrap: wrap; margin: 20px 0; align-items: center; }
     .toolbar input { flex: 1; min-width: 200px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; }
-    .filters { display: flex; gap: 8px; flex-wrap: wrap; }
-    .filters button { padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+    .filters { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+    .filters button, .filters select { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: #fff; cursor: pointer; font-size: 14px; }
     .filters button.active { background: var(--ink); color: #fff; }
-    .work-card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+    .work-card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.06); display: flex; justify-content: space-between; align-items: center; gap: 16px; }
     .work-card h3 { margin: 0 0 6px; font-size: 17px; }
     .work-card p { margin: 4px 0; color: var(--mute); font-size: 14px; }
+    .play-btn { padding: 8px 16px; border-radius: 999px; background: var(--ink); color: #fff; border: none; cursor: pointer; white-space: nowrap; }
     .pagination { display: flex; gap: 8px; justify-content: center; margin: 24px 0; }
     .pagination button { padding: 8px 14px; border-radius: 6px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
     .pagination button.active { background: var(--ink); color: #fff; }
@@ -31,13 +32,15 @@
     <div class="stats" id="stats"></div>
     <div class="toolbar">
       <input type="search" id="search" placeholder="제목, 작곡가 검색...">
-      <div class="filters" id="filters">
-        <button data-filter="all" class="active">전체</button>
-        <button data-filter="Audio">오디오</button>
-        <button data-filter="Classical">클래식</button>
-        <button data-filter="교향곡">교향곡</button>
-        <button data-filter="피아노">피아노</button>
-      </div>
+    </div>
+    <div class="filters" id="genre-filters">
+      <button data-genre="all" class="active">전체 장르</button>
+    </div>
+    <div class="filters" id="era-filters">
+      <button data-era="all" class="active">전체 시대</button>
+    </div>
+    <div class="filters" id="lang-filters">
+      <button data-lang="all" class="active">전체 언어</button>
     </div>
     <div id="results"></div>
     <div class="pagination" id="pagination"></div>
@@ -47,22 +50,62 @@
     let filtered = [];
     let page = 1;
     const PAGE_SIZE = 30;
+    let currentGenre = "all";
+    let currentEra = "all";
+    let currentLang = "all";
 
     async function load() {
       const res = await fetch("data/catalog.json");
       const data = await res.json();
       allWorks = data.works || [];
-      document.getElementById("stats").textContent = `총 ${data.total_works || allWorks.length}곡 · 작곡가 ${data.total_composers || '-'}명`;
+      document.getElementById("stats").textContent = `총 ${data.total_works || allWorks.length}곡 · 작곡가 ${data.total_composers || '-'} 명`;
+
+      // 동적 필터 생성
+      const genres = [...new Set(allWorks.map(w => w.genre).filter(Boolean))].sort();
+      const eras = [...new Set(allWorks.map(w => w.era).filter(Boolean))].sort();
+      const langs = [...new Set(allWorks.map(w => w.language).filter(Boolean))].sort();
+
+      buildFilters("genre-filters", genres, "genre");
+      buildFilters("era-filters", eras, "era");
+      buildFilters("lang-filters", langs, "lang");
+
       apply();
+    }
+
+    function buildFilters(id, items, type) {
+      const el = document.getElementById(id);
+      items.forEach(v => {
+        const b = document.createElement("button");
+        b.textContent = v;
+        b.dataset[type] = v;
+        b.onclick = () => {
+          el.querySelectorAll("button").forEach(x => x.classList.remove("active"));
+          b.classList.add("active");
+          if (type === "genre") currentGenre = v;
+          if (type === "era") currentEra = v;
+          if (type === "lang") currentLang = v;
+          apply();
+        };
+        el.appendChild(b);
+      });
+      el.querySelector("button").onclick = () => {
+        el.querySelectorAll("button").forEach(x => x.classList.remove("active"));
+        el.querySelector("button").classList.add("active");
+        if (type === "genre") currentGenre = "all";
+        if (type === "era") currentEra = "all";
+        if (type === "lang") currentLang = "all";
+        apply();
+      };
     }
 
     function apply() {
       const q = document.getElementById("search").value.toLowerCase().trim();
-      const filter = document.querySelector(".filters button.active")?.dataset.filter || "all";
       filtered = allWorks.filter(w => {
         const matchQ = !q || (w.title || "").toLowerCase().includes(q) || (w.composer || "").toLowerCase().includes(q);
-        const matchF = filter === "all" || (w.genre || "") === filter;
-        return matchQ && matchF;
+        const matchG = currentGenre === "all" || w.genre === currentGenre;
+        const matchE = currentEra === "all" || w.era === currentEra;
+        const matchL = currentLang === "all" || w.language === currentLang;
+        return matchQ && matchG && matchE && matchL;
       });
       page = 1;
       render();
@@ -72,14 +115,16 @@
       const el = document.getElementById("results");
       const start = (page - 1) * PAGE_SIZE;
       const slice = filtered.slice(start, start + PAGE_SIZE);
-      el.innerHTML = slice.map(w => {
-        const rec = (w.recordings || [])[0];
-        const link = rec ? `<a href="${rec.details || '#'}" target="_blank">자세히</a> · ` : "";
+      el.innerHTML = slice.map((w, i) => {
+        const globalIdx = allWorks.indexOf(w);
+        const hasRec = (w.recordings || []).length > 0;
         return `<article class="work-card">
-          <h3>${escapeHtml(w.title || '')}</h3>
-          <p>${escapeHtml(w.composer || '')} · ${escapeHtml(w.era || '')} · ${escapeHtml(w.genre || '')}</p>
-          <p>${escapeHtml(w.description || '')}</p>
-          <p>${link}녹음 ${(w.recordings||[]).length}개</p>
+          <div>
+            <h3>${escapeHtml(w.title || '')}</h3>
+            <p>${escapeHtml(w.composer || '')} · ${escapeHtml(w.era || '')} · ${escapeHtml(w.genre || '')} · ${escapeHtml(w.language || '')}</p>
+            <p>${escapeHtml(w.description || '')}</p>
+          </div>
+          ${hasRec ? `<button class="play-btn" onclick="playWork(${globalIdx})">재생</button>` : ''}
         </article>`;
       }).join("") || "<p>검색 결과가 없습니다.</p>";
 
@@ -95,17 +140,15 @@
       }
     }
 
+    function playWork(idx) {
+      location.href = "player.html?play=" + idx;
+    }
+
     function escapeHtml(s) {
       return String(s).replace(/[&<>"']/g, c => ({'&':'&','<':'<','>':'>','"':'"',"'":"&#39;"}[c]));
     }
 
     document.getElementById("search").addEventListener("input", apply);
-    document.getElementById("filters").addEventListener("click", e => {
-      if (e.target.tagName !== "BUTTON") return;
-      document.querySelectorAll(".filters button").forEach(b => b.classList.remove("active"));
-      e.target.classList.add("active");
-      apply();
-    });
     load();
   </script>
 </body>
