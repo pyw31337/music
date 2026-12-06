@@ -2,8 +2,19 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>플레이어 · 렛츠뮤직</title>
   <link rel="stylesheet" href="assets/app/app.css">
+  <style>
+    .player-wrap { max-width: 800px; margin: 40px auto; padding: 0 20px; }
+    #now-playing { margin-bottom: 20px; }
+    #now-playing h2 { font-family: var(--font-serif); font-size: 28px; }
+    audio { width: 100%; margin: 20px 0; }
+    .playlist-item { padding: 12px; border-bottom: 1px solid var(--line); cursor: pointer; display: flex; justify-content: space-between; }
+    .playlist-item:hover, .playlist-item.active { background: var(--bg-2); }
+    .controls { display: flex; gap: 12px; margin: 16px 0; }
+    .controls button { padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line-2); }
+  </style>
 </head>
 <body>
   <header class="la-header">
@@ -11,22 +22,84 @@
     <nav class="la-nav"><a href="index.html">홈</a><a href="explore.html">탐색</a><a href="player.html" aria-current="page">플레이리스트</a></nav>
     <div class="spacer"></div>
   </header>
-  <main class="wrap" style="padding-top:40px;">
-    <h1 class="serif" style="font-size:32px;">플레이어</h1>
-    <p class="muted">플레이리스트를 재생합니다. HTML5 audio로 구현 예정.</p>
-    <audio id="player" controls style="width:100%; margin-top:20px;"></audio>
-    <div id="playlist" style="margin-top:30px;"></div>
+  <main class="player-wrap">
+    <div id="now-playing">
+      <h2 id="np-title">플레이리스트를 선택하세요</h2>
+      <p id="np-meta" class="muted"></p>
+    </div>
+    <audio id="audio" controls preload="none"></audio>
+    <div class="controls">
+      <button id="prev">이전</button>
+      <button id="playpause">재생/일시정지</button>
+      <button id="next">다음</button>
+    </div>
+    <div id="playlist"></div>
   </main>
   <script>
-    // data/catalog.json을 fetch해서 플레이리스트 구성
-    fetch("data/catalog.json").then(r => r.json()).then(data => {
-      const el = document.getElementById("playlist");
-      data.works.forEach(w => {
+    let catalog = null;
+    let current = 0;
+    const audio = document.getElementById("audio");
+    const playlistEl = document.getElementById("playlist");
+    const titleEl = document.getElementById("np-title");
+    const metaEl = document.getElementById("np-meta");
+
+    async function load() {
+      const res = await fetch("data/catalog.json");
+      catalog = await res.json();
+      renderPlaylist();
+      if (catalog.works.length) play(0);
+    }
+
+    function renderPlaylist() {
+      playlistEl.innerHTML = "";
+      catalog.works.forEach((w, i) => {
         const div = document.createElement("div");
-        div.innerHTML = `<b>${w.title}</b> — ${w.composer} <a href="${w.people_link}" target="_blank">인물 정보</a>`;
-        el.appendChild(div);
+        div.className = "playlist-item" + (i === current ? " active" : "");
+        div.innerHTML = `<div><b>${w.title}</b><br><small>${w.composer} · ${w.era}</small></div><div><a href="${w.people_link}" target="_blank" onclick="event.stopPropagation()">인물</a></div>`;
+        div.onclick = () => play(i);
+        playlistEl.appendChild(div);
       });
+    }
+
+    function play(idx) {
+      if (!catalog || !catalog.works[idx]) return;
+      current = idx;
+      const w = catalog.works[idx];
+      titleEl.textContent = w.title;
+      metaEl.textContent = `${w.composer} · ${w.era} · ${w.genre}`;
+      const rec = w.recordings && w.recordings[0];
+      if (rec) {
+        audio.src = rec.url;
+        audio.play().catch(() => {});
+      } else {
+        audio.src = "";
+        metaEl.textContent += " (녹음 준비 중)";
+      }
+      renderPlaylist();
+    }
+
+    document.getElementById("prev").onclick = () => play((current - 1 + catalog.works.length) % catalog.works.length);
+    document.getElementById("next").onclick = () => play((current + 1) % catalog.works.length);
+    document.getElementById("playpause").onclick = () => {
+      if (audio.paused) audio.play(); else audio.pause();
+    };
+
+    // 키보드: 왼쪽/오른쪽 화살표, 스페이스 재생/정지
+    document.addEventListener("keydown", e => {
+      if (e.key === "ArrowLeft") document.getElementById("prev").click();
+      if (e.key === "ArrowRight") document.getElementById("next").click();
+      if (e.key === " ") { e.preventDefault(); document.getElementById("playpause").click(); }
     });
+
+    // 배경 재생 지원 (Media Session API)
+    if ("mediaSession" in navigator) {
+      navigator.mediaSession.setActionHandler("previoustrack", () => document.getElementById("prev").click());
+      navigator.mediaSession.setActionHandler("nexttrack", () => document.getElementById("next").click());
+      navigator.mediaSession.setActionHandler("play", () => audio.play());
+      navigator.mediaSession.setActionHandler("pause", () => audio.pause());
+    }
+
+    load();
   </script>
 </body>
 </html>
