@@ -101,6 +101,7 @@ def main() -> int:
                 creators = [B.clean(c) for c in B.as_list(md.get("creator"))]
                 subjects = B.split_subjects([B.clean(s) for s in B.as_list(md.get("subject"))])
                 files = audio_files(meta)
+                node_base = ("https://" + str(meta["d1"]) + str(meta["dir"])) if (meta.get("d1") and meta.get("dir")) else ""
                 by_name = {f["name"]: f for f in files}
                 for t in mine:
                     # 1) 크레딧 재계산
@@ -125,6 +126,10 @@ def main() -> int:
                     name = urllib.parse.unquote(cur.rsplit("/", 1)[-1]) if cur else ""
                     checked += 1
                     if name in by_name:
+                        canonical = B.stream_url(iid, name)
+                        if node_base:
+                            t["stream"] = node_base + "/" + urllib.parse.quote(name)
+                            t["streamAlt"] = canonical
                         if args.verify:
                             ok, _, _ = B.http_ok(cur)
                             if ok:
@@ -147,10 +152,12 @@ def main() -> int:
                         idx = max(0, (t.get("track") or 1) - 1)
                         cand = pool[idx] if len(mine) > 1 and idx < len(pool) else pool[0] if pool else None
                     if cand:
-                        new_url = B.stream_url(iid, cand["name"])
+                        new_url = (node_base + "/" + urllib.parse.quote(cand["name"])) if node_base else B.stream_url(iid, cand["name"])
+                        canonical_cand = B.stream_url(iid, cand["name"])
                         ok, _, _ = B.http_ok(new_url)
                         if ok:
                             t["stream"] = new_url
+                            t["streamAlt"] = canonical_cand
                             dur = B.parse_len(cand.get("length"))
                             if dur and 40 <= dur <= 1800:
                                 t["dur"] = round(dur, 1)

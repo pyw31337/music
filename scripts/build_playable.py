@@ -588,6 +588,11 @@ def process_item(doc: dict, src: dict, comp_full: dict, comp_surname: dict) -> t
     performer = " · ".join(performers[:2]) if performers else (clean(md.get("publisher")) or "")
     publisher = clean(md.get("publisher"))
     img = cover_of(ident, files_all)
+    # archive.org의 /download 리다이렉트는 일부 네트워크에서 미디어 요청이 멈춘다.
+    # 메타데이터가 알려 주는 직접 서버(d1 + dir) 주소를 우선 쓰고, 원래 주소를 예비로 둔다.
+    node_base = ""
+    if meta.get("d1") and meta.get("dir"):
+        node_base = "https://" + str(meta["d1"]) + str(meta["dir"])
     out = []
     for i, f in enumerate(candidates):
         dur = f["dur"]
@@ -601,7 +606,13 @@ def process_item(doc: dict, src: dict, comp_full: dict, comp_surname: dict) -> t
                 track_title = f"{title} · {i + 1}"
         else:
             track_title = title
-        ok, status, ct = http_ok(stream_url(ident, f["name"]))
+        canonical = stream_url(ident, f["name"])
+        primary = node_base + "/" + urllib.parse.quote(f["name"]) if node_base else canonical
+        ok, status, ct = http_ok(primary)
+        if not ok and primary != canonical:
+            ok, status, ct = http_ok(canonical)
+            if ok:
+                primary = canonical
         if not ok:
             continue
         tid = "ia-" + ident if not album else f"ia-{ident}-{i + 1}"
@@ -618,7 +629,8 @@ def process_item(doc: dict, src: dict, comp_full: dict, comp_surname: dict) -> t
             "moods": mood_of(genre_ko, track_title, year),
             "lic": lic[0],
             "licKo": lic[1],
-            "stream": stream_url(ident, f["name"]),
+            "stream": primary,
+            "streamAlt": canonical,
             "page": "https://archive.org/details/" + ident,
             "img": img,
             "source": src["label"],
