@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#F6F1E6">
 <title>렛츠뮤직 — 턴테이블 라운지</title>
 <meta name="description" content="퍼블릭 도메인과 크리에이티브 커먼즈 음원을 한 자리에서 바로 듣는 음악 서비스. 렛츠뮤직에서 모든 곡을 즉시 재생합니다.">
-<link rel="stylesheet" href="assets/base.css?v=20261207b">
-<link rel="stylesheet" href="assets/site.css?v=20261207b">
+<link rel="stylesheet" href="assets/base.css?v=20261207c">
+<link rel="stylesheet" href="assets/site.css?v=20261207c">
 </head>
 <body>
 
@@ -175,7 +175,7 @@
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="assets/core.js?v=20261207b"></script>
+<script src="assets/core.js?v=20261207c"></script>
 <script>
 (function () {
   const $ = (s) => document.querySelector(s);
@@ -349,7 +349,7 @@
       const moodTracks = LM.byMood(cfg.mood).slice(0, 40);
       const href = moodTracks.length ? LM.frameHref('mood:' + cfg.mood, { theme: cfg.theme, go: 1 }) : LM.frameHref('shelf:classic', { theme: cfg.theme, go: 1 });
       return `<a class="arttile" href="${href}">
-        ${art ? `<img src="${LM.esc(art.th || art.im)}" alt="${LM.esc(art.t || '')}" loading="lazy">` : ''}
+        ${art ? `<img src="${LM.esc((LM.artUrls(art)[0]) || '')}" alt="${LM.esc(art.t || '')}" loading="lazy" data-fallback="${LM.esc(LM.artUrls(art)[1] || '')}">` : ''}
         <span class="tagm">${LM.esc(cfg.label)}</span>
         <span class="playt"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span>
         <span class="cap"><b>${art ? LM.esc(art.t || '') : cfg.label}</b>

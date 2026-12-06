@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#F6F1E6">
 <title>액자 모드 — 렛츠뮤직</title>
-<link rel="stylesheet" href="assets/base.css?v=20261207b">
-<link rel="stylesheet" href="assets/site.css?v=20261207b">
+<link rel="stylesheet" href="assets/base.css?v=20261207c">
+<link rel="stylesheet" href="assets/site.css?v=20261207c">
 <style>
   html,body{height:100%}
   body{overflow:hidden;background:var(--paper)}
@@ -276,7 +276,7 @@
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="assets/core.js?v=20261207b"></script>
+<script src="assets/core.js?v=20261207c"></script>
 <script>
 (function () {
   const $ = (s) => document.querySelector(s);
@@ -438,11 +438,15 @@
     const pool = (key && lists[key]) || lists.highlights || lists.calm || [];
     return pool.slice(0, 40);
   }
-  function showArt(force) {
+  let artSeq = 0;
+  async function showArt(force) {
     if (!artPool.length) return;
+    const seq = ++artSeq;
     const art = artPool[artIdx % artPool.length];
     artIdx++;
-    const url = art.im || art.th;
+    const url = await LM.pickImage(LM.artUrls(art));
+    if (seq !== artSeq) return;            // 더 새로운 그림이 이미 떴다
+    if (!url) { setTimeout(() => showArt(), 400); return; }
     const visible = bgFlip ? $('#bgA') : $('#bgB');
     const incoming = bgFlip ? $('#bgB') : $('#bgA');
     incoming.style.backgroundImage = `url("${url}")`;

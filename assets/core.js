@@ -159,6 +159,32 @@
   };
   window.addEventListener('error', (e) => { L.lastError = L.lastError || ('js: ' + e.message); });
   window.addEventListener('unhandledrejection', (e) => { L.lastError = L.lastError || ('promise: ' + (e.reason && e.reason.message)); });
+
+  /* 그림 한 장을 고른다 — 렛츠아트 피드의 이미지 주소가 바뀌었으면 다음 후보로 넘어간다 */
+  L.pickImage = function (cands) {
+    return new Promise((resolve) => {
+      let i = 0;
+      const next = () => {
+        if (i >= cands.length) return resolve(null);
+        const url = cands[i++];
+        if (!url) return next();
+        const img = new Image();
+        img.onload = () => resolve(url);
+        img.onerror = next;
+        img.src = url;
+      };
+      next();
+    });
+  };
+  L.artUrls = function (art) {
+    if (!art) return [];
+    const urls = [art.im, art.th];
+    // 렛츠아트가 R2에 올린 원본이 사라진 경우가 있어 위키미디어·오픈액세스 주소를 먼저 시도한다
+    return urls.filter(Boolean).sort((a, b) => {
+      const good = (u) => (/upload\.wikimedia\.org|openaccess-cdn|artic\.edu|images\.metmuseum/.test(u) ? 0 : 1);
+      return good(a) - good(b);
+    });
+  };
   L.artTile = function (t, seed = 0) {
     const lists = L.art.lists || {};
     const moodMap = { '밤': 'night', '새벽': 'solitude', '집중': 'calm', '저녁': 'warm', '산책': 'spring', '주말 아침': 'spring' };
