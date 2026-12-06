@@ -4,6 +4,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
+html, body { overflow-x: clip; }
 body { margin: 0; word-break: keep-all; overflow-wrap: break-word; }
 img { display: block; max-width: 100%; }
 button, input { font: inherit; color: inherit; }
