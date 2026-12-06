@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#F6F1E6">
 <title>탐색 — 렛츠뮤직</title>
 <meta name="description" content="렛츠뮤직 카탈로그 탐색 — 장르·시대·무드·라이선스로 골라 바로 재생합니다.">
-<link rel="stylesheet" href="assets/base.css?v=20261207g">
-<link rel="stylesheet" href="assets/site.css?v=20261207g">
+<link rel="stylesheet" href="assets/base.css?v=20261207h">
+<link rel="stylesheet" href="assets/site.css?v=20261207h">
 </head>
 <body>
 
@@ -91,7 +91,7 @@
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="assets/core.js?v=20261207g"></script>
+<script src="assets/core.js?v=20261207h"></script>
 <script>
 (function () {
   const $ = (s) => document.querySelector(s);
@@ -191,7 +191,7 @@
         <button class="add" type="button" data-add="${t.id}">＋ 담기</button>
       </div>
       <h4><a href="${LM.trackHref(t)}">${LM.esc(t.titleKo || t.title)}</a></h4>
-      <p>${LM.esc(t.composerKo || t.composer || t.artist || '—')}</p>
+      <p>${LM.esc(t.artist || t.composerKo || t.composer || '—')}</p>
       <span class="dur">${t.genreKo || ''}${t.year ? ' · ' + t.year : ''}${t.dur ? ' · ' + LM.fmt(t.dur) : ''}</span>
     </article>`;
   }
