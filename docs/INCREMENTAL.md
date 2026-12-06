@@ -6,7 +6,7 @@
 
 ## 동작 방식
 1. 외장 볼륨의 원본 카탈로그에서 기존 작품 ID를 로드
-2. Internet Archive와 Open Opus에서 새로운 항목만 검색 (중복 제외, 실행당 최대 800개)
+2. Internet Archive와 Open Opus에서 새로운 항목만 검색 (중복 제외, 질의별 분배, 실행당 최대 800개)
 3. Internet Archive 신규 녹음은 명시적 PD/CC 라이선스 URL이 있을 때만 추가
 4. 장르 / 시대 / 언어를 추론하여 분류
 5. 기존 목록 뒤에 추가
