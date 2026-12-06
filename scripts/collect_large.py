@@ -167,7 +167,10 @@ def collect_ia(existing_ids: set):
         'mediatype:audio AND subject:"chamber music"',
     ]
     new_items = []
-    for q in queries:
+    per_query, extra_slots = divmod(MAX_NEW_PER_RUN, len(queries))
+    for query_index, q in enumerate(queries):
+        query_budget = per_query + (1 if query_index < extra_slots else 0)
+        query_added = 0
         print(f"Query: {q[:60]}...")
         for p in range(1, 15):
             docs, _ = search_ia(q, rows=100, page=p)
@@ -182,10 +185,13 @@ def collect_ia(existing_ids: set):
                     new_items.append(d)
                     existing_ids.add(f"ia-{ident}")
                     added += 1
+                    query_added += 1
+                    if query_added >= query_budget or len(new_items) >= MAX_NEW_PER_RUN:
+                        break
             print(f"  page {p}: +{added} new (total new {len(new_items)})")
             time.sleep(0.3)
-            if len(new_items) >= MAX_NEW_PER_RUN:
-                return new_items
+            if query_added >= query_budget or len(new_items) >= MAX_NEW_PER_RUN:
+                break
     return new_items
 
 def collect_openopus(existing_ids: set, limit: int):
