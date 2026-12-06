@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#F6F1E6">
+<title>렛츠뮤직 VINYL ROOM — 턴테이블 라운지 (시안 A)</title>
+<link rel="stylesheet" href="assets/base.css">
+<style>
+:root{
+  --paper:#F6F1E6; --paper-2:#EFE8D8; --ink:#191712; --ink-2:#403A2C;
+  --muted:#6E6552; --faint:#928872; --rule:#DCD3C2; --rule-2:#C9BEA8;
+  --accent:#9A4B2E; --teal:#2F5E5F;
+  --serif:"Instrument Serif","Noto Serif KR",serif;
+  --sans:"Pretendard Variable",Pretendard,sans-serif;
+  --gutter:clamp(18px,4.6vw,68px);
+  --maxw:1280px;
+}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.62;
+  background-image:radial-gradient(1200px 600px at 80% -10%, #FFFDF7 0%, transparent 60%);}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 var(--gutter)}
+
+/* header */
+.top{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--paper) 88%,transparent);
+  backdrop-filter:blur(14px);border-bottom:1px solid var(--rule)}
+.top-in{display:flex;align-items:center;gap:44px;height:74px;max-width:var(--maxw);margin:0 auto;padding:0 var(--gutter)}
+.brand{display:flex;align-items:baseline;gap:12px;white-space:nowrap}
+.brand b{font-family:var(--serif);font-size:24px;font-weight:400;letter-spacing:-.02em}
+.brand span{font-size:9.5px;letter-spacing:.26em;font-weight:700;color:var(--muted)}
+.top nav{display:flex;gap:26px;font-size:13px;font-weight:600}
+.top nav a{opacity:.6;position:relative;padding:6px 0}
+.top nav a:hover,.top nav a[aria-current]{opacity:1}
+.top nav a[aria-current]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--ink)}
+.top .grow{flex:1}
+.ticker{display:flex;align-items:center;gap:9px;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.ticker i{width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block;box-shadow:0 0 0 4px rgba(154,75,46,.12)}
+.searchbtn{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);border-bottom:1px solid var(--rule-2);padding:4px 0}
+.searchbtn svg{width:14px;height:14px}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(300px,.78fr);gap:clamp(28px,4.6vw,72px);
+  padding-top:clamp(26px,4.4vw,54px);padding-bottom:clamp(30px,4vw,52px);align-items:start}
+.deck{min-width:0}
+.deck-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:clamp(14px,2.2vw,26px)}
+.now-eyebrow{color:var(--accent);margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.now-eyebrow .badge{font-size:9px;border:1px solid currentColor;border-radius:2px;padding:2px 6px;letter-spacing:.16em}
+.now-title{font-family:var(--serif);font-size:clamp(30px,3.55vw,50px);font-weight:400;line-height:1.08;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.now-sub{margin:12px 0 0;font-size:14px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 14px}
+.now-sub b{color:var(--ink-2);font-weight:600}
+.turntable{position:relative;width:min(100%,580px);aspect-ratio:1;margin:0 auto 6px}
+.platter{position:absolute;inset:5%;border-radius:50%;
+  background:
+   radial-gradient(circle at 50% 50%, rgba(255,255,255,.10) 0 33%, transparent 33.4%),
+   repeating-radial-gradient(circle at 50% 50%, #1A1813 0 1.2px, #22201A 1.2px 2.6px, #1B1915 2.6px 3.4px),
+   #17150F;
+  box-shadow:0 34px 70px -30px rgba(30,24,14,.55), 0 2px 0 #3a352b inset, 0 0 0 9px #2A2620, 0 0 0 10px #131110;
+}
+.platter::before{content:"";position:absolute;inset:0;border-radius:50%;
+  background:conic-gradient(from 210deg, rgba(255,255,255,.16), transparent 18%, transparent 52%, rgba(255,255,255,.10) 62%, transparent 76%);mix-blend-mode:screen}
+.platter::after{content:"";position:absolute;inset:0;border-radius:50%;
+  background:radial-gradient(circle at 34% 26%, rgba(255,255,255,.18), transparent 42%)}
+.disc{position:absolute;inset:5%;border-radius:50%;animation:spin 5.4s linear infinite;animation-play-state:paused}
+.disc.on{animation-play-state:running}
+.label{position:absolute;left:50%;top:50%;width:36%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;overflow:hidden;
+  box-shadow:0 0 0 6px rgba(255,255,255,.06), 0 6px 24px rgba(0,0,0,.45);background:#E7DFCE}
+.label img{width:100%;height:100%;object-fit:cover;filter:saturate(.92) contrast(1.02)}
+.label .cover-gen{padding:0;align-items:center;justify-content:center}
+.label .cover-gen::after{display:none}
+.label .cg-ini{font-size:46px}.label .cg-rule{display:none}.label .cg-name{display:none}
+.spindle{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#0D0C0A;box-shadow:0 1px 2px rgba(255,255,255,.35)}
+.tonearm{position:absolute;right:-4%;top:-2%;width:46%;height:auto;transform-origin:78% 12%;
+  transition:transform .9s cubic-bezier(.5,.05,.2,1);transform:rotate(-7deg);filter:drop-shadow(0 8px 12px rgba(0,0,0,.25))}
+.tonearm.on{transform:rotate(5.5deg)}
+.plinth-note{text-align:center;font-size:10.5px;letter-spacing:.18em;color:var(--faint);text-transform:uppercase;margin-bottom:16px}
+
+.spectrum{width:100%;height:74px;display:block;color:var(--teal)}
+.transport{display:flex;align-items:center;gap:16px;margin-top:6px}
+.pbtn{width:58px;height:58px;border-radius:50%;background:var(--ink);color:var(--paper);display:grid;place-items:center;flex:none;
+  transition:transform .2s ease, background .2s}
+.pbtn:hover{transform:scale(1.04);background:#2B251A}
+.pbtn svg{width:20px;height:20px;fill:currentColor}
+.skip{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2);flex:none}
+.skip:hover{background:rgba(0,0,0,.05)}
+.skip svg{width:17px;height:17px;fill:currentColor}
+.timeline{flex:1;min-width:0;display:flex;align-items:center;gap:12px}
+.time{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:38px}
+.time.end{text-align:right}
+.seek{flex:1;appearance:none;height:18px;background:transparent;cursor:pointer}
+.seek::-webkit-slider-runnable-track{height:2px;background:linear-gradient(90deg,var(--ink) var(--p,0%),rgba(0,0,0,.16) var(--p,0%))}
+.seek::-moz-range-track{height:2px;background:rgba(0,0,0,.16)}
+.seek::-moz-range-progress{height:2px;background:var(--ink)}
+.seek::-webkit-slider-thumb{appearance:none;width:12px;height:12px;border-radius:50%;background:var(--ink);margin-top:-5px}
+.seek::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:var(--ink)}
+.vol{display:flex;align-items:center;gap:8px;color:var(--muted);flex:none}
+.vol svg{width:16px;height:16px}
+.vol input{width:64px;accent-color:var(--ink)}
+
+/* side panel */
+.panel{border-left:1px solid var(--rule);padding-left:clamp(20px,2.6vw,38px);min-height:100%}
+.panel-h{display:flex;gap:16px;align-items:center;margin-bottom:18px}
+.sealbox{width:72px;height:72px;flex:none;color:var(--accent)}
+.panel-h .who{min-width:0}
+.panel-h .name{font-family:var(--serif);font-size:23px;line-height:1.15;letter-spacing:-.01em}
+.panel-h .life{font-size:11.5px;color:var(--muted);letter-spacing:.06em;margin-top:3px}
+.panel-h .role{font-size:10px;letter-spacing:.2em;color:var(--faint);text-transform:uppercase}
+.review{display:inline-flex;align-items:center;gap:6px;font-size:10px;letter-spacing:.12em;color:var(--accent);
+  border:1px solid rgba(154,75,46,.35);border-radius:999px;padding:2px 8px;margin-top:8px}
+.note{font-size:13.6px;line-height:1.78;color:var(--ink-2);margin:0 0 20px}
+.note::first-letter{font-family:var(--serif);font-size:34px;float:left;line-height:.9;margin:4px 8px 0 0;color:var(--accent)}
+dl.meta{margin:0 0 20px;font-size:12.5px}
+dl.meta div{display:grid;grid-template-columns:74px 1fr;gap:10px;padding:7px 0;border-top:1px solid var(--rule)}
+dl.meta div:last-child{border-bottom:1px solid var(--rule)}
+dl.meta dt{color:var(--faint);letter-spacing:.04em}
+dl.meta dd{margin:0;color:var(--ink-2)}
+.lic{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.licbadge{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:700;letter-spacing:.08em;
+  border:1px solid rgba(47,94,95,.5);color:var(--teal);border-radius:2px;padding:4px 9px}
+.licbadge i{width:5px;height:5px;border-radius:50%;background:currentColor}
+.srclink{font-size:11.5px;color:var(--muted);border-bottom:1px solid var(--rule-2);padding-bottom:1px;white-space:nowrap}
+.srclink:hover{color:var(--ink);border-color:var(--ink)}
+details.lyrics{border-top:1px solid var(--rule);padding-top:12px;margin-bottom:6px}
+details.lyrics summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;
+  font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+details.lyrics summary::-webkit-details-marker{display:none}
+details.lyrics summary::after{content:"+";font-size:14px;letter-spacing:0}
+details.lyrics[open] summary::after{content:"–"}
+.lyric-body{padding-top:14px;font-size:13px;line-height:1.85;color:var(--ink-2)}
+.lyric-body .orig{font-family:var(--serif);font-size:15.5px;line-height:1.65;color:var(--ink)}
+.lyric-body .ko{margin-top:12px;padding-top:12px;border-top:1px solid var(--rule);color:var(--muted)}
+.lyric-body .credit{font-size:10.5px;color:var(--faint);margin-top:12px;line-height:1.5}
+.no-lyric{font-size:12px;color:var(--faint);border-top:1px solid var(--rule);padding-top:12px}
+
+/* shelves */
+section.band{padding:clamp(34px,5vw,64px) 0;border-top:1px solid var(--rule)}
+.band-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:clamp(18px,2.6vw,30px)}
+.band-head h2{font-family:var(--serif);font-weight:400;font-size:clamp(24px,3vw,36px);letter-spacing:-.02em;margin:0;line-height:1.1}
+.band-head p{margin:6px 0 0;font-size:13px;color:var(--muted)}
+.band-head .all{font-size:11.5px;letter-spacing:.1em;color:var(--muted);border-bottom:1px solid var(--rule-2);padding-bottom:2px}
+.shelf + .shelf{margin-top:clamp(26px,3.6vw,44px)}
+.shelf-h{display:flex;align-items:baseline;gap:14px;margin-bottom:14px}
+.shelf-h h3{font-family:var(--serif);font-size:22px;font-weight:400;margin:0;letter-spacing:-.01em}
+.shelf-h .desc{font-size:12px;color:var(--faint)}
+.shelf-h .count{margin-left:auto;font-size:10.5px;letter-spacing:.14em;color:var(--faint);text-transform:uppercase}
+.rail{display:flex;gap:18px;overflow-x:auto;padding:2px 2px 14px;scroll-snap-type:x proximity;scrollbar-width:thin}
+.rail::-webkit-scrollbar{height:4px}
+.rail::-webkit-scrollbar-thumb{background:var(--rule-2);border-radius:4px}
+.card{flex:0 0 clamp(168px,17vw,206px);scroll-snap-align:start;text-align:left;position:relative}
+.card .art{position:relative;width:100%;aspect-ratio:1;overflow:hidden;background:var(--paper-2);
+  box-shadow:0 1px 2px rgba(25,23,18,.08), 0 14px 28px -22px rgba(25,23,18,.55);transition:transform .35s ease, box-shadow .35s ease}
+.card:hover .art{transform:translateY(-4px);box-shadow:0 20px 34px -20px rgba(25,23,18,.5)}
+.card .art img,.card .art .cover-gen{transition:transform .6s ease}
+.card:hover .art img{transform:scale(1.035)}
+.card .play{position:absolute;right:10px;bottom:10px;width:38px;height:38px;border-radius:50%;background:rgba(246,241,230,.94);
+  color:var(--ink);display:grid;place-items:center;opacity:0;transform:translateY(6px);transition:.28s ease;box-shadow:0 4px 14px rgba(0,0,0,.22)}
+.card .play svg{width:14px;height:14px;fill:currentColor;margin-left:1px}
+.card:hover .play,.card:focus-within .play{opacity:1;transform:none}
+.card .add{position:absolute;left:10px;bottom:10px;font-size:10.5px;letter-spacing:.08em;background:rgba(246,241,230,.94);
+  padding:5px 9px;border-radius:2px;opacity:0;transform:translateY(6px);transition:.28s ease;color:var(--ink-2)}
+.card:hover .add,.card:focus-within .add{opacity:1;transform:none}
+.card .add:hover{background:var(--ink);color:var(--paper)}
+.card h4{margin:11px 0 2px;font-size:13.5px;font-weight:600;line-height:1.35;letter-spacing:-.01em;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card p{margin:0;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .dur{position:absolute;right:0;top:100%;font-size:10.5px;color:var(--faint)}
+
+/* queue */
+.queue-band{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,.8fr);gap:clamp(26px,4.4vw,64px)}
+.queue-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:8px}
+.queue-head h2{font-family:var(--serif);font-size:clamp(24px,3vw,34px);font-weight:400;margin:0;letter-spacing:-.02em}
+.queue-meta{font-size:11px;color:var(--faint);letter-spacing:.1em}
+.qlist{list-style:none;margin:0;padding:0}
+.qrow{display:grid;grid-template-columns:26px 46px minmax(0,1fr) auto auto;gap:14px;align-items:center;
+  padding:11px 4px;border-top:1px solid var(--rule);cursor:grab;transition:background .2s}
+.qrow:last-child{border-bottom:1px solid var(--rule)}
+.qrow:hover{background:rgba(255,255,255,.45)}
+.qrow.drag{opacity:.4}
+.qrow.over{box-shadow:inset 0 2px 0 var(--accent)}
+.qrow .idx{font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums}
+.qrow .thumb{width:46px;height:46px;overflow:hidden;background:var(--paper-2);box-shadow:0 1px 2px rgba(0,0,0,.16)}
+.qrow .tt{min-width:0}
+.qrow .tt b{display:block;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qrow .tt span{font-size:11.5px;color:var(--muted)}
+.qrow .t{font-size:11.5px;color:var(--faint);font-variant-numeric:tabular-nums}
+.qrow .rm{width:26px;height:26px;display:grid;place-items:center;color:var(--faint);border-radius:50%}
+.qrow .rm:hover{background:rgba(0,0,0,.06);color:var(--ink)}
+.qrow.playing .idx{color:var(--accent);font-weight:700}
+.qrow .eq{display:none;gap:2px;align-items:flex-end;height:11px}
+.qrow.playing .eq{display:flex}
+.qrow.playing .eq i{width:2px;background:var(--accent);animation:eq .9s ease-in-out infinite}
+.qrow.playing .eq i:nth-child(2){animation-delay:.15s}.qrow.playing .eq i:nth-child(3){animation-delay:.3s}
+@keyframes eq{0%,100%{height:3px}50%{height:11px}}
+.queue-side{border-top:1px solid var(--ink);padding-top:14px}
+.queue-side .eyebrow{color:var(--faint);margin-bottom:10px}
+.queue-side h3{font-family:var(--serif);font-size:26px;font-weight:400;margin:0 0 4px;letter-spacing:-.01em}
+.queue-side .sub{font-size:12px;color:var(--muted);margin:0 0 18px}
+.stack{position:relative;height:104px;margin-bottom:18px}
+.stack .art{position:absolute;top:0;width:86px;height:86px;background:var(--paper-2);box-shadow:0 8px 20px -12px rgba(0,0,0,.5);overflow:hidden;border:3px solid var(--paper)}
+.stack .art:nth-child(1){left:0;transform:rotate(-4deg)}
+.stack .art:nth-child(2){left:34px;top:6px;transform:rotate(3deg)}
+.stack .art:nth-child(3){left:68px;top:2px;transform:rotate(8deg)}
+.side-actions{display:flex;flex-wrap:wrap;gap:10px}
+.btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 18px;border-radius:999px;font-size:12.5px;font-weight:600;
+  background:var(--ink);color:var(--paper);transition:.2s}
+.btn:hover{background:#2B251A}
+.btn.ghost{background:transparent;color:var(--ink-2);border:1px solid var(--rule-2)}
+.btn.ghost:hover{background:rgba(0,0,0,.04)}
+.btn svg{width:14px;height:14px;fill:currentColor}
+.tip{margin-top:22px;font-size:11.5px;line-height:1.7;color:var(--faint)}
+.tip b{color:var(--muted);font-weight:600}
+
+footer{border-top:1px solid var(--rule);padding:34px 0 56px;font-size:11.5px;color:var(--faint);line-height:1.8}
+footer .cols{display:flex;flex-wrap:wrap;gap:12px 34px;justify-content:space-between}
+footer a{border-bottom:1px solid var(--rule-2)}
+footer a:hover{color:var(--ink)}
+
+/* responsive */
+@media (max-width:1080px){
+  .hero{grid-template-columns:1fr;gap:34px}
+  .panel{border-left:0;border-top:1px solid var(--rule);padding-left:0;padding-top:22px}
+  .panel .note{font-size:14px}
+  .queue-band{grid-template-columns:1fr;gap:36px}
+  .top nav{display:none}
+}
+@media (max-width:640px){
+  .top-in{height:62px;gap:16px}
+  .brand b{font-size:20px}
+  .brand span{display:none}
+  .ticker{display:none}
+  .searchbtn{font-size:12px}
+  .hero{padding-top:22px}
+  .now-title{font-size:30px}
+  .now-sub{font-size:12.5px}
+  .turntable{width:100%}
+  .spectrum{height:56px}
+  .pbtn{width:52px;height:52px}
+  .vol{display:none}
+  .timeline{gap:8px}
+  .card{flex-basis:150px}
+  .qrow{grid-template-columns:22px 40px minmax(0,1fr) auto;gap:10px}
+  .qrow .thumb{width:40px;height:40px}
+  .qrow .t{display:none}
+  .band{padding:30px 0}
+  dl.meta div{grid-template-columns:68px 1fr}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="index.html"><b>렛츠뮤직</b><span>VINYL ROOM · 시안 A</span></a>
+    <nav aria-label="주요">
+      <a href="#deck" aria-current="page">턴테이블</a>
+      <a href="#shelves">선반</a>
+      <a href="#queue">플레이리스트</a>
+      <a href="#archive">아카이브</a>
+    </nav>
+    <span class="grow"></span>
+    <span class="ticker"><i></i>오늘 <b class="num" id="todayAdd">818</b>곡 추가 수집</span>
+    <button class="searchbtn" type="button" aria-label="검색">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="6"/><path d="M13.5 13.5L18 18"/></svg>
+      곡·작곡가 검색
+    </button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero" id="deck">
+    <div class="deck">
+      <div class="deck-head">
+        <div>
+          <div class="eyebrow now-eyebrow"><span class="badge">NOW SPINNING</span><span id="heroDate">1915 · 78 RPM · 퍼블릭 도메인</span></div>
+          <h1 class="now-title" id="heroTitle">—</h1>
+          <p class="now-sub" id="heroSub"></p>
+        </div>
+      </div>
+
+      <div class="turntable" id="turntable">
+        <div class="platter"></div>
+        <div class="disc" id="disc">
+          <div class="label" id="heroLabel"></div>
+        </div>
+        <div class="spindle"></div>
+        <svg class="tonearm" id="tonearm" viewBox="0 0 220 300" aria-hidden="true">
+          <circle cx="176" cy="42" r="27" fill="#CFC6B4"/>
+          <circle cx="176" cy="42" r="27" fill="none" stroke="#7C7260" stroke-width="1.4"/>
+          <circle cx="176" cy="42" r="12" fill="#8E8471"/>
+          <circle cx="176" cy="42" r="4" fill="#3A342A"/>
+          <path d="M170 58 L136 176 L118 214" stroke="#B9AF9B" stroke-width="7" stroke-linecap="round" fill="none"/>
+          <path d="M170 58 L136 176 L118 214" stroke="#EDE6D6" stroke-width="2" stroke-linecap="round" fill="none" opacity=".7"/>
+          <g transform="translate(108,214) rotate(24)">
+            <rect x="-9" y="-6" width="30" height="17" rx="3" fill="#2A2620"/>
+            <rect x="14" y="-3" width="16" height="11" rx="2" fill="#CFC6B4"/>
+            <circle cx="18" cy="8" r="1.6" fill="#F6F1E6"/>
+          </g>
+          <rect x="166" y="14" width="20" height="10" rx="3" fill="#7C7260"/>
+        </svg>
+      </div>
+      <p class="plinth-note">78회전 원반 · 3분 16초 · 원본 아카이브 스트리밍</p>
+
+      <canvas class="spectrum" id="spectrum" aria-hidden="true"></canvas>
+
+      <div class="transport">
+        <button class="pbtn" id="playBtn" type="button" aria-label="재생">
+          <svg id="playIcon" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>
+        </button>
+        <button class="skip" id="prevBtn" type="button" aria-label="이전 곡">
+          <svg viewBox="0 0 24 24"><path d="M7 6h2v12H7zM18 6v12l-9-6z"/></svg>
+        </button>
+        <button class="skip" id="nextBtn" type="button" aria-label="다음 곡">
+          <svg viewBox="0 0 24 24"><path d="M15 6h2v12h-2zM6 6v12l9-6z"/></svg>
+        </button>
+        <div class="timeline">
+          <span class="time" id="tNow">0:00</span>
+          <input class="seek" id="seek" type="range" min="0" max="1000" value="0" aria-label="재생 위치">
+          <span class="time end" id="tDur">0:00</span>
+        </div>
+        <label class="vol">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 9h3l4-3v12l-4-3H4z"/><path d="M15.5 8.5a5 5 0 010 7"/></svg>
+          <input type="range" id="vol" min="0" max="100" value="90" aria-label="음량">
+        </label>
+      </div>
+    </div>
+
+    <aside class="panel" id="panel" aria-live="polite"></aside>
+  </section>
+
+  <section class="band" id="shelves">
+    <div class="band-head">
+      <div>
+        <h2>테마 선반</h2>
+        <p>시간과 기분으로 고른 다섯 개의 선반. 카드를 누르면 이 자리에서 바로 돌아갑니다.</p>
+      </div>
+      <a class="all" href="#archive">전체 카탈로그 보기</a>
+    </div>
+    <div id="shelfHolder"></div>
+  </section>
+
+  <section class="band" id="queue">
+    <div class="queue-band">
+      <div>
+        <div class="queue-head">
+          <h2>지금 큐</h2>
+          <span class="queue-meta" id="queueMeta"></span>
+        </div>
+        <ul class="qlist" id="qlist"></ul>
+      </div>
+      <div class="queue-side">
+        <div class="eyebrow">MY PLAYLIST</div>
+        <h3>늦은 밤의 서재</h3>
+        <p class="sub">끌어서 순서를 바꾸고, 카드의 <b>＋</b>로 곡을 더하세요.</p>
+        <div class="stack" id="stack"></div>
+        <div class="side-actions">
+          <button class="btn" type="button" id="playAll">
+            <svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>전체 재생
+          </button>
+          <button class="btn ghost" type="button" id="clearAll">큐 비우기</button>
+        </div>
+        <p class="tip"><b>시안 안내</b> — 표지 이미지는 이 시안을 위해 새로 만든 아트워크이고, 곡·작곡가·녹음 연도·재생 시간은 실제 카탈로그와 archive.org 원본에서 가져왔습니다. 음원은 허용된 라이선스의 스트림만 재생합니다.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap cols">
+    <span>렛츠뮤직 VINYL ROOM — 컨셉 A · 2026-12-07 시안</span>
+    <span>카탈로그 <b class="num">16,884</b>곡 · 오늘 <b class="num">818</b>곡 추가 · 재생 가능 <b class="num">1,970</b>곡</span>
+    <a href="https://archive.org" target="_blank" rel="noopener">음원 원본: Internet Archive / Library of Congress</a>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="assets/data.js"></script>
+<script src="assets/lm-core.js"></script>
+<script>
+(function(){
+  const byId = LM.byId;
+  const P = LM.player;
+  const $ = s => document.querySelector(s);
+  const toast = (m) => { const el=$('#toast'); el.textContent=m; el.classList.add('on'); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('on'),2600); };
+
+  $('#todayAdd').textContent = LM.meta ? LM.meta.collectedToday : '';
+  const startId = 'rach-prelude';
+  const shelfIds = LM.shelves[0].ids;
+  P.setQueue(shelfIds.concat(['schumann-traumerei','verdi-forza','puccini-elucevan','memphis-blues','do-it-again','fado-santa-cruz','kadet-polka']), 0);
+
+  const viz = new LM.Visualizer($('#spectrum'), {bars: 72, color: getComputedStyle(document.documentElement).getPropertyValue('--teal').trim() || '#2F5E5F'});
+  P.use(viz);
+
+  function renderPanel(t){
+    const licName = t.lic ? t.lic[1] : '라이선스 확인 중';
+    const licDetail = t.lic ? t.lic[2] : '';
+    const lyrics = t.lyrics ? `
+      <details class="lyrics">
+        <summary>가사 · ${t.lyrics.lang}</summary>
+        <div class="lyric-body">
+          <div class="orig">${t.lyrics.lines.map(l=>`<div>${l}</div>`).join('')}</div>
+          <div class="ko">${t.lyrics.ko.map(l=>`<div>${l}</div>`).join('')}</div>
+          <p class="credit">${t.lyrics.credit}</p>
+        </div>
+      </details>` : `<p class="no-lyric">기악곡 — 연결된 가사가 없습니다.</p>`;
+    $('#panel').innerHTML = `
+      <div class="panel-h">
+        <div class="sealbox">${LM.seal(t)}</div>
+        <div class="who">
+          <div class="role">작곡 · 연주</div>
+          <div class="name">${t.composerKo || t.performer}</div>
+          <div class="life">${t.life ? t.life + ' · ' : ''}${t.composer || ''}</div>
+          ${t.review ? '<span class="review">검증 대기</span>' : ''}
+        </div>
+      </div>
+      <p class="note">${t.note || ''}</p>
+      <dl class="meta">
+        <div><dt>편성</dt><dd>${t.instr || '—'}</dd></div>
+        <div><dt>수록</dt><dd>${t.part || '—'}</dd></div>
+        <div><dt>녹음</dt><dd>${t.performer || '—'}${t.date ? ' · ' + t.date.slice(0,4) + '년' : ''}</dd></div>
+        <div><dt>출처</dt><dd>${t.source || '—'}</dd></div>
+      </dl>
+      <div class="lic">
+        <span class="licbadge"><i></i>${licName}</span>
+        <a class="srclink" href="${t.page}" target="_blank" rel="noopener">원본 아카이브 ↗</a>
+      </div>
+      <p class="tip" style="margin:-4px 0 14px;font-size:10.5px">${licDetail}</p>
+      ${lyrics}
+    `;
+  }
+
+  function renderHero(t){
+    $('#heroTitle').textContent = t.titleKo || t.title;
+    $('#heroSub').innerHTML = `<span><b>${t.composerKo || t.performer}</b>${t.composer ? ' · ' + t.composer : ''}</span>
+      <span>${t.genre}</span><span>${t.era}</span><span class="num">${LM.fmt(t.dur)}</span>`;
+    $('#heroDate').textContent = `${(t.date||'').slice(0,4) || '연도 미상'} · ${t.instr || ''} · ${t.lic ? t.lic[1] : ''}`;
+    $('#heroLabel').innerHTML = LM.cover(t);
+    renderPanel(t);
+    document.title = `${t.titleKo || t.title} — 렛츠뮤직 VINYL ROOM`;
+  }
+
+  function setPlayingUI(on){
+    $('#disc').classList.toggle('on', on);
+    $('#tonearm').classList.toggle('on', on);
+    $('#playIcon').innerHTML = on ? '<path d="M8 5h3v14H8zM13 5h3v14h-3z"/>' : '<path d="M8 5.5v13l11-6.5z"/>';
+    document.querySelectorAll('.qrow').forEach(r => r.classList.toggle('playing', on && r.dataset.id === P.current?.id));
+  }
+
+  P.on('track', t => { renderHero(t); renderQueue(); });
+  P.on('state', s => setPlayingUI(s === 'playing'));
+  P.on('time', cur => {
+    const d = P.audio.duration || P.current?.dur || 0;
+    $('#tNow').textContent = LM.fmt(cur);
+    $('#tDur').textContent = LM.fmt(d);
+    const p = d ? (cur / d) * 100 : 0;
+    $('#seek').value = Math.round(p * 10);
+    $('#seek').style.setProperty('--p', p + '%');
+  });
+  P.on('error', t => toast('이 음원을 불러오지 못했습니다 — 원본 아카이브에서 들을 수 있어요.'));
+  P.on('blocked', () => toast('재생 버튼을 한 번 더 눌러 주세요.'));
+
+  $('#playBtn').addEventListener('click', () => P.toggle(P.current ? P.current.id : startId, P.queue));
+  $('#prevBtn').addEventListener('click', () => P.prev());
+  $('#nextBtn').addEventListener('click', () => P.next());
+  $('#seek').addEventListener('input', e => P.seek(e.target.value / 1000));
+  $('#vol').addEventListener('input', e => P.setVolume(e.target.value / 100));
+  document.addEventListener('keydown', e => {
+    if (e.code === 'Space' && !/INPUT|BUTTON|SUMMARY|A/.test(document.activeElement.tagName)) { e.preventDefault(); P.toggle(); }
+  });
+
+  function renderShelves(){
+    const holder = $('#shelfHolder');
+    holder.innerHTML = LM.shelves.slice(0,4).map(s => `
+      <div class="shelf">
+        <div class="shelf-h">
+          <h3>${s.name}</h3><span class="desc">${s.desc}</span>
+          <span class="count">${s.ids.length}곡 · ${LM.fmt(LM.total(s.ids))}</span>
+        </div>
+        <div class="rail">
+          ${s.ids.map(id => { const t = byId[id]; return `
+            <article class="card" data-id="${id}" data-shelf="${s.id}">
+              <div class="art">${LM.cover(t)}
+                <button class="play" type="button" data-play="${id}" aria-label="${t.titleKo||t.title} 재생">
+                  <svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>
+                </button>
+                <button class="add" type="button" data-add="${id}">＋ 큐</button>
+              </div>
+              <h4>${t.titleKo || t.title}</h4>
+              <p>${t.composerKo || t.performer}</p>
+            </article>`; }).join('')}
+        </div>
+      </div>`).join('');
+  }
+
+  function renderQueue(){
+    const q = P.queue.map(id => byId[id]).filter(Boolean);
+    $('#qlist').innerHTML = q.map((t,i) => `
+      <li class="qrow ${P.current && P.current.id===t.id ? 'playing' : ''}" data-id="${t.id}" data-i="${i}" draggable="true">
+        <span class="idx">${String(i+1).padStart(2,'0')}</span>
+        <span class="thumb">${LM.cover(t)}</span>
+        <span class="tt"><b>${t.titleKo || t.title}</b><span>${t.composerKo || t.performer}</span></span>
+        <span class="t">${LM.fmt(t.dur)}</span>
+        <button class="rm" type="button" data-rm="${t.id}" aria-label="큐에서 빼기">✕</button>
+      </li>`).join('');
+    $('#queueMeta').textContent = `${q.length}곡 · ${LM.fmt(LM.total(P.queue))}`;
+    $('#stack').innerHTML = q.slice(0,3).map(t => `<div class="art">${LM.cover(t)}</div>`).join('') ||
+      `<div class="art"></div>`;
+  }
+
+  document.addEventListener('click', e => {
+    const play = e.target.closest('[data-play]');
+    if (play){ const id = play.dataset.play; const shelf = LM.shelves.find(s=>s.ids.includes(id)); P.play(id, shelf ? shelf.ids : P.queue); return; }
+    const add = e.target.closest('[data-add]');
+    if (add){ P.add(add.dataset.add); toast('큐에 담았습니다'); renderQueue(); return; }
+    const rm = e.target.closest('[data-rm]');
+    if (rm){ P.queue = P.queue.filter(id => id !== rm.dataset.rm); if (P.index >= P.queue.length) P.index = P.queue.length - 1; renderQueue(); return; }
+    const row = e.target.closest('.qrow');
+    if (row && !e.target.closest('[data-rm]')){ P.play(row.dataset.id, P.queue); setPlayingUI(true); return; }
+    const card = e.target.closest('.card');
+    if (card && !e.target.closest('button')){ const shelf = LM.shelves.find(s=>s.id===card.dataset.shelf); P.play(card.dataset.id, shelf? shelf.ids : P.queue); setPlayingUI(true); }
+  });
+
+  // drag & drop queue
+  let dragId = null;
+  document.addEventListener('dragstart', e => { const r = e.target.closest('.qrow'); if(!r) return; dragId = r.dataset.id; r.classList.add('drag'); e.dataTransfer.effectAllowed='move'; });
+  document.addEventListener('dragend', e => { document.querySelectorAll('.qrow').forEach(r=>r.classList.remove('drag','over')); });
+  document.addEventListener('dragover', e => { const r = e.target.closest('.qrow'); if(!r) return; e.preventDefault(); document.querySelectorAll('.qrow').forEach(x=>x.classList.remove('over')); r.classList.add('over'); });
+  document.addEventListener('drop', e => {
+    const r = e.target.closest('.qrow'); if(!r || !dragId) return; e.preventDefault();
+    const from = P.queue.indexOf(dragId), to = P.queue.indexOf(r.dataset.id);
+    if (from > -1 && to > -1){ P.queue.splice(to,0,P.queue.splice(from,1)[0]); P.index = P.queue.indexOf(P.current?.id); renderQueue(); }
+    dragId = null;
+  });
+
+  $('#playAll').addEventListener('click', () => P.play(P.queue[0], P.queue));
+  $('#clearAll').addEventListener('click', () => { P.queue = []; renderQueue(); toast('큐를 비웠습니다'); });
+
+  renderShelves();
+  renderHero(byId[startId]);
+  renderQueue();
+  setPlayingUI(false);
+  window.__lm = { player: P, viz };
+})();
+</script>
+</body>
+</html>

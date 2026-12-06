@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#FBF8F2">
+<title>렛츠뮤직 클래식 — 아카이브 매거진 (시안 C)</title>
+<link rel="stylesheet" href="assets/base.css">
+<style>
+:root{
+  --paper:#FBF8F2; --ink:#12130F; --ink-2:#3B3A32; --muted:#6E6A5D; --faint:#989283;
+  --rule:#DED7C7; --rule-2:#C6BDA8; --teal:#2F5E5F; --accent:#8A3B24;
+  --serif:"Instrument Serif","Noto Serif KR",serif;
+  --sans:"Pretendard Variable",Pretendard,sans-serif;
+  --gutter:clamp(18px,4.4vw,64px); --maxw:1300px;
+}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.62}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 var(--gutter)}
+a{text-underline-offset:3px}
+
+.micro{display:flex;justify-content:space-between;gap:16px;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--faint);
+  padding:12px var(--gutter);border-bottom:1px solid var(--rule)}
+.micro .wrap{display:flex;justify-content:space-between;gap:16px;width:100%;padding:0}
+.masthead{padding-top:18px}
+.masthead .row{display:flex;align-items:flex-end;justify-content:space-between;gap:30px;padding-bottom:16px;border-bottom:3px double var(--ink)}
+.masthead h1{font-family:var(--serif);font-weight:400;font-size:clamp(34px,4.4vw,52px);letter-spacing:-.02em;margin:0;line-height:1}
+.masthead h1 span{color:var(--teal)}
+.masthead nav{display:flex;gap:24px;font-size:12px;font-weight:600;letter-spacing:.02em;padding-bottom:6px}
+.masthead nav a{opacity:.62}.masthead nav a:hover{opacity:1}
+.masthead nav a[aria-current]{opacity:1;border-bottom:1px solid var(--ink);padding-bottom:2px}
+
+/* lead */
+.lead{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,.75fr);gap:clamp(28px,4.6vw,64px);
+  padding:clamp(28px,4vw,48px) 0 clamp(26px,3.6vw,44px)}
+.kicker{display:flex;align-items:center;gap:12px;color:var(--accent);margin-bottom:16px}
+.kicker .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.lead h2{font-family:var(--serif);font-weight:400;font-size:clamp(38px,5.6vw,74px);line-height:1.02;letter-spacing:-.025em;margin:0 0 18px;text-wrap:balance}
+.lead h2 em{font-style:italic;color:var(--teal)}
+.deck{font-size:clamp(15px,1.35vw,17.5px);line-height:1.75;color:var(--ink-2);max-width:56ch;margin:0 0 20px}
+.byline{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.byline b{color:var(--ink-2);font-weight:600}
+
+.player{border-top:1px solid var(--ink);padding-top:14px;align-self:start}
+.player .ph{display:flex;align-items:center;justify-content:space-between;font-size:9.5px;letter-spacing:.2em;color:var(--faint);text-transform:uppercase;margin-bottom:14px}
+.player .ph b{color:var(--accent);font-weight:700}
+.player .pnow{display:flex;gap:14px;align-items:center;margin-bottom:12px}
+.player .ar{width:84px;height:84px;flex:none;overflow:hidden;box-shadow:0 10px 22px -16px rgba(0,0,0,.6)}
+.player .tt{min-width:0}
+.player .tt h3{font-family:var(--serif);font-size:20px;font-weight:400;margin:0 0 4px;line-height:1.12;letter-spacing:-.01em}
+.player .tt p{margin:0;font-size:11.5px;color:var(--muted)}
+.player canvas{width:100%;height:56px;display:block;color:var(--teal);margin-bottom:6px}
+.pctrl{display:flex;align-items:center;gap:10px}
+.pctrl .pbtn{width:42px;height:42px;border-radius:50%;background:var(--ink);color:var(--paper);display:grid;place-items:center;flex:none;transition:.2s}
+.pctrl .pbtn:hover{background:var(--teal)}
+.pctrl .pbtn svg{width:15px;height:15px;fill:currentColor}
+.pctrl .skip{width:30px;height:30px;display:grid;place-items:center;color:var(--ink-2)}
+.pctrl .skip svg{width:14px;height:14px;fill:currentColor}
+.pctrl .time{font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums;margin-left:auto}
+.pnext{margin-top:14px;border-top:1px solid var(--rule);padding-top:10px}
+.pnext .nx{display:flex;gap:10px;align-items:center;padding:7px 0;cursor:pointer;border-bottom:1px solid var(--rule)}
+.pnext .nx:last-child{border-bottom:0}
+.pnext .nx .n{font-size:10px;color:var(--faint);width:14px}
+.pnext .nx b{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.pnext .nx span{font-size:10.5px;color:var(--faint)}
+
+/* explorer */
+.sec{padding:clamp(36px,5vw,68px) 0;border-top:1px solid var(--ink)}
+.sec-h{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:clamp(18px,2.6vw,30px)}
+.sec-h h2{font-family:var(--serif);font-weight:400;font-size:clamp(26px,3.4vw,40px);letter-spacing:-.02em;margin:0;line-height:1.06}
+.sec-h h2 small{font-family:var(--sans);font-size:11px;letter-spacing:.16em;color:var(--faint);font-weight:700;margin-left:14px;vertical-align:middle;text-transform:uppercase}
+.sec-h p{margin:6px 0 0;font-size:12.5px;color:var(--muted);max-width:56ch}
+.explorer{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(18px,3vw,40px)}
+.axis{border-top:1px solid var(--ink);padding-top:12px}
+.axis h3{font-size:9.5px;letter-spacing:.22em;color:var(--faint);font-weight:700;margin:0 0 8px;text-transform:uppercase}
+.axis ul{list-style:none;margin:0;padding:0}
+.axis li{border-bottom:1px solid var(--rule)}
+.axis button{display:flex;width:100%;align-items:baseline;justify-content:space-between;gap:10px;padding:8px 0;text-align:left;
+  font-size:13px;color:var(--ink-2);transition:.15s}
+.axis button:hover{color:var(--ink);padding-left:4px}
+.axis button[aria-pressed="true"]{color:var(--accent);font-weight:600}
+.axis button[aria-pressed="true"]::before{content:"—";margin-right:4px;color:var(--accent)}
+.axis button em{font-style:normal;font-size:10.5px;color:var(--faint);font-variant-numeric:tabular-nums}
+.axis button[aria-pressed="true"] em{color:var(--accent)}
+.result{margin-top:22px;padding-top:14px;border-top:1px solid var(--rule);display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;font-size:12px;color:var(--muted)}
+.result b{color:var(--ink)}
+.result .chipset{display:flex;gap:8px;flex-wrap:wrap}
+.result .tg{font-size:11px;padding:3px 10px;border:1px solid var(--rule-2);border-radius:999px;color:var(--ink-2)}
+.hits{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px 26px;margin-top:14px;width:100%}
+.hit{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule);cursor:pointer;min-width:0}
+.hit .th{width:34px;height:34px;flex:none;overflow:hidden;background:#F0EBDE}
+.hit b{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hit span{font-size:10.5px;color:var(--faint)}
+
+/* spotlight */
+.spot{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(28px,4.6vw,70px);align-items:start}
+.spot .artcol{position:sticky;top:24px}
+.spot .bigart{width:100%;aspect-ratio:1;overflow:hidden;background:#EFE9DA;box-shadow:0 30px 60px -40px rgba(20,20,15,.55)}
+.caption{margin-top:10px;font-size:10.5px;color:var(--faint);line-height:1.6}
+.spot .role{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.spot .sealbox{width:46px;height:46px;color:var(--teal);flex:none}
+.spot .role .who{font-size:11px;letter-spacing:.1em;color:var(--muted);text-transform:uppercase}
+.spot .role .who b{display:block;font-size:12.5px;letter-spacing:0;color:var(--ink-2);text-transform:none;font-weight:600}
+.spot h2{font-family:var(--serif);font-weight:400;font-size:clamp(28px,3.8vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px}
+.spot .sub{font-size:12.5px;color:var(--muted);margin:0 0 18px}
+.tabs{display:flex;gap:22px;border-bottom:1px solid var(--rule);margin-bottom:16px}
+.tabs button{font-size:11.5px;letter-spacing:.06em;color:var(--faint);padding:9px 0;border-bottom:1px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected="true"]{color:var(--ink);border-color:var(--ink)}
+.tabs button:disabled{opacity:.35;cursor:default}
+.pane{font-size:13.8px;line-height:1.85;color:var(--ink-2)}
+.pane p{margin:0 0 12px}
+.pane p:first-child::first-letter{font-family:var(--serif);font-size:40px;float:left;line-height:.85;margin:6px 9px 0 0;color:var(--teal)}
+blockquote{margin:18px 0;padding:14px 0 14px 20px;border-left:2px solid var(--teal);font-family:var(--serif);font-size:19px;line-height:1.45;color:var(--ink)}
+blockquote cite{display:block;font-family:var(--sans);font-size:10.5px;letter-spacing:.1em;color:var(--faint);font-style:normal;margin-top:8px;text-transform:uppercase}
+.pane dl{margin:0;font-size:12.5px}
+.pane dl div{display:grid;grid-template-columns:80px 1fr;gap:10px;padding:7px 0;border-top:1px solid var(--rule)}
+.pane dl dt{color:var(--faint)}
+.pane dl dd{margin:0}
+.pane .orig{font-family:var(--serif);font-size:15px;line-height:1.7;color:var(--ink)}
+.pane .ko{margin-top:12px;padding-top:12px;border-top:1px solid var(--rule);color:var(--muted)}
+.licrow{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:18px;padding-top:14px;border-top:1px solid var(--rule);font-size:11px;color:var(--muted)}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border:1px solid rgba(47,94,95,.45);color:var(--teal);border-radius:2px;font-weight:700;letter-spacing:.06em}
+.badge i{width:5px;height:5px;border-radius:50%;background:currentColor}
+.btn{display:inline-flex;align-items:center;gap:9px;height:42px;padding:0 20px;border-radius:999px;background:var(--ink);color:var(--paper);font-size:12.5px;font-weight:600}
+.btn svg{width:14px;height:14px;fill:currentColor}
+.btn.ghost{background:none;color:var(--ink-2);border:1px solid var(--rule-2)}
+.btn:hover{background:var(--teal)}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(18px,3vw,40px);border-top:1px solid var(--ink);padding-top:18px}
+.stat b{display:block;font-family:var(--serif);font-size:clamp(34px,4.4vw,56px);font-weight:400;line-height:1;letter-spacing:-.02em}
+.stat span{display:block;font-size:10.5px;letter-spacing:.14em;color:var(--faint);text-transform:uppercase;margin-top:8px}
+.stat p{margin:8px 0 0;font-size:12px;color:var(--muted);line-height:1.55}
+.dist{margin-top:clamp(24px,3.4vw,40px);display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,4vw,60px)}
+.dist h3{font-size:9.5px;letter-spacing:.22em;color:var(--faint);font-weight:700;text-transform:uppercase;margin:0 0 12px}
+.bar{display:grid;grid-template-columns:88px 1fr 48px;gap:12px;align-items:center;padding:5px 0;font-size:11.5px;color:var(--ink-2)}
+.bar .track{height:3px;background:rgba(18,19,15,.10);position:relative;overflow:hidden}
+.bar .fill{position:absolute;inset:0 auto 0 0;background:var(--teal);opacity:.8}
+.bar em{font-style:normal;font-size:10.5px;color:var(--faint);text-align:right;font-variant-numeric:tabular-nums}
+.sources{margin-top:22px;display:flex;flex-wrap:wrap;gap:6px 20px;font-size:10.5px;color:var(--faint);letter-spacing:.06em}
+
+/* drawer / playlist */
+.drawers{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(16px,2.4vw,28px)}
+.pl{border-top:1px solid var(--ink);padding-top:12px;cursor:pointer;transition:.2s}
+.pl:hover{padding-left:6px}
+.pl .k{font-size:9.5px;letter-spacing:.2em;color:var(--faint);text-transform:uppercase}
+.pl h3{font-family:var(--serif);font-size:24px;font-weight:400;margin:6px 0 4px;letter-spacing:-.01em}
+.pl p{margin:0;font-size:11.5px;color:var(--muted)}
+.pl .fan{display:flex;margin-top:12px;height:56px}
+.pl .fan .art{width:52px;height:52px;overflow:hidden;margin-right:-14px;box-shadow:0 6px 16px -10px rgba(0,0,0,.5);border:2px solid var(--paper)}
+.pl .fan .art:nth-child(2){transform:translateY(3px)}
+.pl .fan .art:nth-child(3){transform:translateY(6px)}
+.listpane{grid-column:1/-1;display:none;border-top:1px solid var(--rule);margin-top:8px;padding-top:14px}
+.listpane.on{display:block}
+.listpane .ri{display:grid;grid-template-columns:26px 40px minmax(0,1fr) auto auto;gap:14px;align-items:center;padding:9px 0;border-bottom:1px solid var(--rule);cursor:pointer}
+.listpane .ri .n{font-size:10.5px;color:var(--faint)}
+.listpane .ri .th{width:40px;height:40px;overflow:hidden}
+.listpane .ri b{font-size:12.5px;font-weight:600}
+.listpane .ri span{font-size:11px;color:var(--faint)}
+.listpane .ri .d{font-size:10.5px;color:var(--faint);font-variant-numeric:tabular-nums}
+
+footer{border-top:1px solid var(--ink);padding:26px 0 60px;font-size:11px;color:var(--faint)}
+footer .cols{display:flex;flex-wrap:wrap;gap:12px 30px;justify-content:space-between}
+footer b{color:var(--ink-2);font-weight:600}
+
+@media (max-width:1080px){
+  .lead{grid-template-columns:1fr;gap:30px}
+  .explorer{grid-template-columns:1fr 1fr;gap:26px}
+  .spot{grid-template-columns:1fr;gap:26px}
+  .spot .artcol{position:static;max-width:520px}
+  .stats{grid-template-columns:1fr 1fr}
+  .masthead nav{display:none}
+}
+@media (max-width:680px){
+  .micro{font-size:8.5px;letter-spacing:.12em}
+  .masthead h1{font-size:32px}
+  .lead h2{font-size:38px}
+  .explorer{grid-template-columns:1fr}
+  .dist{grid-template-columns:1fr;gap:26px}
+  .stats{grid-template-columns:1fr 1fr;gap:22px}
+  .stat b{font-size:34px}
+  .drawers{grid-template-columns:1fr}
+  .listpane .ri{grid-template-columns:20px 34px minmax(0,1fr) auto;gap:10px}
+  .listpane .ri .th{width:34px;height:34px}
+  .listpane .ri .d{display:none}
+  .sec-h{flex-direction:column;align-items:flex-start;gap:8px}
+}
+</style>
+</head>
+<body>
+<div class="micro"><div class="wrap"><span>VOL. 02 · 2026년 12월 7일 월요일</span><span>렛츠뮤직 클래식 · 아카이브 매거진 · 시안 C</span><span>서울</span></div></div>
+
+<header class="masthead">
+  <div class="wrap row">
+    <h1>렛츠뮤직 <span>클래식</span></h1>
+    <nav aria-label="섹션">
+      <a href="#lead" aria-current="page">오늘의 테마</a>
+      <a href="#explore">탐색기</a>
+      <a href="#spot">작품 스포트라이트</a>
+      <a href="#archive">수집 현황</a>
+      <a href="#drawers">내 서랍</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="lead wrap" id="lead">
+    <div>
+      <div class="kicker eyebrow"><span class="dot"></span>오늘의 테마 · 아카이브 78rpm</div>
+      <h2>한 면에 담긴 3분,<br><em>그 안의 세계</em></h2>
+      <p class="deck">축음기 원반 한 장에는 교향곡의 한 악장도, 오페라 아리아 한 소절도 통째로 들어가지 못했습니다. 그래서 20세기 초의 편곡자들은 곡을 줄이고, 밴드를 늘리고, 노래를 앞세웠습니다. 오늘 렛츠뮤직이 고른 다섯 장의 원반은 그 절충의 기록입니다.</p>
+      <div class="byline">
+        <span>큐레이션 <b>렛츠뮤직 편집부</b></span>
+        <span>사료 <b>Library of Congress · National Jukebox</b></span>
+        <span>수록 <b>5곡 · 17분</b></span>
+      </div>
+    </div>
+
+    <div class="player" aria-label="미니 플레이어">
+      <div class="ph"><span>NOW PLAYING</span><b id="licMini">PD</b></div>
+      <div class="pnow">
+        <span class="ar" id="miniArt"></span>
+        <div class="tt"><h3 id="miniTitle">—</h3><p id="miniSub"></p></div>
+      </div>
+      <canvas id="miniWave" aria-hidden="true"></canvas>
+      <div class="pctrl">
+        <button class="pbtn" id="cPlay" type="button" aria-label="재생"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></button>
+        <button class="skip" id="cPrev" type="button" aria-label="이전"><svg viewBox="0 0 24 24"><path d="M7 6h2v12H7zM18 6v12l-9-6z"/></svg></button>
+        <button class="skip" id="cNext" type="button" aria-label="다음"><svg viewBox="0 0 24 24"><path d="M15 6h2v12h-2zM6 6v12l9-6z"/></svg></button>
+        <span class="time" id="cTime">0:00 / 0:00</span>
+      </div>
+      <div class="pnext" id="miniNext"></div>
+    </div>
+  </section>
+
+  <section class="sec" id="explore">
+    <div class="wrap">
+      <div class="sec-h">
+        <div><h2>다층 탐색기<small>COMPOSER · ERA · GENRE · INSTRUMENT</small></h2>
+        <p>작곡가에서 시작해도, 시대에서 시작해도 같은 곡에 닿습니다. 축을 하나씩 눌러 좁혀 보세요. 괄호 안 숫자는 카탈로그 전체 기준입니다.</p></div>
+      </div>
+      <div class="explorer" id="explorer"></div>
+      <div class="result" id="result"></div>
+    </div>
+  </section>
+
+  <section class="sec" id="spot">
+    <div class="wrap">
+      <div class="spot">
+        <div class="artcol">
+          <div class="bigart" id="spotArt"></div>
+          <p class="caption">표지 아트워크 — 이 시안을 위해 새로 만든 이미지. 실제 서비스에서는 원반 레이블 스캔과 앨범 자켓을 우선 연결합니다.</p>
+        </div>
+        <div>
+          <div class="role">
+            <div class="sealbox" id="spotSeal"></div>
+            <div class="who">작곡가<b id="spotComposer">—</b></div>
+          </div>
+          <h2 id="spotTitle">—</h2>
+          <p class="sub" id="spotSub"></p>
+          <div class="tabs" role="tablist" id="spotTabs">
+            <button role="tab" aria-selected="true" data-tab="note">작품 해설</button>
+            <button role="tab" aria-selected="false" data-tab="lyric" id="tabLyric">가사</button>
+            <button role="tab" aria-selected="false" data-tab="info">악장 · 수록 정보</button>
+          </div>
+          <div class="pane" id="spotPane"></div>
+          <div class="licrow" id="spotLic"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="archive">
+    <div class="wrap">
+      <div class="sec-h">
+        <div><h2>전세계 누적 수집 현황<small>LIVE CATALOG</small></h2>
+        <p>매일 자동 수집기가 후보를 모으고, 권리·비음악 필터를 통과한 것만 카탈로그에 남깁니다. 숫자는 오늘 공개된 압축 카탈로그 기준입니다.</p></div>
+      </div>
+      <div class="stats" id="stats"></div>
+      <div class="dist" id="dist"></div>
+      <div class="sources" id="sources"></div>
+    </div>
+  </section>
+
+  <section class="sec" id="drawers">
+    <div class="wrap">
+      <div class="sec-h">
+        <div><h2>나만의 서랍<small>MY PLAYLISTS</small></h2>
+        <p>선반에서 담은 곡은 서랍으로 들어갑니다. 서랍을 누르면 안의 순서를 바로 확인할 수 있습니다.</p></div>
+      </div>
+      <div class="drawers" id="drawers-body"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap cols">
+    <span>렛츠뮤직 클래식 — 컨셉 C · 2026-12-07 시안</span>
+    <span>데이터 <b>16,884곡</b> · <b>23명</b> 작곡가 · 오늘 <b>818곡</b> 추가</span>
+    <span>음원 <b>Internet Archive · Library of Congress · Open Opus</b></span>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="assets/data.js"></script>
+<script src="assets/lm-core.js"></script>
+<script>
+(function(){
+  const $ = s => document.querySelector(s);
+  const byId = LM.byId, P = LM.player, M = LM.meta;
+  const toast = m => { const el=$('#toast'); el.textContent=m; el.classList.add('on'); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('on'),2400); };
+
+  const viz = new LM.Visualizer($('#miniWave'), {bars:44, color:'#2F5E5F'});
+  P.use(viz);
+
+  const leadIds = ['verdi-forza','mozart-jupiter','puccini-elucevan','chopin-funeral','liszt-hungarian9'];
+  P.setQueue(leadIds, 0);
+
+  function mini(t){
+    if(!t) return;
+    $('#miniArt').innerHTML = LM.cover(t);
+    $('#miniTitle').textContent = t.titleKo || t.title;
+    $('#miniSub').textContent = `${t.composerKo||t.performer} · ${t.instr||''}`;
+    $('#licMini').textContent = t.lic ? t.lic[0] : '—';
+    $('#miniNext').innerHTML = leadIds.filter(id=>id!==t.id).slice(0,3).map((id,i)=>{
+      const x=byId[id]; return `<div class="nx" data-id="${id}"><span class="n">${String(i+1).padStart(2,'0')}</span><b>${x.titleKo||x.title}</b><span>${LM.fmt(x.dur)}</span></div>`;
+    }).join('');
+    renderSpot(t);
+  }
+  P.on('track', mini);
+  P.on('state', s=>{
+    $('#cPlay').innerHTML = s==='playing' ? '<svg viewBox="0 0 24 24"><path d="M8 5h3v14H8zM13 5h3v14h-3z"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>';
+  });
+  P.on('time', cur=>{
+    const d = P.audio.duration || P.current?.dur || 0;
+    $('#cTime').textContent = `${LM.fmt(cur)} / ${LM.fmt(d)}`;
+  });
+  P.on('error', ()=>toast('음원을 불러오지 못했습니다.'));
+  $('#cPlay').addEventListener('click',()=>P.toggle(P.current?P.current.id:leadIds[0], leadIds));
+  $('#cPrev').addEventListener('click',()=>P.prev());
+  $('#cNext').addEventListener('click',()=>P.next());
+  $('#miniNext').addEventListener('click',e=>{const n=e.target.closest('.nx'); if(n) P.play(n.dataset.id, leadIds);});
+
+  /* spotlight */
+  function renderSpot(t){
+    $('#spotArt').innerHTML = LM.cover(t);
+    $('#spotSeal').innerHTML = LM.seal(t);
+    $('#spotComposer').textContent = `${t.composerKo || t.performer}${t.life? ' · '+t.life : ''}`;
+    $('#spotTitle').textContent = t.titleKo || t.title;
+    $('#spotSub').textContent = `${t.composer || ''} · ${t.genre} · ${t.era} · ${t.date? t.date.slice(0,4):''}`;
+    const panes = {
+      note: `<p>${t.note||''}</p>
+        <blockquote>“${t.lyrics ? t.lyrics.ko[0] : '한 면에 담기 위해 곡을 줄이는 일은, 곡을 잃는 일이 아니라 그 시대의 귀를 얻는 일이었다.'}”<cite>${t.lyrics ? (t.composerKo||'') : '렛츠뮤직 편집 노트'}</cite></blockquote>
+        <p>${t.performer? `${t.performer}의 연주. `:''}${t.lic? t.lic[2]:''}</p>`,
+      lyric: t.lyrics ? `<div class="orig">${t.lyrics.lines.map(l=>`<div>${l}</div>`).join('')}</div><div class="ko">${t.lyrics.ko.map(l=>`<div>${l}</div>`).join('')}</div><p style="font-size:11px;color:var(--faint);margin-top:14px">${t.lyrics.credit}</p>` : `<p>이 곡은 기악곡으로 가사가 없습니다. 대신 <b>악장 정보</b>에서 원곡의 구조를 볼 수 있습니다.</p>`,
+      info: `<dl><div><dt>원곡</dt><dd>${t.part||'—'}</dd></div><div><dt>편성</dt><dd>${t.instr||'—'}</dd></div><div><dt>연주</dt><dd>${t.performer||'—'}</dd></div><div><dt>녹음일</dt><dd>${t.date||'—'}</dd></div><div><dt>출처</dt><dd>${t.source||'—'}</dd></div><div><dt>재생 시간</dt><dd>${LM.fmt(t.dur)}</dd></div></dl>`
+    };
+    $('#tabLyric').disabled = !t.lyrics;
+    $('#spotTabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected', b.dataset.tab==='note'));
+    $('#spotPane').innerHTML = panes.note;
+    $('#spotTabs').onclick = e=>{
+      const b = e.target.closest('button'); if(!b || b.disabled) return;
+      $('#spotTabs').querySelectorAll('button').forEach(x=>x.setAttribute('aria-selected','false'));
+      b.setAttribute('aria-selected','true');
+      $('#spotPane').innerHTML = panes[b.dataset.tab];
+    };
+    $('#spotLic').innerHTML = `<span class="badge"><i></i>${t.lic?t.lic[1]:'—'}</span>
+      <a href="${t.page}" target="_blank" rel="noopener" style="border-bottom:1px solid var(--rule-2)">원본 아카이브에서 보기 ↗</a>
+      <button class="btn" id="spotPlay" style="margin-left:auto"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>재생</button>
+      <button class="btn ghost" id="spotAdd">＋ 큐</button>`;
+    $('#spotPlay').onclick = ()=>P.toggle(t.id, leadIds);
+    $('#spotAdd').onclick = ()=>{P.add(t.id); toast('큐에 담았습니다');};
+  }
+
+  /* explorer */
+  const eras = M.eras.filter(e=>e[1]>0).slice(0,5);
+  const genres = M.genres.slice(0,5);
+  const themes = M.themes.slice(0,5);
+  const comps = M.topComposers.slice(0,5);
+  const axes = [
+    {k:'작곡가', key:'composer', items: comps.map(c=>[c.name, c.count])},
+    {k:'시대', key:'era', items: eras.map(([n,c])=>[n,c])},
+    {k:'장르', key:'genre', items: genres.map(([n,c])=>[n,c])},
+    {k:'악기·편성', key:'instr', items: themes.map(([n,c])=>[n,c])}
+  ];
+  const picks = {};
+  $('#explorer').innerHTML = axes.map(a=>`
+    <div class="axis"><h3>${a.k}</h3><ul>
+      ${a.items.map(it=>`<li><button type="button" data-axis="${a.key}" data-v="${it[2]||it[0]}" data-label="${it[0]}" aria-pressed="false">${it[0]}<em>${it[1]}</em></button></li>`).join('')}
+    </ul></div>`).join('');
+
+  function matchTrack(t){
+    if (picks.composer && !(t.composer||'').includes(picks.composer)) return false;
+    if (picks.era){
+      const map = {'바로크':['바로크'],'고전':['고전'],'낭만':['낭만','후기 낭만'],'근대':['근대','초기 재즈','78rpm'],'현대':['현대']};
+      const ok = (map[picks.era]||[picks.era]).some(x=> (t.era||'').includes(x) || (t.genre||'').includes(x));
+      if(!ok) return false;
+    }
+    if (picks.genre){
+      const ok = (t.genre||'').includes(picks.genre) || picks.genre==='클래식' && /클래식|오페라/.test(t.genre||'') || picks.genre==='재즈' && /재즈|딕시/.test(t.genre||'') || picks.genre==='포크' && /민요|월드/.test(t.genre||'') || picks.genre==='전자' && /앰비언트|현대 피아노/.test(t.genre||'');
+      if(!ok) return false;
+    }
+    if (picks.instr){
+      const map = {'관현악':['관현악','밴드'],'실내악':['실내'],'피아노':['피아노'],'춤곡':['댄스','폴카','마주르카'],'밤의 음악':['밤']};
+      const ok = (map[picks.instr]||[picks.instr]).some(x => (t.instr||'').includes(x) || (t.moods||[]).includes(x));
+      if(!ok) return false;
+    }
+    return true;
+  }
+  function updateResult(){
+    const hit = LM.tracks.filter(matchTrack);
+    const chips = Object.entries(picks).map(([k,v])=>`<span class="tg">${{composer:'작곡가',era:'시대',genre:'장르',instr:'악기'}[k]} ‘${$('#explorer').querySelector(`[data-axis="${k}"][data-v="${v}"]`)?.dataset.label || v}’</span>`).join('');
+    $('#result').innerHTML = `<span>선택 <b>${chips?'':'없음'}</b></span>${chips?`<span class="chipset">${chips}</span>`:''}
+      <span>시안 수록 <b>${hit.length}곡</b>${hit.length? '': ' — 이 조합은 아직 시안에 없습니다. 실서비스에서는 16,884곡 전체에서 채웁니다.'}</span>
+      ${hit.length? `<div class="hits">${hit.slice(0,8).map(t=>`
+        <div class="hit" data-id="${t.id}"><span class="th">${LM.cover(t)}</span><div><b>${t.titleKo||t.title}</b><br><span>${t.composerKo||t.performer} · ${LM.fmt(t.dur)}</span></div></div>`).join('')}</div>`:''}`;
+  }
+  $('#explorer').addEventListener('click', e=>{
+    const b = e.target.closest('button[data-axis]'); if(!b) return;
+    const ax = b.dataset.axis, v = b.dataset.v;
+    const on = b.getAttribute('aria-pressed')==='true';
+    b.closest('ul').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));
+    if(on){ delete picks[ax]; } else { b.setAttribute('aria-pressed','true'); picks[ax]=v; }
+    updateResult();
+  });
+  $('#result').addEventListener('click', e=>{ const h=e.target.closest('.hit'); if(h) P.play(h.dataset.id, leadIds); });
+
+  /* stats */
+  $('#stats').innerHTML = [
+    [M.works.toLocaleString(), '수집된 작품', '장르·시대·언어가 붙은 레코드'],
+    [M.streamable.toLocaleString(), '지금 재생 가능', '퍼블릭 도메인·CC 계열 확인'],
+    [M.collectedToday.toLocaleString(), '오늘 추가', '2026-12-06 자동 수집분'],
+    [M.recordings.toLocaleString(), '연결된 음원', '원본 아카이브 스트림 포함']
+  ].map(([n,l,p])=>`<div class="stat"><b>${n}</b><span>${l}</span><p>${p}</p></div>`).join('');
+
+  const gmax = Math.max(...M.genres.map(g=>g[1]));
+  const emax = Math.max(...M.eras.map(g=>g[1]));
+  $('#dist').innerHTML = `
+    <div><h3>장르 분포</h3>${M.genres.slice(0,6).map(([n,c])=>`
+      <div class="bar"><span>${n}</span><span class="track"><i class="fill" style="width:${(c/gmax*100).toFixed(1)}%"></i></span><em>${c.toLocaleString()}</em></div>`).join('')}</div>
+    <div><h3>시대 분포</h3>${M.eras.slice(0,6).map(([n,c])=>`
+      <div class="bar"><span>${n}</span><span class="track"><i class="fill" style="width:${(c/emax*100).toFixed(1)}%"></i></span><em>${c.toLocaleString()}</em></div>`).join('')}</div>`;
+  $('#sources').innerHTML = `원천 — ${M.sources.join(' · ')} · 압축 카탈로그 ${M.updated} 갱신 · 원본은 외장 볼륨에만 보관`;
+
+  /* drawers */
+  const drawerSets = [
+    {k:'DAWN', name:'새벽의 서재', ids:['rach-prelude','chopin-nocturne','sakura-ambient','lm-once-more','derek-april']},
+    {k:'SHELF 78', name:'원반 다섯 장', ids:['verdi-forza','mozart-jupiter','puccini-elucevan','chopin-funeral','liszt-hungarian9']},
+    {k:'WORLD', name:'국경 없는 노래', ids:['fado-santa-cruz','kadet-polka','mozart-nonsopiu','bohm-still','scottish-lullaby']}
+  ];
+  $('#drawers-body').innerHTML = drawerSets.map((d,i)=>`
+    <article class="pl" data-i="${i}">
+      <div class="k">${d.k}</div><h3>${d.name}</h3><p>${d.ids.length}곡 · ${LM.fmt(LM.total(d.ids))}</p>
+      <div class="fan">${d.ids.slice(0,3).map(id=>`<span class="art">${LM.cover(byId[id])}</span>`).join('')}</div>
+    </article>`).join('') + `<div class="listpane" id="listpane"></div>`;
+  $('#drawers-body').addEventListener('click', e=>{
+    const pl = e.target.closest('.pl'), ri = e.target.closest('.ri');
+    if(ri){ P.play(ri.dataset.id, drawerSets[+ri.dataset.set].ids); return; }
+    if(!pl) return;
+    const d = drawerSets[+pl.dataset.i], pane = $('#listpane');
+    const same = pane.dataset.i === pl.dataset.i && pane.classList.contains('on');
+    pane.classList.toggle('on', !same);
+    if(same) return;
+    pane.dataset.i = pl.dataset.i;
+    pane.innerHTML = d.ids.map((id,i)=>{const t=byId[id];return `
+      <div class="ri" data-id="${id}" data-set="${pl.dataset.i}"><span class="n">${String(i+1).padStart(2,'0')}</span>
+      <span class="th">${LM.cover(t)}</span><div><b>${t.titleKo||t.title}</b><br><span>${t.composerKo||t.performer}</span></div>
+      <span class="d">${LM.fmt(t.dur)}</span><span style="color:var(--teal)">▷</span></div>`;}).join('');
+    pane.scrollIntoView({behavior:'smooth', block:'nearest'});
+  });
+
+  mini(byId[leadIds[0]]);
+  P.setQueue(leadIds, 0);
+  window.__lm = {P, viz};
+})();
+</script>
+</body>
+</html>
