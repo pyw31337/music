@@ -61,6 +61,7 @@ def main():
                 "fail": request_failures,
                 "source_requests_succeeded": None if maintenance_is_newer else latest.get("request_successes"),
                 "failed_sources": [] if maintenance_is_newer else latest.get("failed_sources") or [],
+                "filtered_spoken_word": 0 if maintenance_is_newer else int(latest.get("filtered_spoken_word") or 0),
                 "detail": "Quality-only maintenance; no external collection was performed." if maintenance_is_newer else None,
                 "artifact": True,
             },

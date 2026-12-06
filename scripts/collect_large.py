@@ -25,6 +25,13 @@ CATALOG = Path(os.environ.get("LETS_MUSIC_SOURCE_CATALOG", DATA_DIR / "catalog.j
 PUBLIC_CATALOG = DATA_DIR / "catalog.json.gz"
 MAX_NEW_PER_RUN = 800
 MOJIBAKE_MARKERS = ("Ã", "Â", "�")
+SPOKEN_WORD_PATTERN = re.compile(
+    r"\b(interviews?|podcasts?|talk\s+shows?|newscasts?|news\s+programs?|lectures?|speeches?|sermons?|"
+    r"audiobooks?|audio\s+books?|documentaries|debates?|conferences?|storytelling|spoken\s+word|"
+    r"radio\s+programs?)\b",
+    re.IGNORECASE,
+)
+FILTERED_SPOKEN_WORDS = 0
 
 
 def repair_mojibake_text(value):
@@ -38,6 +45,15 @@ def repair_mojibake_text(value):
     old_markers = sum(value.count(marker) for marker in MOJIBAKE_MARKERS)
     new_markers = sum(candidate.count(marker) for marker in MOJIBAKE_MARKERS)
     return candidate if new_markers < old_markers else value
+
+
+def is_obvious_spoken_word(item):
+    """Keep clear interviews/news/talks out of the music catalog."""
+    fields = []
+    for key in ("title", "subject", "creator"):
+        value = item.get(key) or ""
+        fields.extend(value if isinstance(value, list) else [value])
+    return bool(SPOKEN_WORD_PATTERN.search(" ".join(str(value) for value in fields)))
 
 GENRE_KO = {
     "Jazz": "재즈",
@@ -175,6 +191,7 @@ def infer_language(title, subject, language):
     return "Unknown"
 
 def collect_ia(existing_ids: set):
+    global FILTERED_SPOKEN_WORDS
     queries = [
         'mediatype:audio AND licenseurl:*publicdomain*',
         'collection:78rpm AND mediatype:audio AND licenseurl:*',
@@ -198,6 +215,9 @@ def collect_ia(existing_ids: set):
             for d in docs:
                 if len(new_items) >= MAX_NEW_PER_RUN:
                     return new_items
+                if is_obvious_spoken_word(d):
+                    FILTERED_SPOKEN_WORDS += 1
+                    continue
                 ident = d.get("identifier")
                 if ident and is_reusable_license(d.get("licenseurl")) and f"ia-{ident}" not in existing_ids:
                     new_items.append(d)
@@ -351,6 +371,7 @@ def main():
             "added": len(new_works),
             "request_successes": FETCH_SUCCESSES,
             "request_failures": len(FETCH_FAILURES),
+            "filtered_spoken_word": FILTERED_SPOKEN_WORDS,
             "failed_sources": sorted({urllib.parse.urlparse(item["url"]).hostname or "unknown" for item in FETCH_FAILURES}),
         },
         "note": "Incremental. Images via archive.org/services/img. Korean labels included.",
