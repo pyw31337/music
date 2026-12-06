@@ -14,6 +14,7 @@ a { color: inherit; text-decoration: none; }
 
 .cover-img { width: 100%; height: 100%; object-fit: cover; }
 .cover-gen {
+  container-type: inline-size;
   width: 100%; height: 100%; position: relative; overflow: hidden;
   background:
     radial-gradient(120% 120% at 18% 12%, color-mix(in srgb, var(--cg-paper) 88%, #fff) 0 45%, transparent 46%),
@@ -24,9 +25,10 @@ a { color: inherit; text-decoration: none; }
 .cover-gen::after {
   content: ""; position: absolute; inset: 8%; border: 1px solid color-mix(in srgb, var(--cg-ink) 26%, transparent);
 }
-.cg-ini { position: relative; z-index: 1; font-family: "Instrument Serif", serif; font-size: clamp(30px, 22%, 96px); line-height: .9; letter-spacing: -.02em; }
+.cg-ini { position: relative; z-index: 1; font-family: "Instrument Serif", serif; font-size: clamp(10px, 19cqw, 88px); line-height: .9; letter-spacing: -.02em; }
 .cg-rule { position: relative; z-index: 1; width: 34%; height: 1px; background: currentColor; opacity: .5; margin: 10% 0 6%; }
-.cg-name { position: relative; z-index: 1; font-size: clamp(7px, 5%, 12px); letter-spacing: .22em; text-transform: uppercase; opacity: .8; }
+.cg-name { position: relative; z-index: 1; font-size: clamp(4px, 4.4cqw, 12px); letter-spacing: .2em; text-transform: uppercase; opacity: .8; }
+@container (max-width: 78px) { .cg-name { display: none; } .cg-rule { margin: 12% 0 8%; } }
 
 .seal { width: 100%; height: 100%; color: currentColor; }
 .seal-ini { font-family: "Instrument Serif", serif; font-size: 30px; fill: currentColor; letter-spacing: -.02em; }

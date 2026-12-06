@@ -39,15 +39,15 @@ body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:
 
 /* hero */
 .hero{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(300px,.78fr);gap:clamp(28px,4.6vw,72px);
-  padding-top:clamp(26px,4.4vw,54px);padding-bottom:clamp(30px,4vw,52px);align-items:start}
+  padding-top:clamp(20px,3vw,40px);padding-bottom:clamp(26px,3.4vw,44px);align-items:start}
 .deck{min-width:0}
-.deck-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:clamp(14px,2.2vw,26px)}
+.deck-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:clamp(10px,1.6vw,18px)}
 .now-eyebrow{color:var(--accent);margin-bottom:14px;display:flex;align-items:center;gap:10px}
 .now-eyebrow .badge{font-size:9px;border:1px solid currentColor;border-radius:2px;padding:2px 6px;letter-spacing:.16em}
 .now-title{font-family:var(--serif);font-size:clamp(30px,3.55vw,50px);font-weight:400;line-height:1.08;letter-spacing:-.02em;margin:0;text-wrap:balance}
 .now-sub{margin:12px 0 0;font-size:14px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 14px}
 .now-sub b{color:var(--ink-2);font-weight:600}
-.turntable{position:relative;width:min(100%,560px);max-width:min(100%,54vh);aspect-ratio:1;margin:0 auto 6px}
+.turntable{position:relative;width:min(100%,560px);max-width:min(100%,46vh);aspect-ratio:1;margin:0 auto 6px}
 .platter{position:absolute;inset:5%;border-radius:50%;
   background:
    radial-gradient(circle at 50% 50%, rgba(255,255,255,.10) 0 33%, transparent 33.4%),
@@ -71,9 +71,9 @@ body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:
 .tonearm{position:absolute;right:-4%;top:-2%;width:46%;height:auto;transform-origin:78% 12%;
   transition:transform .9s cubic-bezier(.5,.05,.2,1);transform:rotate(-7deg);filter:drop-shadow(0 8px 12px rgba(0,0,0,.25))}
 .tonearm.on{transform:rotate(5.5deg)}
-.plinth-note{text-align:center;font-size:10.5px;letter-spacing:.18em;color:var(--faint);text-transform:uppercase;margin-bottom:16px}
+.plinth-note{text-align:center;font-size:10.5px;letter-spacing:.18em;color:var(--faint);text-transform:uppercase;margin-bottom:10px}
 
-.spectrum{width:100%;height:74px;display:block;color:var(--teal)}
+.spectrum{width:100%;height:66px;display:block;color:var(--teal);margin-top:2px}
 .transport{display:flex;align-items:center;gap:16px;margin-top:6px}
 .pbtn{width:58px;height:58px;border-radius:50%;background:var(--ink);color:var(--paper);display:grid;place-items:center;flex:none;
   transition:transform .2s ease, background .2s}

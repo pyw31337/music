@@ -95,12 +95,14 @@
     synthetic(i, t) {
       const n = this.bars;
       const x = i / n;
-      const env = Math.pow(Math.sin(Math.PI * x), 0.7);            // 가운데가 큰 아치
-      const slow = 0.5 + 0.5 * Math.sin(t * 0.9 + this.seed);
-      const pulse = Math.pow(0.5 + 0.5 * Math.sin(t * 3.1 + i * 0.31), 2);
-      const grain = 0.5 + 0.5 * Math.sin(t * (7 + (i % 5)) + i * 1.7 + this.seed);
-      const bass = Math.exp(-Math.pow((x - 0.12) / 0.16, 2));
-      return (env * (0.32 + 0.5 * slow) + pulse * 0.32 + grain * 0.16 + bass * 0.5) * (this.playing ? 1 : 0.22);
+      const env = Math.pow(Math.sin(Math.PI * x), 0.62);           // 가운데가 큰 아치
+      const slow = 0.5 + 0.5 * Math.sin(t * 0.72 + this.seed);
+      const pulse = Math.pow(0.5 + 0.5 * Math.sin(t * 2.7 + i * 0.37), 3);
+      const grain = 0.5 + 0.5 * Math.sin(t * (6.4 + (i % 7)) + i * 1.9 + this.seed);
+      const bass = Math.exp(-Math.pow((x - 0.1) / 0.14, 2));
+      const treble = Math.exp(-Math.pow((x - 0.92) / 0.18, 2)) * 0.28;
+      const v = env * (0.3 + 0.52 * slow) + pulse * 0.34 + grain * 0.15 + bass * 0.6 + treble;
+      return Math.min(1, v * (this.playing ? 1 : 0.52) + 0.045);
     }
     loop(ts) {
       const dt = Math.min(0.05, (ts - (this._last || ts)) / 1000);
@@ -128,17 +130,17 @@
 
       ctx.fillStyle = this.color;
       const n = this.bars;
-      const gap = Math.max(1, w / n * 0.34);
-      const bw = (w - gap * (n - 1)) / n;
+      const gap = Math.max(1, w / n * 0.28);
+      const bw = Math.max(1.5, (w - gap * (n - 1)) / n);
       for (let i = 0; i < n; i++) {
         let v = data ? data[i] : this.synthetic(i, this.t);
-        this.levels[i] += (v - this.levels[i]) * 0.35;
-        const lv = Math.max(0.02, this.levels[i]);
-        const bh = lv * h * 0.86;
+        this.levels[i] += (v - this.levels[i]) * 0.32;
+        const lv = Math.max(0.035, this.levels[i]);
+        const bh = Math.max(2, Math.pow(lv, 0.92) * h * 0.9);
         const x = i * (bw + gap);
         const y = (h - bh) / 2;
-        const r = Math.min(bw / 2, 3);
-        ctx.globalAlpha = 0.28 + 0.72 * Math.min(1, lv * 1.25);
+        const r = Math.min(bw / 2, 4);
+        ctx.globalAlpha = 0.34 + 0.66 * Math.min(1, lv * 1.35);
         ctx.beginPath();
         if (ctx.roundRect) ctx.roundRect(x, y, bw, bh, r);
         else ctx.rect(x, y, bw, bh);
