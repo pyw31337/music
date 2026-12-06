@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#FBF8F2">
 <title>렛츠뮤직 클래식 — 아카이브 매거진 (시안 C)</title>
-<link rel="stylesheet" href="assets/base.css?v=20261207g">
+<link rel="stylesheet" href="assets/base.css?v=20261207h">
 <style>
 :root{
   --paper:#FBF8F2; --ink:#12130F; --ink-2:#3B3A32; --muted:#6E6A5D; --faint:#989283;
@@ -31,10 +31,10 @@ a{text-underline-offset:3px}
 
 /* lead */
 .lead{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,.75fr);gap:clamp(28px,4.6vw,64px);
-  padding:clamp(28px,4vw,48px) 0 clamp(26px,3.6vw,44px)}
+  padding:clamp(28px,4vw,48px) var(--gutter) clamp(26px,3.6vw,44px)}
 .kicker{display:flex;align-items:center;gap:12px;color:var(--accent);margin-bottom:16px}
 .kicker .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
-.lead h2{font-family:var(--serif);font-weight:400;font-size:clamp(38px,5.6vw,74px);line-height:1.02;letter-spacing:-.025em;margin:0 0 18px;text-wrap:balance}
+  .lead h2{font-family:var(--serif);font-weight:400;font-size:clamp(34px,5.6vw,74px);line-height:1.02;letter-spacing:-.025em;margin:0 0 18px;text-wrap:balance}
 .lead h2 em{font-style:italic;color:var(--teal)}
 .deck{font-size:clamp(15px,1.35vw,17.5px);line-height:1.75;color:var(--ink-2);max-width:56ch;margin:0 0 20px}
 .byline{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
@@ -304,8 +304,8 @@ footer b{color:var(--ink-2);font-weight:600}
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="assets/data.js?v=20261207g"></script>
-<script src="assets/lm-core.js?v=20261207g"></script>
+<script src="assets/data.js?v=20261207h"></script>
+<script src="assets/lm-core.js?v=20261207h"></script>
 <script>
 (function(){
   const $ = s => document.querySelector(s);
