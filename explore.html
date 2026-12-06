@@ -48,6 +48,7 @@
     <div id="results"></div>
     <div class="pagination" id="pagination"></div>
   </main>
+  <script src="assets/app/catalog.js"></script>
   <script>
     let allWorks = [];
     let filtered = [];
@@ -57,9 +58,7 @@
     let currentEra = "all";
 
     async function load() {
-      const res = await fetch("data/catalog.json");
-      if (!res.ok) throw new Error(`catalog.json: HTTP ${res.status}`);
-      const data = await res.json();
+      const data = await loadLetsMusicCatalog();
       allWorks = data.works || [];
       document.getElementById("stats").textContent = `총 ${data.total_works || allWorks.length}곡 · 작곡가 ${data.total_composers || '-'} 명`;
 

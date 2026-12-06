@@ -1,33 +1,28 @@
-name: Collect Music Catalog (Incremental)
+name: Validate Music Catalog Package
 
 on:
-  schedule:
-    - cron: '0 21 * * *'  # 매일 UTC 21:00 (KST 오전 6:00)
-  workflow_dispatch:  # 수동 실행 가능
-
-concurrency:
-  group: music-catalog-collection
-  cancel-in-progress: false
+  pull_request:
+    paths:
+      - 'data/catalog.json.gz'
+      - 'scripts/validate_catalog.py'
+      - '.github/workflows/collect.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'data/catalog.json.gz'
+      - 'scripts/validate_catalog.py'
+      - '.github/workflows/collect.yml'
 
 jobs:
   collect:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@v4
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Run incremental collector
-        run: python3 scripts/collect_large.py
-      - name: Validate catalog before publishing
-        run: python3 scripts/validate_catalog.py
-      - name: Commit and push if changed
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/catalog.json
-          git diff --staged --quiet || git commit -m "Auto-collect: incremental update [skip ci]"
-          git push
+      - name: Validate compressed public catalog
+        run: python3 scripts/validate_catalog.py --compressed-only

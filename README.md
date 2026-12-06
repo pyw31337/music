@@ -12,16 +12,19 @@
 
 ## 자동 수집
 
-### GitHub Actions (완전 자동)
-매일 KST 오전 6시에 자동 실행됩니다.  
-Actions 탭에서 수동 실행도 가능합니다.
+### iMac LaunchAgent
+매일 KST 오전 6시에 로컬에서 수집합니다. 원본 카탈로그는 외장 볼륨의
+`/Volumes/LETS-Developer/LETS_DATA_VAULT/music/catalog.json`에 보관하고,
+GitHub Pages에는 사이트가 읽는 gzip 배포본만 올립니다. 외장 볼륨이 연결되지 않으면
+수집과 게시를 건너뜁니다. GitHub Actions는 압축 배포본의 구조 검증만 수행합니다.
+LaunchAgent 정의는 `ops/launchagents/com.lets.music.collect.plist`에 있습니다.
 
 ### 로컬 자동화 스크립트
 ```bash
 chmod +x scripts/auto_collect.sh
 ./scripts/auto_collect.sh
 ```
-위 명령 하나로 `git pull` → 수집 → 커밋 → 푸시까지 한 번에 처리합니다.
+위 명령 하나로 외장 원본에서 수집·분석하고, gzip 배포본만 커밋·푸시합니다.
 
 자세 내용은 [docs/INCREMENTAL.md](docs/INCREMENTAL.md) 참고.
 
@@ -36,6 +39,8 @@ https://pyw31337.github.io/music/
 - `explore.html` — 탐색 + 필터 + 재생
 - `player.html` — 플레이어
 - `stats.html` — 데이터 시각화
-- `data/catalog.json` — 음원 카탈로그
+- `data/catalog.json.gz` — 사이트가 사용하는 압축 카탈로그
 - `scripts/collect_large.py` — 누적 수집기
 - `scripts/auto_collect.sh` — 로컬 자동화 스크립트
+
+과거 Git 이력에는 이전의 비압축 카탈로그가 남아 있습니다. 현재 배포 브랜치에서는 압축본만 제공합니다.

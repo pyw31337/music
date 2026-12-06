@@ -1,31 +1,56 @@
 #!/bin/bash
-# 렛츠뮤직 누적 수집 자동화 스크립트
-# 사용법: ./scripts/auto_collect.sh
+# Run the authoritative collection on the iMac, keep the raw catalog on the external volume,
+# and publish only the gzip payload used by the static site.
 
-set -e
-cd "$(dirname "$0")/.."
+set -euo pipefail
 
-echo "=== 미커밋 변경사항 임시 저장 ==="
-git stash push -u -m "auto-collect-temp" || true
+REPO="/Users/pyw31337/Developer/music"
+VAULT="/Volumes/LETS-Developer/LETS_DATA_VAULT/music"
+RAW_CATALOG="$VAULT/catalog.json"
+OPS_RUNTIME="/Users/pyw31337/Developer/ops/runtime"
+LOCK_DIR="$OPS_RUNTIME/.music-collector.lock"
 
-echo "=== git pull (rebase) ==="
-git pull --rebase || git pull
-
-echo "=== stash 복원 ==="
-git stash pop || true
-
-echo "=== 수집 실행 ==="
-python3 scripts/collect_large.py
-
-echo "=== 변경사항 확인 ==="
-if git diff --quiet data/catalog.json; then
-  echo "새로운 데이터가 없습니다."
+if [[ ! -d "$VAULT" || ! -f "$RAW_CATALOG" ]]; then
+  echo "External LETS data volume or raw catalog is unavailable; skipping collection."
   exit 0
 fi
 
-echo "=== 커밋 & 푸시 ==="
-git add data/catalog.json
-git commit -m "Auto-collect: $(date +%Y-%m-%d\ %H:%M)"
-git push
+mkdir -p "$OPS_RUNTIME"
+if ! mkdir "$LOCK_DIR" 2>/dev/null; then
+  old_pid=""
+  [[ -f "$LOCK_DIR/pid" ]] && old_pid="$(cat "$LOCK_DIR/pid")"
+  if [[ "$old_pid" =~ ^[0-9]+$ ]] && kill -0 "$old_pid" 2>/dev/null; then
+    echo "Another music collection is already running; skipping."
+    exit 0
+  fi
+  rm -f "$LOCK_DIR/pid"
+  rmdir "$LOCK_DIR" 2>/dev/null || exit 0
+  mkdir "$LOCK_DIR"
+fi
+printf '%s\n' "$$" > "$LOCK_DIR/pid"
+trap 'rm -f "$LOCK_DIR/pid"; rmdir "$LOCK_DIR" 2>/dev/null || true' EXIT INT TERM
 
-echo "=== 완료 ==="
+cd "$REPO"
+if [[ "$(git branch --show-current)" != "main" ]]; then
+  echo "Expected the music checkout to be on main; refusing to publish from another branch."
+  exit 1
+fi
+if [[ -n "$(git status --porcelain)" ]]; then
+  echo "Music checkout has local changes; refusing to overwrite or publish them."
+  exit 1
+fi
+
+git pull --rebase origin main
+export LETS_MUSIC_SOURCE_CATALOG="$RAW_CATALOG"
+python3 scripts/collect_large.py
+python3 scripts/validate_catalog.py
+
+git add data/catalog.json.gz
+if ! git diff --cached --quiet; then
+  git -c user.name="pyw31337 iMac collector" \
+      -c user.email="pyw31337@users.noreply.github.com" \
+      commit -m "Auto-collect: $(date +%Y-%m-%d)"
+  git push origin main
+else
+  echo "No catalog changes to publish."
+fi

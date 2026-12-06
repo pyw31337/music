@@ -5,17 +5,19 @@
 시간이 지날수록 데이터가 누적되며 서비스 품질이 점짐 나아집니다.
 
 ## 동작 방식
-1. `data/catalog.json`이 있으면 기존 작품 ID를 로드
+1. 외장 볼륨의 원본 카탈로그에서 기존 작품 ID를 로드
 2. Internet Archive와 Open Opus에서 새로운 항목만 검색 (중복 제외, 실행당 최대 800개)
 3. Internet Archive 신규 녹음은 명시적 PD/CC 라이선스 URL이 있을 때만 추가
 4. 장르 / 시대 / 언어를 추론하여 분류
 5. 기존 목록 뒤에 추가
-6. 작곡가 통계 재계산 후 임시 파일에서 원자적으로 교체
-7. 구조 검증을 통과한 경우에만 Actions가 커밋
+6. 작곡가 통계를 다시 계산하고 외장 원본을 임시 파일에서 원자적으로 교체
+7. 구조 검증 후 압축 배포본만 GitHub에 커밋
 
 ## 자동화
-- GitHub Actions: 매일 KST 오전 6시 실행
-- 수동 실행: Actions 탭 → "Collect Music Catalog (Incremental)" → Run workflow
+- iMac LaunchAgent: 매일 KST 오전 6시 외장 볼륨에서 로컬 수집·검증·패키징
+- 외장 볼륨이나 원본 카탈로그가 없으면 수집을 건너뛰며, GitHub Actions는 원본을 수집하지 않음
+- GitHub Pages에는 `data/catalog.json.gz`만 게시하고, Actions는 압축본의 JSON 구조를 검증
+- 수동 실행: 저장소 루트에서 `scripts/auto_collect.sh`
 
 ## 현재 한계
 - 하루 최대 추가량을 약 800곡으로 제한 (안정성)

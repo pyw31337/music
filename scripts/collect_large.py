@@ -15,11 +15,13 @@ import time
 from collections import Counter
 import re
 import os
+from package_catalog import package_catalog
 
 FETCH_FAILURES = []
 
 DATA_DIR = Path(__file__).parent.parent / "data"
-CATALOG = DATA_DIR / "catalog.json"
+CATALOG = Path(os.environ.get("LETS_MUSIC_SOURCE_CATALOG", DATA_DIR / "catalog.json"))
+PUBLIC_CATALOG = DATA_DIR / "catalog.json.gz"
 MAX_NEW_PER_RUN = 800
 
 GENRE_KO = {
@@ -225,6 +227,8 @@ def load_existing():
 
 def main():
     DATA_DIR.mkdir(exist_ok=True)
+    if not CATALOG.is_file():
+        raise FileNotFoundError(f"Authoritative raw catalog is missing: {CATALOG}; refusing to start an empty replacement")
     catalog, existing_works, existing_ids = load_existing()
     print(f"Existing works: {len(existing_works)}")
 
@@ -316,10 +320,13 @@ def main():
         "works": all_works
     })
 
+    CATALOG.parent.mkdir(parents=True, exist_ok=True)
     temp_path = CATALOG.with_suffix(".json.tmp")
     temp_path.write_text(json.dumps(catalog, ensure_ascii=False, indent=2), encoding="utf-8")
     os.replace(temp_path, CATALOG)
+    packed_size = package_catalog(CATALOG, PUBLIC_CATALOG)
     print(f"Total works now: {len(all_works)} (+{len(new_works)} new)")
+    print(f"Compressed public catalog: {packed_size:,} bytes")
 
 if __name__ == "__main__":
     main()
