@@ -10,7 +10,7 @@ import json
 import urllib.request
 import urllib.parse
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timezone
 import time
 from collections import Counter
 import re
@@ -175,6 +175,8 @@ def collect_ia(existing_ids: set):
                 break
             added = 0
             for d in docs:
+                if len(new_items) >= MAX_NEW_PER_RUN:
+                    return new_items
                 ident = d.get("identifier")
                 if ident and is_reusable_license(d.get("licenseurl")) and f"ia-{ident}" not in existing_ids:
                     new_items.append(d)
@@ -280,7 +282,7 @@ def main():
                 "source": "Internet Archive",
                 "details": f"https://archive.org/details/{ident}"
             }],
-            "added": datetime.utcnow().isoformat() + "Z"
+            "added": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
         })
 
     for w in opus_new:
@@ -310,7 +312,7 @@ def main():
     ]
 
     catalog.update({
-        "updated": datetime.utcnow().isoformat() + "Z",
+        "updated": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         "source": "Internet Archive PD/CC + Open Opus (incremental)",
         "total_works": len(all_works),
         "total_composers": len(composers),
