@@ -156,6 +156,7 @@
       const slice = filtered.slice(start, start + PAGE_SIZE);
       el.innerHTML = slice.map(w => {
         const hasRec = (w.recordings || []).length > 0;
+        const canPlay = musicHasPlayableRecording(w);
         const img = w.image ? `<img src="${escapeHtml(w.image)}" alt="" loading="lazy" onerror="this.style.display='none'">` : `<img src="" alt="">`;
         return `<article class="work-card">
           ${img}
@@ -170,7 +171,7 @@
             <p>${escapeHtml(w.era_ko || w.era || '')} · ${escapeHtml(w.genre_ko || w.genre || '')}</p>
             <p>${escapeHtml(w.description_ko || w.description || '')}</p>
           </div>
-            <div style="display:flex;gap:8px;align-items:center;margin-left:auto">${hasRec ? `<button class="play-btn" data-play="${escapeHtml(w.id || '')}">재생</button>` : ''}<button class="play-btn" style="background:#fff;color:var(--ink);border:1px solid var(--line-2)" data-save="${escapeHtml(w.id || '')}">저장</button></div>
+            <div style="display:flex;gap:8px;align-items:center;margin-left:auto">${hasRec ? `<button class="play-btn" data-play="${escapeHtml(w.id || '')}">${canPlay ? '재생' : '권리 확인'}</button>` : ''}${canPlay ? `<button class="play-btn" style="background:#fff;color:var(--ink);border:1px solid var(--line-2)" data-save="${escapeHtml(w.id || '')}">저장</button>` : ''}</div>
         </article>`;
       }).join("") || "<p>검색 결과가 없습니다.</p>";
       el.querySelectorAll("[data-play]").forEach(button => button.addEventListener("click", () => playWork(button.dataset.play)));

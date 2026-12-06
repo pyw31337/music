@@ -29,3 +29,7 @@ window.musicRecordingStreamAllowed = function (recording) {
     || license.includes("creativecommons.org/licenses/publicdomain/")
     || /creativecommons\.org\/licenses\/by(?:-sa)?\//.test(license);
 };
+
+window.musicHasPlayableRecording = function (work) {
+  return !!work && Array.isArray(work.recordings) && work.recordings.some(musicRecordingStreamAllowed);
+};

@@ -89,8 +89,8 @@
       const works = (data.works || []).filter(w => w.content_type !== "spoken_word");
       const composers = data.composers || [];
 
-      // Featured (with recordings)
-      const featured = works.filter(w => (w.recordings||[]).length).slice(0, 6);
+      // Featured tracks have source-declared playback terms accepted by the player.
+      const featured = works.filter(musicHasPlayableRecording).slice(0, 6);
       document.getElementById("featured").innerHTML = featured.map(w => `
         <a href="player.html?id=${encodeURIComponent(w.id||'')}">
           <img src="${escapeHtml(w.image||'')}" alt="" onerror="this.style.display='none'">
@@ -103,8 +103,8 @@
         </a>
       `).join('');
 
-      // Charts (top by composer count, show their works)
-      const chartWorks = works.filter(w => (w.recordings||[]).length).slice(0, 20);
+      // This shelf is not a popularity ranking.
+      const chartWorks = works.filter(musicHasPlayableRecording).slice(0, 20);
       document.getElementById("charts").innerHTML = chartWorks.map(w => `
         <a class="card" href="player.html?id=${encodeURIComponent(w.id||'')}">
           <div class="cover">${cover(w)}</div>
@@ -128,7 +128,7 @@
       // Recent
       const recent = works.slice(-20).reverse();
       document.getElementById("recent").innerHTML = recent.map(w => `
-        <a class="card" href="${w.id ? 'player.html?id='+encodeURIComponent(w.id) : 'explore.html'}">
+        <a class="card" href="${musicHasPlayableRecording(w) ? 'player.html?id='+encodeURIComponent(w.id||'') : 'explore.html?q='+encodeURIComponent(musicTitlePrimary(w))}">
           <div class="cover">${cover(w)}</div>
           <h4>${escapeHtml(musicTitlePrimary(w))}</h4>
           ${musicTitleOriginal(w) ? `<small>${escapeHtml(musicTitleOriginal(w))}</small>` : ''}
