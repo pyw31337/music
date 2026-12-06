@@ -459,7 +459,7 @@ footer a:hover{color:var(--ink)}
   function setPlayingUI(on){
     $('#disc').classList.toggle('on', on);
     $('#tonearm').classList.toggle('on', on);
-    $('#playIcon').innerHTML = on ? '<path d="M8 5h3v14H8zM13 5h3v14h-3z"/>' : '<path d="M8 5.5v13l11-6.5z"/>';
+    $('#playIcon').innerHTML = on ? '<path d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z"/>' : '<path d="M8 5.5v13l11-6.5z"/>';
     document.querySelectorAll('.qrow').forEach(r => r.classList.toggle('playing', on && r.dataset.id === P.current?.id));
   }
 

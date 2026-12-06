@@ -46,7 +46,6 @@
     return `<div class="cover-gen ${extraClass || ''}" style="--cg-bg:${bg};--cg-ink:${ink};--cg-paper:${paper}">
       <span class="cg-ini">${ini}</span>
       <span class="cg-rule"></span>
-      <span class="cg-name">${(t.composer || t.performer || '').split(' ').slice(-1)[0] || ''}</span>
     </div>`;
   };
 
