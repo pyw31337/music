@@ -44,6 +44,7 @@
     const [bg, ink, paper] = L.paletteOf(t);
     const ini = L.initials(t.composer || t.performer || t.title);
     return `<div class="cover-gen ${extraClass || ''}" style="--cg-bg:${bg};--cg-ink:${ink};--cg-paper:${paper}">
+      <span class="cg-imp">LET'S MUSIC</span>
       <span class="cg-ini">${ini}</span>
       <span class="cg-rule"></span>
     </div>`;

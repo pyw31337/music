@@ -343,7 +343,7 @@ window.LM = {
     "Library of Congress · National Jukebox — 퍼블릭 도메인 마크"
    ],
    "source": "Library of Congress · National Jukebox",
-   "art": "assets/art/cover-opera.webp",
+   "art": "assets/art/cover-archive.webp",
    "moods": [
     "노을",
     "밤"
@@ -1040,7 +1040,7 @@ window.LM = {
     "Library of Congress · National Jukebox — 퍼블릭 도메인 마크"
    ],
    "source": "Library of Congress · National Jukebox",
-   "art": "assets/art/cover-nordic.webp",
+   "art": "assets/art/cover-jazz2.webp",
    "moods": [
     "아침",
     "산책",

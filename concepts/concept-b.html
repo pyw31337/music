@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#FBFAF7">
 <title>렛츠뮤직 ESSENTIAL — 무드 갤러리 (시안 B)</title>
-<link rel="stylesheet" href="assets/base.css?v=20261207c">
+<link rel="stylesheet" href="assets/base.css?v=20261207d">
 <style>
 :root{
   --paper:#FBFAF7; --ink:#15181A; --ink-2:#3C4245; --muted:#6C7370; --faint:#969B97;
@@ -31,12 +31,12 @@ body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:
 .hero{position:relative;min-height:min(94vh,900px);display:flex;flex-direction:column;justify-content:flex-end;
   padding:120px 0 0;overflow:hidden;isolation:isolate}
 .bg{position:absolute;inset:0;z-index:-2}
-.bg img{width:100%;height:100%;object-fit:cover;transform:scale(1.04);opacity:0;transition:opacity 1.1s ease, transform 6s ease}
+.bg img{width:100%;height:100%;object-fit:cover;object-position:58% 50%;transform:scale(1.04);opacity:0;transition:opacity 1.1s ease, transform 6s ease}
 .bg img.on{opacity:1;transform:scale(1)}
 .hero::before{content:"";position:absolute;inset:0;z-index:-1;
-  background:linear-gradient(92deg, rgba(251,250,247,.92) 0%, rgba(251,250,247,.74) 34%, rgba(251,250,247,.16) 66%, rgba(251,250,247,0) 100%)}
+  background:linear-gradient(92deg, rgba(251,250,247,.9) 0%, rgba(251,250,247,.62) 32%, rgba(251,250,247,.1) 64%, rgba(251,250,247,0) 100%)}
 .hero::after{content:"";position:absolute;inset:auto 0 0 0;height:46%;z-index:-1;
-  background:linear-gradient(180deg, rgba(251,250,247,0), rgba(251,250,247,.72) 58%, var(--paper))}
+  background:linear-gradient(180deg, rgba(251,250,247,0), rgba(251,250,247,.55) 62%, rgba(251,250,247,.94) 100%)}
 .hero-in{position:relative;max-width:var(--maxw);margin:0 auto;width:100%;padding:0 var(--gutter);flex:1;display:flex;align-items:center}
 .hero-copy{max-width:660px;padding-bottom:26px}
 .moodno{display:flex;align-items:center;gap:14px;color:var(--accent);margin-bottom:20px}
@@ -308,8 +308,8 @@ footer a{border-bottom:1px solid var(--rule-2)}
 </aside>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="assets/data.js?v=20261207c"></script>
-<script src="assets/lm-core.js?v=20261207c"></script>
+<script src="assets/data.js?v=20261207d"></script>
+<script src="assets/lm-core.js?v=20261207d"></script>
 <script>
 (function(){
   const $ = s => document.querySelector(s);
@@ -491,6 +491,8 @@ footer a{border-bottom:1px solid var(--rule-2)}
   /* first paint */
   renderMood(LM.moods[0]);
   fillCounts();
+  const ar0 = document.querySelector('#axisResult');
+  if (ar0) ar0.textContent = '아직 아무 축도 고르지 않았습니다 · 시안 카탈로그 32곡 전체';
   const first = byId[LM.moods[0].ids[0]];
   renderChip(first);
   P.setQueue(LM.moods[0].ids, 0);
