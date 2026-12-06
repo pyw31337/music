@@ -9,11 +9,18 @@
 - **시각화**: 장르·시대·작곡가·언어 분포 차트 (`stats.html`)
 - **누적 수집**: 매일 자동으로 새로운 음원을 기존 카탈로그에 추가
 
-## 누적 수집
-`scripts/collect_large.py`가 기존 데이터를 읽고 새로운 항목만 추가합니다.
+## 자동 수집
 
-- GitHub Actions: 매일 KST 오전 6시 자동 실행
-- 수동 실행: Actions 탭 → Collect Music Catalog (Incremental) → Run workflow
+### GitHub Actions (완전 자동)
+매일 KST 오전 6시에 자동 실행됩니다.  
+Actions 탭에서 수동 실행도 가능합니다.
+
+### 로컬 자동화 스크립트
+```bash
+chmod +x scripts/auto_collect.sh
+./scripts/auto_collect.sh
+```
+위 명령 하나로 `git pull` → 수집 → 커밋 → 푸시까지 한 번에 처리합니다.
 
 자세 내용은 [docs/INCREMENTAL.md](docs/INCREMENTAL.md) 참고.
 
@@ -28,3 +35,4 @@ https://pyw31337.github.io/music/
 - `stats.html` — 데이터 시각화
 - `data/catalog.json` — 음원 카탈로그
 - `scripts/collect_large.py` — 누적 수집기
+- `scripts/auto_collect.sh` — 로컬 자동화 스크립트
