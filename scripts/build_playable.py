@@ -544,11 +544,8 @@ def stream_url(ident: str, name: str) -> str:
 
 
 def cover_of(ident: str, files: list[dict]) -> str:
-    # 아이템 이미지(78회전 레이블 스캔·자켓)를 우선 사용 — 실패 시 서비스 이미지
-    for pat in ("_itemimage.jpg", "itemimage.jpg", "_label.jpg"):
-        for f in files:
-            if f.get("name", "").lower().endswith(pat):
-                return stream_url(ident, f["name"])
+    """archive.org가 아이템 대표 이미지(78회전 레이블 스캔·자켓)를 리사이즈해 주는 주소.
+    파일 경로를 직접 조립하면 이름 변경·인코딩 문제로 404가 잦아 서비스 이미지를 쓴다."""
     return "https://archive.org/services/img/" + urllib.parse.quote(ident)
 
 
