@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>화면 검수</title>
+<style>html,body{margin:0;background:#fff}iframe{display:block;border:0;background:#fff}</style>
+</head>
+<body>
+<iframe id="f" title="검수"></iframe>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var p = q.get('p') || 'index.html';
+  var w = parseInt(q.get('w') || '1440', 10);
+  var h = parseInt(q.get('h') || '900', 10);
+  var y = parseInt(q.get('y') || '0', 10);
+  var extra = q.get('q') ? '&' + q.get('q') : '';
+  var f = document.getElementById('f');
+  f.width = w; f.height = h;
+  f.style.width = w + 'px'; f.style.height = h + 'px';
+  f.src = p + '?shot=1' + extra + '&cb=' + Date.now();
+  var jump = function () { try { f.contentWindow.scrollTo(0, y); } catch (e) {} };
+  f.onload = jump;
+  setTimeout(jump, 800);
+  setTimeout(jump, 2000);
+})();
+</script>
+</body>
+</html>
