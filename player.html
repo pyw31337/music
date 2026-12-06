@@ -7,10 +7,12 @@
   <link rel="stylesheet" href="assets/app/app.css">
   <style>
     .player-wrap { max-width: 800px; margin: 40px auto; padding: 0 20px; }
-    #now-playing { margin-bottom: 20px; }
+    #now-playing { margin-bottom: 20px; display: flex; gap: 20px; align-items: center; }
+    #now-playing img { width: 120px; height: 120px; object-fit: cover; border-radius: 12px; background: var(--bg-2); }
     #now-playing h2 { font-family: var(--font-serif); font-size: 28px; }
     audio { width: 100%; margin: 20px 0; }
-    .playlist-item { padding: 12px; border-bottom: 1px solid var(--line); cursor: pointer; display: flex; justify-content: space-between; }
+    .playlist-item { padding: 12px; border-bottom: 1px solid var(--line); cursor: pointer; display: flex; gap: 12px; align-items: center; }
+    .playlist-item img { width: 48px; height: 48px; object-fit: cover; border-radius: 6px; background: var(--bg-2); }
     .playlist-item:hover, .playlist-item.active { background: var(--bg-2); }
     .controls { display: flex; gap: 12px; margin: 16px 0; }
     .controls button { padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line-2); cursor: pointer; }
@@ -30,9 +32,12 @@
   </header>
   <main class="player-wrap">
     <div id="now-playing">
-      <h2 id="np-title">플레이리스트를 선택하세요</h2>
-      <p id="np-meta" class="muted"></p>
-      <p id="status" class="status"></p>
+      <img id="np-img" src="" alt="">
+      <div>
+        <h2 id="np-title">플레이리스트를 선택하세요</h2>
+        <p id="np-meta" class="muted"></p>
+        <p id="status" class="status"></p>
+      </div>
     </div>
     <audio id="audio" controls preload="none"></audio>
     <div class="controls">
@@ -50,6 +55,7 @@
     const titleEl = document.getElementById("np-title");
     const metaEl = document.getElementById("np-meta");
     const statusEl = document.getElementById("status");
+    const imgEl = document.getElementById("np-img");
 
     async function load() {
       const res = await fetch("data/catalog.json");
@@ -61,10 +67,7 @@
       const id = params.get("id");
       if (id) {
         const idx = catalog.works.findIndex(w => w.id === id);
-        if (idx >= 0) {
-          play(idx);
-          return;
-        }
+        if (idx >= 0) { play(idx); return; }
       }
       if (catalog.works.length) play(0);
     }
@@ -74,7 +77,8 @@
       catalog.works.forEach((w, i) => {
         const div = document.createElement("div");
         div.className = "playlist-item" + (i === current ? " active" : "");
-        div.innerHTML = `<div><b>${escapeHtml(w.title || "")}</b><br><small>${escapeHtml(w.composer || "")} · ${escapeHtml(w.genre || "")} · ${escapeHtml(w.era || "")}</small></div>`;
+        const img = w.image ? `<img src="${escapeHtml(w.image)}" alt="" onerror="this.style.display='none'">` : "";
+        div.innerHTML = `${img}<div><b>${escapeHtml(w.title || "")}</b><br><small>${escapeHtml(w.composer || "")} · ${escapeHtml(w.genre_ko || w.genre || "")}</small></div>`;
         div.onclick = () => play(i);
         playlistEl.appendChild(div);
       });
@@ -103,8 +107,14 @@
       current = idx;
       const w = catalog.works[idx];
       titleEl.textContent = w.title || "";
-      metaEl.textContent = `${w.composer || ""} · ${w.era || ""} · ${w.genre || ""} · ${w.language || ""}`;
+      metaEl.textContent = `작곡: ${w.composer || "-"} · ${w.era_ko || w.era || ""} · ${w.genre_ko || w.genre || ""}`;
       statusEl.textContent = "";
+      if (w.image) {
+        imgEl.src = w.image;
+        imgEl.style.display = "";
+      } else {
+        imgEl.style.display = "none";
+      }
 
       const rec = w.recordings && w.recordings[0];
       if (!rec || !rec.identifier) {
