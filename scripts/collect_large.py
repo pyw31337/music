@@ -1,14 +1,9 @@
 #!/usr/bin/env python3
 """
-렛츠뮤직 누적 수집기 (Incremental Collector)
-- 매일 실행 시 기존 카탈로그에 새로운 항목만 추가
-- Internet Archive + Open Opus
-- 장르 / 시대 / 언어 자동 분류
-- 중복 제거 (identifier 기준)
-- 초기 빠른 성장을 위해 수집량 대폭 증가
-
-실행: python3 scripts/collect_large.py
-GitHub Actions에서 매일 자동 실행
+렛츠뮤직 누적 수집기 v6
+- 앨범 이미지 추가 (IA services/img)
+- 한글 라벨 (장르, 시대)
+- 작곡가 정보 강화
 """
 
 import json
@@ -23,9 +18,36 @@ import re
 DATA_DIR = Path(__file__).parent.parent / "data"
 CATALOG = DATA_DIR / "catalog.json"
 
+GENRE_KO = {
+    "Jazz": "재즈",
+    "Blues": "블루스",
+    "Folk": "포크",
+    "Classical": "클래식",
+    "78rpm / Historical": "78rpm / 역사 음원",
+    "Korean": "한국 음악",
+    "Indian Classical": "인도 전통 음악",
+    "Electronic": "전자음악",
+    "Other / Audio": "기타",
+    "Orchestral": "관현악",
+    "Keyboard": "키보드",
+    "Chamber": "실내악",
+    "Vocal": "성악",
+    "Stage": "무대 음악",
+}
+
+ERA_KO = {
+    "Baroque": "바로크",
+    "Classical": "고전",
+    "Romantic": "로만틱",
+    "Early 20th Century": "20세기 초",
+    "Modern": "현대",
+    "Unknown": "미상",
+    "Public Domain / Archive": "퍼블릭 도메인",
+}
+
 def fetch_json(url: str, timeout=40):
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "LetsMusicCollector/5.0-fast"})
+        req = urllib.request.Request(url, headers={"User-Agent": "LetsMusicCollector/6.0"})
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return json.loads(r.read().decode("utf-8"))
     except Exception as e:
@@ -119,7 +141,7 @@ def collect_ia(existing_ids: set):
     new_items = []
     for q in queries:
         print(f"Query: {q[:60]}...")
-        for p in range(1, 15):  # 페이지 대폭 증가
+        for p in range(1, 15):
             docs, _ = search_ia(q, rows=100, page=p)
             if not docs:
                 break
@@ -132,7 +154,7 @@ def collect_ia(existing_ids: set):
                     added += 1
             print(f"  page {p}: +{added} new (total new {len(new_items)})")
             time.sleep(0.3)
-            if len(new_items) > 5000:  # 한 번에 최대 5,000곡까지
+            if len(new_items) > 5000:
                 return new_items
     return new_items
 
@@ -196,14 +218,22 @@ def main():
             subject = " ".join(subject)
         date_str = item.get("date") or ""
 
+        genre = infer_genre(title, subject, creator)
+        era = infer_era(title, date_str)
+
         new_works.append({
             "id": f"ia-{ident}",
             "title": title,
             "composer": creator,
-            "era": infer_era(title, date_str),
-            "genre": infer_genre(title, subject, creator),
+            "lyricist": "",
+            "era": era,
+            "era_ko": ERA_KO.get(era, era),
+            "genre": genre,
+            "genre_ko": GENRE_KO.get(genre, genre),
             "language": infer_language(title, subject, item.get("language")),
+            "image": f"https://archive.org/services/img/{ident}",
             "description": f"Internet Archive. License: {item.get('licenseurl', 'see page')}",
+            "description_ko": f"인터넷 아카이브 음원. 저작권: {item.get('licenseurl', '상세 페이지 참고')}",
             "recordings": [{
                 "title": title,
                 "identifier": ident,
@@ -215,14 +245,20 @@ def main():
         })
 
     for w in opus_new:
+        genre = w.get("genre") or "Classical"
         new_works.append({
             "id": w["id"],
             "title": w["title"],
             "composer": w["composer"],
+            "lyricist": "",
             "era": "Classical",
-            "genre": w.get("genre") or "Classical",
+            "era_ko": "고전",
+            "genre": genre,
+            "genre_ko": GENRE_KO.get(genre, genre),
             "language": "Unknown",
+            "image": "",
             "description": "Open Opus metadata",
+            "description_ko": "Open Opus 메타데이터",
             "recordings": [],
             "added": datetime.utcnow().isoformat() + "Z"
         })
@@ -240,7 +276,7 @@ def main():
         "total_works": len(all_works),
         "total_composers": len(composers),
         "last_added": len(new_works),
-        "note": "Incremental collection. New items appended. Streaming resolved at playback.",
+        "note": "Incremental. Images via archive.org/services/img. Korean labels included.",
         "composers": top_composers,
         "works": all_works
     })
