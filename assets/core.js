@@ -254,7 +254,7 @@
     constructor() {
       this.audio = new Audio();
       this.audio.preload = 'metadata';
-      this.audio.crossOrigin = 'anonymous';
+      if (!/nocors/.test(location.search)) this.audio.crossOrigin = 'anonymous';
       this.audio.volume = 0.9;
       this.queue = []; this.index = -1; this.ctx = null; this.analyser = null;
       this.viz = []; this.mode = 'idle'; this.listeners = {};
@@ -329,9 +329,9 @@
         this.emit('track', t);
         this._session(t);
       }
-      this._connect();
+      if (this.audio.crossOrigin) this._connect();
       if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
-      try { await this.audio.play(); } catch (e) { this.emit('blocked', t); }
+      try { await this.audio.play(); } catch (e) { L.lastError = 'play: ' + e.name; this.emit('blocked', t); }
       // 교차 출처 분석기 경로에서 데이터가 오지 않으면 CORS 없이 다시 시도한다
       clearTimeout(this._guard);
       this._guard = setTimeout(() => {
