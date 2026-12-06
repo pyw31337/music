@@ -115,6 +115,7 @@
       adopt(await gunzip(r));
       return L.tracks;
     } catch (e) {
+      L.lastError = 'catalog: ' + (e && e.message);
       console.warn('full catalog failed', e);
       if (!L.ready) await L.loadFeatured();
       return L.tracks;
@@ -148,6 +149,8 @@
     L.art.loaded = true;
     return L.art;
   };
+  window.addEventListener('error', (e) => { L.lastError = L.lastError || ('js: ' + e.message); });
+  window.addEventListener('unhandledrejection', (e) => { L.lastError = L.lastError || ('promise: ' + (e.reason && e.reason.message)); });
   L.artTile = function (t, seed = 0) {
     const lists = L.art.lists || {};
     const moodMap = { '밤': 'night', '새벽': 'solitude', '집중': 'calm', '저녁': 'warm', '산책': 'spring', '주말 아침': 'spring' };
@@ -381,7 +384,17 @@
       const hits = tracks.filter(s.match);
       // 작곡가 확인곡 → 연대 순으로 앞에, 나머지는 뒤에
       hits.sort((a, b) => (b.composer ? 1 : 0) - (a.composer ? 1 : 0) || (a.year || 9999) - (b.year || 9999));
-      if (hits.length >= 4) out.push({ ...s, ids: hits.slice(0, limit).map((t) => t.id), total: hits.length });
+      // 같은 곡의 다른 녹음이 한 선반을 채우지 않게 제목 기준으로 한 번만
+      const seen = new Set();
+      const picked = [];
+      for (const t of hits) {
+        const key = (t.titleKo || t.title || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+        if (seen.has(key)) continue;
+        seen.add(key);
+        picked.push(t.id);
+        if (picked.length >= limit) break;
+      }
+      if (hits.length >= 4) out.push({ ...s, ids: picked, total: hits.length });
     }
     return out;
   };

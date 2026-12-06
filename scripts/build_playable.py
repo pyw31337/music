@@ -435,6 +435,33 @@ def build_composer_index(openopus_path: Path | None):
     return full, unique
 
 
+_BIRTH: dict[str, int] = {}
+
+
+def load_birth_years(path: Path | None) -> dict[str, int]:
+    """Open Opus 덤프에서 작곡가 생년을 읽어, 녹음 연도보다 뒤에 태어난 이름을 걸러낼 수 있게 한다."""
+    out = {}
+    if path and path.exists():
+        try:
+            data = json.loads(path.read_text())
+            for c in data.get("composers", []):
+                name = clean(c.get("complete_name"))
+                m = re.match(r"(\d{4})", str(c.get("birth") or ""))
+                if name and m:
+                    out[name] = int(m.group(1))
+        except Exception:  # noqa: BLE001
+            pass
+    return out
+
+
+def anachronistic(composer: str, year: int | None) -> bool:
+    """녹음 연도보다 12년 이상 늦게 태어난 작곡가는 크레딧 오류로 본다."""
+    if not composer or not year:
+        return False
+    birth = _BIRTH.get(composer)
+    return bool(birth and birth > year - 12)
+
+
 def find_composer(creators: list[str], title: str, full: dict, surname: dict, context: str = "") -> tuple[str, str]:
     """(composer 정식 표기, creator에서 매진 항목)
     - 정식 이름 일치를 우선하고, 성만으로의 추정은 위험한 경우 건너뛴다.
@@ -764,6 +791,7 @@ def main() -> int:
     seen = set(state.get("seen") or [])
 
     comp_full, comp_surname = build_composer_index(Path(args.openopus))
+    _BIRTH.update(load_birth_years(Path(args.openopus)))
     sources = [s for s in SOURCES if not args.sources or s["key"] in args.sources.split(",")]
     stats = Counter()
 

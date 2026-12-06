@@ -342,6 +342,7 @@
     { mood: '저녁', list: 'warm', label: '따뜻한 저녁', theme: 'lp' },
   ];
   function renderArtBand() {
+    try {
     const tiles = ART_TILES.map((cfg, i) => {
       const pool = (LM.art.lists[cfg.list] || LM.art.lists.highlights || []);
       const art = pool.length ? pool[(i * 7 + 3) % pool.length] : null;
@@ -356,6 +357,7 @@
       </a>`;
     }).join('');
     $('#artband').innerHTML = tiles;
+    } catch (e) { LM.lastError = LM.lastError || ('artband: ' + e.message); }
   }
 
   /* ---- 큐 ---- */

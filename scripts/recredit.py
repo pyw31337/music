@@ -60,6 +60,7 @@ def main() -> int:
         data = json.load(fh)
     tracks = data.get("tracks", [])
     full, surname = B.build_composer_index(DATA / "openopus_dump.json")
+    B._BIRTH.update(B.load_birth_years(DATA / "openopus_dump.json"))
 
     by_item: dict[str, list[dict]] = {}
     for t in tracks:
@@ -105,6 +106,8 @@ def main() -> int:
                     # 1) 크레딧 재계산
                     composer, cname = B.find_composer(creators, t.get("title") or "", full, surname,
                                                      context=iid.replace("-", " "))
+                    if B.anachronistic(composer, t.get("year")):
+                        composer, cname = "", ""
                     perf = [c for c in creators if c != cname]
                     new_artist = " · ".join(perf[:2]) if perf else B.clean(md.get("publisher")) or ""
                     if (t.get("composer") or "") != composer:
