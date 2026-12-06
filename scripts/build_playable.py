@@ -853,6 +853,12 @@ def main() -> int:
     tracks_list.sort(key=lambda t: (t.get("genreKo") or "", -(t.get("year") or 0), t.get("title") or ""))
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     meta = build_meta(tracks_list, now)
+    try:
+        _cur = json.loads(CURATION.read_text()).get("hero", []) if CURATION.exists() else []
+    except Exception:
+        _cur = []
+    meta["hero"] = _cur
+
     meta["run"] = {
         "started": datetime.fromtimestamp(t0, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "seconds": round(time.time() - t0, 1),
@@ -866,11 +872,6 @@ def main() -> int:
     tmp.replace(CATALOG)
 
     featured = pick_featured(tracks_list)[:120]
-    try:
-        _cur = json.loads(CURATION.read_text()).get("hero", []) if CURATION.exists() else []
-    except Exception:
-        _cur = []
-    meta["hero"] = _cur
     out = {"meta": meta, "tracks": tracks_list}
     FEATURED.write_text(json.dumps({"updated": now, "meta": meta, "tracks": featured},
                                    ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
