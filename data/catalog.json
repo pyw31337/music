@@ -11,7 +11,7 @@
       "era": "고전",
       "genre": "교향곡",
       "description": "베토벤의 대표작. 유명한 동기 모티프로 시작하는 운명의 교향곡.",
-      "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Beethoven.jpg/400px-Beethoven.jpg",
+      "image": "https://assets.openopus.org/portraits/55910756-1568084860.jpg",
       "recordings": [
         {
           "title": "Symphony No.5 (Friedrich Kark, 1910)",
@@ -19,12 +19,49 @@
           "identifier": "BeethovenFifth1910",
           "license": "Public Domain",
           "source": "Internet Archive"
-        },
+        }
+      ]
+    },
+    {
+      "id": "beethoven_moonlight",
+      "title": "피아노 소나타 제14번 ‘월광’ Op.27 No.2",
+      "composer": "Ludwig van Beethoven",
+      "composer_qid": "Q255",
+      "people_link": "https://pyw31337.github.io/people/person.html?id=wd-Q255",
+      "era": "고전",
+      "genre": "피아노",
+      "description": "가장 유명한 피아노 소나타 중 하나. 1악장의 유수한 아르페지오가 특징.",
+      "image": "https://assets.openopus.org/portraits/55910756-1568084860.jpg",
+      "recordings": []
+    },
+    {
+      "id": "beethoven_fur_elise",
+      "title": "바가텔 ‘엘리자를 위하여’ WoO 59",
+      "composer": "Ludwig van Beethoven",
+      "composer_qid": "Q255",
+      "people_link": "https://pyw31337.github.io/people/person.html?id=wd-Q255",
+      "era": "고전",
+      "genre": "피아노",
+      "description": "베토벤의 가장 알려진 피아노 소품.",
+      "image": "https://assets.openopus.org/portraits/55910756-1568084860.jpg",
+      "recordings": []
+    },
+    {
+      "id": "mozart_eine_kleine",
+      "title": "아이네 클라인네 나트무지크 K.525",
+      "composer": "Wolfgang Amadeus Mozart",
+      "composer_qid": "Q254",
+      "people_link": "https://pyw31337.github.io/people/person.html?id=wd-Q254",
+      "era": "고전",
+      "genre": "실내악",
+      "description": "모차르트의 가장 유명한 실내악 작품. 스트링 오케스트라를 위한 세레나데.",
+      "image": "https://assets.openopus.org/portraits/21459195-1568084925.jpg",
+      "recordings": [
         {
-          "title": "Symphony No.5 (Eugene Ormandy)",
-          "url": "https://archive.org/download/BeethovenSymphonyNo.5-Ormandy/BeethovenSymphonyNo.5-Ormandy.mp3",
-          "identifier": "BeethovenSymphonyNo.5-Ormandy",
-          "license": "CC BY-NC-SA",
+          "title": "Eine Kleine Nachtmusik (Sir Thomas Beecham)",
+          "url": "https://archive.org/download/MozartEineKleineNachtmusik_102/MozartEineKleineNachtmusik_102.mp3",
+          "identifier": "MozartEineKleineNachtmusik_102",
+          "license": "Public Domain",
           "source": "Internet Archive"
         }
       ]
@@ -38,52 +75,66 @@
       "era": "바로크",
       "genre": "키보드",
       "description": "바흐의 걸작. 아리아와 30개의 변주, 아리아 다 카포로 구성.",
-      "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6a/Johann_Sebastian_Bach.jpg/400px-Johann_Sebastian_Bach.jpg",
+      "image": "https://assets.openopus.org/portraits/12091447-1568084857.jpg",
       "recordings": []
     },
     {
-      "id": "mozart_eine_kleine",
-      "title": "아이네 클라인네 나트무지크 K.525",
-      "composer": "Wolfgang Amadeus Mozart",
-      "composer_qid": "Q254",
-      "people_link": "https://pyw31337.github.io/people/person.html?id=wd-Q254",
-      "era": "고전",
-      "genre": "실내악",
-      "description": "모차르트의 가장 유명한 실내악 작품 중 하나.",
-      "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/Wolfgang-amadeus-mozart_1.jpg/400px-Wolfgang-amadeus-mozart_1.jpg",
-      "recordings": []
-    },
-    {
-      "id": "vivaldi_four_seasons",
-      "title": "사계 (분)",
+      "id": "vivaldi_spring",
+      "title": "사계 – 봄 (RV 269)",
       "composer": "Antonio Vivaldi",
       "composer_qid": "Q1340",
       "people_link": "https://pyw31337.github.io/people/person.html?id=wd-Q1340",
       "era": "바로크",
       "genre": "협주곡",
-      "description": "비바딜디의 대표작. 봄, 여름, 가을, 겨울 네 콘체르토.",
-      "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bd/Antonio_Vivaldi.jpg/400px-Antonio_Vivaldi.jpg",
+      "description": "비바딜디 사계 중 가장 유명한 ‘봄’. 새들의 지저귀와 자연의 소리를 표현.",
+      "image": "https://assets.openopus.org/portraits/64540242-1568084959.jpg",
       "recordings": []
     },
     {
-      "id": "chopin_nocturne",
+      "id": "chopin_nocturne_op9_2",
       "title": "녹턴 Op.9 No.2",
       "composer": "Frédéric Chopin",
       "composer_qid": "Q1268",
       "people_link": "https://pyw31337.github.io/people/person.html?id=wd-Q1268",
       "era": "로만틱",
       "genre": "피아노",
-      "description": "쇼팡의 가장 유명한 녹턴 중 하나.",
-      "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e8/Frederic_Chopin_photo.jpeg/400px-Frederic_Chopin_photo.jpeg",
+      "description": "쇼팡의 가장 유명한 녹턴. 유려하고 감미로운 선율.",
+      "image": "https://assets.openopus.org/portraits/72753742-1568084874.jpg",
+      "recordings": []
+    },
+    {
+      "id": "tchaikovsky_swan_lake",
+      "title": "백조의 호수 스위트 (Op.20)",
+      "composer": "Pyotr Ilyich Tchaikovsky",
+      "composer_qid": "Q7315",
+      "people_link": "https://pyw31337.github.io/people/person.html?id=wd-Q7315",
+      "era": "로만틱",
+      "genre": "밸레",
+      "description": "차이코프스키의 대표작 밸레. 유명한 스위트 테마.",
+      "image": "https://assets.openopus.org/portraits/32941433-1568084956.jpg",
+      "recordings": []
+    },
+    {
+      "id": "handel_messiah",
+      "title": "메사이아 – 할레루야 코러스",
+      "composer": "George Frideric Handel",
+      "composer_qid": "Q7302",
+      "people_link": "https://pyw31337.github.io/people/person.html?id=wd-Q7302",
+      "era": "바로크",
+      "genre": "오라토리오",
+      "description": "핸델의 대표작. 가장 유명한 할레루야 코러스를 포함.",
+      "image": "https://assets.openopus.org/portraits/59133744-1568084908.jpg",
       "recordings": []
     }
   ],
   "composers": [
-    {"name": "Johann Sebastian Bach", "qid": "Q1339", "epoch": "Baroque", "in_people": true},
-    {"name": "Ludwig van Beethoven", "qid": "Q255", "epoch": "Early Romantic", "in_people": true},
-    {"name": "Wolfgang Amadeus Mozart", "qid": "Q254", "epoch": "Classical", "in_people": true},
-    {"name": "Antonio Vivaldi", "qid": "Q1340", "epoch": "Baroque", "in_people": true},
-    {"name": "Frédéric Chopin", "qid": "Q1268", "epoch": "Romantic", "in_people": true}
+    {"name": "Johann Sebastian Bach", "qid": "Q1339", "epoch": "Baroque", "portrait": "https://assets.openopus.org/portraits/12091447-1568084857.jpg", "in_people": true},
+    {"name": "Ludwig van Beethoven", "qid": "Q255", "epoch": "Early Romantic", "portrait": "https://assets.openopus.org/portraits/55910756-1568084860.jpg", "in_people": true},
+    {"name": "Wolfgang Amadeus Mozart", "qid": "Q254", "epoch": "Classical", "portrait": "https://assets.openopus.org/portraits/21459195-1568084925.jpg", "in_people": true},
+    {"name": "Antonio Vivaldi", "qid": "Q1340", "epoch": "Baroque", "portrait": "https://assets.openopus.org/portraits/64540242-1568084959.jpg", "in_people": true},
+    {"name": "Frédéric Chopin", "qid": "Q1268", "epoch": "Romantic", "portrait": "https://assets.openopus.org/portraits/72753742-1568084874.jpg", "in_people": true},
+    {"name": "Pyotr Ilyich Tchaikovsky", "qid": "Q7315", "epoch": "Romantic", "portrait": "https://assets.openopus.org/portraits/32941433-1568084956.jpg", "in_people": true},
+    {"name": "George Frideric Handel", "qid": "Q7302", "epoch": "Baroque", "portrait": "https://assets.openopus.org/portraits/59133744-1568084908.jpg", "in_people": true}
   ],
   "missing_people": []
 }
