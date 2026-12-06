@@ -6,6 +6,7 @@
   <title>데이터 시각화 · 렛츠뮤직</title>
   <link rel="stylesheet" href="assets/app/app.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="assets/app/catalog.js"></script>
   <style>
     .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; margin: 32px 0; }
     .card { background: #fff; border-radius: 16px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
@@ -44,8 +45,7 @@
 
   <script>
     async function load() {
-      const res = await fetch("data/catalog.json");
-      const data = await res.json();
+      const data = await loadLetsMusicCatalog();
       const works = data.works || [];
 
       const total = works.length;

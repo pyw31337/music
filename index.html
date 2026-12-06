@@ -71,6 +71,7 @@
     렛츠뮤직 · 퍼블릭 도메인·CC 녹음 링크 · 개별 권리는 원본 페이지에서 확인
   </footer>
 
+  <script src="assets/app/catalog.js"></script>
   <script>
     function escapeHtml(s) {
       return String(s||'').replace(/[&<>"']/g, c => ({'&':'&','<':'<','>':'>','"':'"',"'":"&#39;"}[c]));
@@ -84,9 +85,7 @@
     }
 
     async function load() {
-      const res = await fetch("data/catalog.json");
-      if (!res.ok) throw new Error(`catalog.json: HTTP ${res.status}`);
-      const data = await res.json();
+      const data = await loadLetsMusicCatalog();
       const works = data.works || [];
       const composers = data.composers || [];
 

@@ -2,15 +2,28 @@
 """Fail the publishing workflow on structurally invalid music catalog data."""
 
 import json
+import gzip
+import argparse
 import sys
 from pathlib import Path
 
-catalog_path = Path(__file__).resolve().parents[1] / "data" / "catalog.json"
+data_dir = Path(__file__).resolve().parents[1] / "data"
+parser = argparse.ArgumentParser()
+parser.add_argument("--compressed-only", action="store_true", help="validate the publish artifact without requiring the local raw catalog")
+args = parser.parse_args()
+catalog_path = Path(__import__("os").environ.get("LETS_MUSIC_SOURCE_CATALOG", data_dir / "catalog.json"))
+compressed_path = data_dir / "catalog.json.gz"
 try:
-    raw = catalog_path.read_bytes()
+    if args.compressed_only:
+        raw = gzip.decompress(compressed_path.read_bytes())
+    else:
+        raw = catalog_path.read_bytes()
     catalog = json.loads(raw)
-except (OSError, json.JSONDecodeError) as exc:
+except (OSError, json.JSONDecodeError, EOFError) as exc:
     print(f"Invalid catalog JSON: {exc}", file=sys.stderr)
+    raise SystemExit(1)
+except gzip.BadGzipFile as exc:
+    print(f"Invalid compressed catalog: {exc}", file=sys.stderr)
     raise SystemExit(1)
 
 works = catalog.get("works")
@@ -36,4 +49,11 @@ for index, work in enumerate(works):
 if catalog.get("total_works") != len(works):
     raise SystemExit("total_works does not match works array length")
 
-print(f"Catalog valid: {len(works):,} works, {len(raw) / 1024 / 1024:.2f} MiB")
+if not args.compressed_only and compressed_path.exists():
+    try:
+        packed_catalog = json.loads(gzip.decompress(compressed_path.read_bytes()))
+        if packed_catalog != catalog:
+            raise SystemExit("Compressed public catalog does not match the local raw catalog")
+    except (gzip.BadGzipFile, EOFError, json.JSONDecodeError) as exc:
+        raise SystemExit(f"Invalid compressed public catalog: {exc}")
+print(f"Catalog valid: {len(works):,} works, {len(raw) / 1024 / 1024:.2f} MiB JSON payload")

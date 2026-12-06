@@ -48,6 +48,7 @@
     </div>
     <div id="playlist"></div>
   </main>
+  <script src="assets/app/catalog.js"></script>
   <script>
     let catalog = null;
     let current = 0;
@@ -61,9 +62,7 @@
     const imgEl = document.getElementById("np-img");
 
     async function load() {
-      const res = await fetch("data/catalog.json");
-      if (!res.ok) throw new Error(`catalog.json: HTTP ${res.status}`);
-      catalog = await res.json();
+      catalog = await loadLetsMusicCatalog();
       catalog.works = (catalog.works || []).filter(w => w.recordings && w.recordings.length > 0);
       renderPlaylist();
 
