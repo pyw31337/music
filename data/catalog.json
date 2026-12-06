@@ -1,0 +1,42 @@
+{
+  "updated": "2026-12-06",
+  "source": "seed + Open Opus / Internet Archive (to be expanded)",
+  "works": [
+    {
+      "id": "beethoven_symphony_5",
+      "title": "교향곡 제5번",
+      "composer": "Ludwig van Beethoven",
+      "composer_qid": "Q255",
+      "people_link": "https://pyw31337.github.io/people/person.html?id=wd-Q255",
+      "era": "고전",
+      "genre": "교향곡",
+      "description": "베토벤의 대표작. 운명의 동기 모티프로 시작한다.",
+      "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Beethoven.jpg/400px-Beethoven.jpg",
+      "recordings": [
+        {
+          "title": "Symphony No. 5 (PD recording example)",
+          "url": "https://archive.org/details/example-beethoven-5",
+          "license": "Public Domain",
+          "source": "Internet Archive"
+        }
+      ]
+    },
+    {
+      "id": "bach_goldberg",
+      "title": "골드버그 변주곡",
+      "composer": "Johann Sebastian Bach",
+      "composer_qid": "Q1339",
+      "people_link": "https://pyw31337.github.io/people/person.html?id=wd-Q1339",
+      "era": "바로크",
+      "genre": "키보드",
+      "description": "바흐의 대표적인 키보드 작품.",
+      "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6a/Johann_Sebastian_Bach.jpg/400px-Johann_Sebastian_Bach.jpg",
+      "recordings": []
+    }
+  ],
+  "composers": [
+    { "name": "Ludwig van Beethoven", "qid": "Q255", "in_people": true },
+    { "name": "Johann Sebastian Bach", "qid": "Q1339", "in_people": true }
+  ],
+  "missing_people": []
+}
