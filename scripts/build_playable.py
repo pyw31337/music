@@ -866,6 +866,12 @@ def main() -> int:
     tmp.replace(CATALOG)
 
     featured = pick_featured(tracks_list)[:120]
+    try:
+        _cur = json.loads(CURATION.read_text()).get("hero", []) if CURATION.exists() else []
+    except Exception:
+        _cur = []
+    meta["hero"] = _cur
+    out = {"meta": meta, "tracks": tracks_list}
     FEATURED.write_text(json.dumps({"updated": now, "meta": meta, "tracks": featured},
                                    ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 

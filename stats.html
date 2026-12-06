@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#F6F1E6">
 <title>수집 현황 — 렛츠뮤직</title>
-<link rel="stylesheet" href="assets/base.css?v=20261207i">
-<link rel="stylesheet" href="assets/site.css?v=20261207i">
+<link rel="stylesheet" href="assets/base.css?v=20261207j">
+<link rel="stylesheet" href="assets/site.css?v=20261207j">
 </head>
 <body>
 
@@ -97,7 +97,7 @@
   </div>
 </footer>
 
-<script src="assets/core.js?v=20261207i"></script>
+<script src="assets/core.js?v=20261207j"></script>
 <script>
 (function () {
   const $ = (s) => document.querySelector(s);
@@ -138,7 +138,7 @@
       ['총 재생 시간', LM.fmtLong(totalSec), `평균 ${LM.fmt(totalSec / Math.max(1, total))}`, ''],
       ['장르', LM.nf((m.genres || []).length), (m.genres || [])[0] ? `가장 많은 장르 ${(m.genres || [])[0][0]}` : '', '종'],
       ['해설', LM.nf(withNote), `가사 ${LM.nf(withLyrics)}곡`, '곡'],
-      ['라운드 길이', LM.nf(long), '5분 넘는 곡 (오페라·관현악)', '곡'],
+      ['긴 호흡', LM.nf(long), '5분 넘는 곡 (오페라·관현악)', '곡'],
     ].map(([k, v, s]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
 
     bars($('#genreChart'), (m.genres || []).slice(0, 12).map(([k, v]) => [k, v]).map((r) => r), { num: true });
