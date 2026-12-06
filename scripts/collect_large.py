@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """
-렛츠뮤직 대규모 수집기 v3
-- Internet Archive PD/CC 오디오 대량 수집
-- Open Opus 인기 작품
-- 장르 / 시대 / 언어·국가 자동 분류
-- 작곡가 자동 추출
+렛츠뮤직 누적 수집기 (Incremental Collector)
+- 매일 실행 시 기존 카탈로그에 새로운 항목만 추가
+- Internet Archive + Open Opus
+- 장르 / 시대 / 언어 자동 분류
+- 중복 제거 (identifier 기준)
 
 실행: python3 scripts/collect_large.py
+GitHub Actions에서 매일 자동 실행
 """
 
 import json
@@ -23,7 +24,7 @@ CATALOG = DATA_DIR / "catalog.json"
 
 def fetch_json(url: str, timeout=40):
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "LetsMusicCollector/3.0"})
+        req = urllib.request.Request(url, headers={"User-Agent": "LetsMusicCollector/4.0-incremental"})
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return json.loads(r.read().decode("utf-8"))
     except Exception as e:
@@ -103,7 +104,7 @@ def infer_language(title, subject, language):
         return "Spanish"
     return "Unknown"
 
-def collect_ia():
+def collect_ia(existing_ids: set):
     queries = [
         'mediatype:audio AND licenseurl:*publicdomain*',
         'collection:78rpm AND mediatype:audio',
@@ -112,61 +113,76 @@ def collect_ia():
         'mediatype:audio AND collection:etree',
         'mediatype:audio AND (creator:beethoven OR creator:mozart OR creator:bach OR creator:chopin)',
     ]
-    all_items = []
-    seen = set()
+    new_items = []
     for q in queries:
         print(f"Query: {q[:60]}...")
-        for p in range(1, 8):
+        for p in range(1, 5):  # 매일 적당량만
             docs, _ = search_ia(q, rows=100, page=p)
             if not docs:
                 break
             added = 0
             for d in docs:
                 ident = d.get("identifier")
-                if ident and ident not in seen:
-                    seen.add(ident)
-                    all_items.append(d)
+                if ident and f"ia-{ident}" not in existing_ids:
+                    new_items.append(d)
+                    existing_ids.add(f"ia-{ident}")
                     added += 1
-            print(f"  page {p}: +{added} (unique total {len(all_items)})")
-            time.sleep(0.35)
-            if len(all_items) > 4000:
-                return all_items
-    return all_items
+            print(f"  page {p}: +{added} new")
+            time.sleep(0.4)
+            if len(new_items) > 800:  # 하루 최대 추가량 제한
+                return new_items
+    return new_items
 
-def collect_openopus():
-    works = []
+def collect_openopus(existing_ids: set):
+    new_works = []
     data = fetch_json("https://api.openopus.org/composer/list/pop.json")
     if data and "composers" in data:
-        for c in data["composers"][:20]:
+        for c in data["composers"][:15]:
             cid = c.get("id")
             if not cid:
                 continue
             wdata = fetch_json(f"https://api.openopus.org/work/list/composer/{cid}/genre/Popular.json")
             if wdata and "works" in wdata:
                 for w in wdata["works"]:
-                    works.append({
-                        "title": w.get("title"),
-                        "composer": c.get("complete_name"),
-                        "genre": w.get("genre"),
-                        "source": "Open Opus"
-                    })
-            time.sleep(0.25)
-    return works
+                    wid = f"opus-{w.get('title','')[:40]}-{c.get('complete_name','')}"
+                    if wid not in existing_ids:
+                        new_works.append({
+                            "id": wid,
+                            "title": w.get("title"),
+                            "composer": c.get("complete_name"),
+                            "genre": w.get("genre"),
+                            "source": "Open Opus"
+                        })
+                        existing_ids.add(wid)
+            time.sleep(0.3)
+    return new_works
+
+def load_existing():
+    if CATALOG.exists():
+        try:
+            data = json.loads(CATALOG.read_text(encoding="utf-8"))
+            works = data.get("works", [])
+            ids = {w.get("id") for w in works if w.get("id")}
+            return data, works, ids
+        except Exception as e:
+            print(f"Load existing failed: {e}")
+    return {}, [], set()
 
 def main():
     DATA_DIR.mkdir(exist_ok=True)
-    print("=== Internet Archive 수집 ===")
-    ia_items = collect_ia()
-    print(f"IA items: {len(ia_items)}")
+    catalog, existing_works, existing_ids = load_existing()
+    print(f"Existing works: {len(existing_works)}")
 
-    print("=== Open Opus 수집 ===")
-    opus_works = collect_openopus()
-    print(f"Open Opus works: {len(opus_works)}")
+    print("=== 새로운 Internet Archive 항목 수집 ===")
+    ia_new = collect_ia(existing_ids)
+    print(f"New IA items: {len(ia_new)}")
 
-    works = []
-    composers = Counter()
+    print("=== 새로운 Open Opus 항목 수집 ===")
+    opus_new = collect_openopus(existing_ids)
+    print(f"New Open Opus works: {len(opus_new)}")
 
-    for item in ia_items[:3500]:
+    new_works = []
+    for item in ia_new:
         ident = item.get("identifier")
         title = item.get("title") or ident
         creator = item.get("creator") or "Various"
@@ -177,18 +193,13 @@ def main():
             subject = " ".join(subject)
         date_str = item.get("date") or ""
 
-        genre = infer_genre(title, subject, creator)
-        era = infer_era(title, date_str)
-        language = infer_language(title, subject, item.get("language"))
-
-        composers[creator] += 1
-        works.append({
+        new_works.append({
             "id": f"ia-{ident}",
             "title": title,
             "composer": creator,
-            "era": era,
-            "genre": genre,
-            "language": language,
+            "era": infer_era(title, date_str),
+            "genre": infer_genre(title, subject, creator),
+            "language": infer_language(title, subject, item.get("language")),
             "description": f"Internet Archive. License: {item.get('licenseurl', 'see page')}",
             "recordings": [{
                 "title": title,
@@ -196,39 +207,43 @@ def main():
                 "license": item.get("licenseurl") or "See archive.org",
                 "source": "Internet Archive",
                 "details": f"https://archive.org/details/{ident}"
-            }]
+            }],
+            "added": datetime.utcnow().isoformat() + "Z"
         })
 
-    for w in opus_works:
-        composers[w["composer"]] += 1
-        works.append({
-            "id": f"opus-{len(works)}",
+    for w in opus_new:
+        new_works.append({
+            "id": w["id"],
             "title": w["title"],
             "composer": w["composer"],
             "era": "Classical",
             "genre": w.get("genre") or "Classical",
             "language": "Unknown",
             "description": "Open Opus metadata",
-            "recordings": []
+            "recordings": [],
+            "added": datetime.utcnow().isoformat() + "Z"
         })
 
+    all_works = existing_works + new_works
+    composers = Counter(w.get("composer", "Various") for w in all_works)
     top_composers = [
         {"name": name, "count": count, "epoch": "Various", "portrait": ""}
-        for name, count in composers.most_common(50)
+        for name, count in composers.most_common(60)
     ]
 
-    catalog = {
+    catalog.update({
         "updated": datetime.utcnow().isoformat() + "Z",
-        "source": "Internet Archive PD/CC + Open Opus",
-        "total_works": len(works),
+        "source": "Internet Archive PD/CC + Open Opus (incremental)",
+        "total_works": len(all_works),
         "total_composers": len(composers),
-        "note": "Genre/era/language inferred from title and metadata. Streaming resolved at playback time.",
+        "last_added": len(new_works),
+        "note": "Incremental collection. New items appended daily. Streaming resolved at playback.",
         "composers": top_composers,
-        "works": works
-    }
+        "works": all_works
+    })
 
     CATALOG.write_text(json.dumps(catalog, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"Wrote {len(works)} works, {len(composers)} unique composers")
+    print(f"Total works now: {len(all_works)} (+{len(new_works)} new)")
 
 if __name__ == "__main__":
     main()
