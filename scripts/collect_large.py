@@ -5,6 +5,7 @@
 - Internet Archive + Open Opus
 - 장르 / 시대 / 언어 자동 분류
 - 중복 제거 (identifier 기준)
+- 초기 빠른 성장을 위해 수집량 대폭 증가
 
 실행: python3 scripts/collect_large.py
 GitHub Actions에서 매일 자동 실행
@@ -24,7 +25,7 @@ CATALOG = DATA_DIR / "catalog.json"
 
 def fetch_json(url: str, timeout=40):
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "LetsMusicCollector/4.0-incremental"})
+        req = urllib.request.Request(url, headers={"User-Agent": "LetsMusicCollector/5.0-fast"})
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return json.loads(r.read().decode("utf-8"))
     except Exception as e:
@@ -112,11 +113,13 @@ def collect_ia(existing_ids: set):
         'mediatype:audio AND subject:"public domain"',
         'mediatype:audio AND collection:etree',
         'mediatype:audio AND (creator:beethoven OR creator:mozart OR creator:bach OR creator:chopin)',
+        'mediatype:audio AND subject:opera',
+        'mediatype:audio AND subject:"chamber music"',
     ]
     new_items = []
     for q in queries:
         print(f"Query: {q[:60]}...")
-        for p in range(1, 5):  # 매일 적당량만
+        for p in range(1, 15):  # 페이지 대폭 증가
             docs, _ = search_ia(q, rows=100, page=p)
             if not docs:
                 break
@@ -127,9 +130,9 @@ def collect_ia(existing_ids: set):
                     new_items.append(d)
                     existing_ids.add(f"ia-{ident}")
                     added += 1
-            print(f"  page {p}: +{added} new")
-            time.sleep(0.4)
-            if len(new_items) > 800:  # 하루 최대 추가량 제한
+            print(f"  page {p}: +{added} new (total new {len(new_items)})")
+            time.sleep(0.3)
+            if len(new_items) > 5000:  # 한 번에 최대 5,000곡까지
                 return new_items
     return new_items
 
@@ -137,7 +140,7 @@ def collect_openopus(existing_ids: set):
     new_works = []
     data = fetch_json("https://api.openopus.org/composer/list/pop.json")
     if data and "composers" in data:
-        for c in data["composers"][:15]:
+        for c in data["composers"][:25]:
             cid = c.get("id")
             if not cid:
                 continue
@@ -154,7 +157,7 @@ def collect_openopus(existing_ids: set):
                             "source": "Open Opus"
                         })
                         existing_ids.add(wid)
-            time.sleep(0.3)
+            time.sleep(0.25)
     return new_works
 
 def load_existing():
@@ -237,7 +240,7 @@ def main():
         "total_works": len(all_works),
         "total_composers": len(composers),
         "last_added": len(new_works),
-        "note": "Incremental collection. New items appended daily. Streaming resolved at playback.",
+        "note": "Incremental collection. New items appended. Streaming resolved at playback.",
         "composers": top_composers,
         "works": all_works
     })
