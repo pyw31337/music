@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#F5F2EC">
-  <meta name="description" content="렛츠뮤직 — 고전 및 저작권 없는 음악을 플레이리스트로 감상하세요. 작곡가, 시대, 음원 정보와 함께.">
+  <meta name="description" content="렛츠뮤직 — 고전 및 저작권 없는 음악을 플레이리스트로 감상하세요.">
   <title>렛츠뮤직 · 고전 음악 감상</title>
   <link rel="stylesheet" href="assets/app/app.css">
 </head>
@@ -17,27 +17,27 @@
       <a href="player.html">플레이리스트</a>
     </nav>
     <div class="spacer"></div>
-    <div class="la-search"><input type="search" placeholder="작곡가, 작품 검색"></div>
+    <div class="la-search"><input type="search" id="q" placeholder="작곡가, 작품 검색"></div>
   </header>
 
   <section class="hx" aria-label="히어로">
     <div class="hc">
       <div class="ey">Today's Music</div>
       <h1 id="hero-title">고전의 시간을<br>거실에서</h1>
-      <p>퍼블릭 도메인 녹음으로 듣는 고전. 작곡가 정보는 렛츠피플과 연동됩니다.</p>
-      <a class="btn btn-white" href="player.html">재생하기</a>
+      <p id="hero-sub">퍼블릭 도메인 녹음으로 듣는 고전. 작곡가 정보는 렛츠피플과 연동됩니다.</p>
+      <a class="btn btn-white" href="explore.html">탐색하기</a>
     </div>
   </section>
 
   <main>
     <div class="wrap">
       <section class="sec">
-        <div class="sh"><div><div class="ey">Composer</div><h2>작곡가</h2><p>작곡가별로 작품을 모아 보세요. 렛츠피플 프로필과 연결됩니다.</p></div></div>
+        <div class="sh"><div><div class="ey">Composer</div><h2>작곡가</h2><p id="composer-count">작곡가별로 작품을 모아 보세요.</p></div></div>
         <div class="arts" id="composers"></div>
       </section>
 
       <section class="sec">
-        <div class="sh"><div><div class="ey">Works</div><h2>추천 작품</h2><p>최근 수집된 작품들</p></div></div>
+        <div class="sh"><div><div class="ey">Works</div><h2>최근 수집 작품</h2><p id="work-count">수집된 작품들</p></div></div>
         <div class="arts" id="works" style="grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));"></div>
       </section>
 
@@ -60,39 +60,48 @@
     async function load() {
       const res = await fetch("data/catalog.json");
       const data = await res.json();
+      const works = data.works || [];
+      const composers = data.composers || [];
 
-      // 작곡가
+      document.getElementById("composer-count").textContent = `총 ${data.total_composers || composers.length}명의 작곡가`;
+      document.getElementById("work-count").textContent = `총 ${data.total_works || works.length}곡`;
+
       const composersEl = document.getElementById("composers");
-      data.composers.forEach(c => {
+      composers.slice(0, 12).forEach(c => {
         const a = document.createElement("a");
         a.className = "ar";
         a.href = "explore.html?composer=" + encodeURIComponent(c.name);
         a.innerHTML = `
           <div class="ph"><img src="${c.portrait || ''}" alt="" loading="lazy"></div>
-          <h4>${c.name}</h4>
-          <p>${c.epoch}</p>
+          <h4>${escapeHtml(c.name)}</h4>
+          <p>${c.count || ''} 곡</p>
         `;
         composersEl.appendChild(a);
       });
 
-      // 작품
       const worksEl = document.getElementById("works");
-      data.works.slice(0, 8).forEach(w => {
+      works.slice(0, 12).forEach(w => {
         const a = document.createElement("a");
         a.className = "ar";
-        a.href = "player.html";
+        a.href = "explore.html";
         a.innerHTML = `
-          <div class="ph"><img src="${w.image || ''}" alt="" loading="lazy"></div>
-          <h4>${w.title}</h4>
-          <p>${w.composer}</p>
+          <div class="ph"></div>
+          <h4>${escapeHtml(w.title || '')}</h4>
+          <p>${escapeHtml(w.composer || '')}</p>
         `;
         worksEl.appendChild(a);
       });
 
-      if (data.works.length) {
-        document.getElementById("hero-title").innerHTML = data.works[0].title.replace(/ /g, "<br>");
+      if (works.length) {
+        document.getElementById("hero-title").innerHTML = escapeHtml(works[0].title || "").replace(/ /g, "<br>");
       }
     }
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({'&':'&','<':'<','>':'>','"':'"',"'":"&#39;"}[c]));
+    }
+    document.getElementById("q").addEventListener("keydown", e => {
+      if (e.key === "Enter") location.href = "explore.html?q=" + encodeURIComponent(e.target.value);
+    });
     load();
   </script>
 </body>
