@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#FBFAF7">
 <title>렛츠뮤직 ESSENTIAL — 무드 갤러리 (시안 B)</title>
-<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/base.css?v=20261207a">
 <style>
 :root{
   --paper:#FBFAF7; --ink:#15181A; --ink-2:#3C4245; --muted:#6C7370; --faint:#969B97;
@@ -273,11 +273,11 @@ footer a{border-bottom:1px solid var(--rule-2)}
       </div>
       <div class="cards">
         <article class="fcard" data-open="morning"><img src="assets/art/hero-morning.webp" alt="아침 들길">
-          <div class="k">MORNING · 06:00</div><h3>이슬이 마르기 전</h3><p>멘델스존의 무언가와 노르웨이 폴카, 그리고 즉흥 피아노.</p><div class="cnt">12곡 · 41분</div></article>
+          <div class="k">MORNING · 06:00</div><h3>이슬이 마르기 전</h3><p>멘델스존의 무언가와 노르웨이 폴카, 그리고 즉흥 피아노.</p><div class="cnt" data-count="morning">—</div></article>
         <article class="fcard" data-open="study"><img src="assets/art/hero-afternoon.webp" alt="오후의 서재">
-          <div class="k">STUDY · 14:00</div><h3>창가의 서재</h3><p>집중을 방해하지 않는 앰비언트와 녹턴.</p><div class="cnt">9곡 · 34분</div></article>
+          <div class="k">STUDY · 14:00</div><h3>창가의 서재</h3><p>집중을 방해하지 않는 앰비언트와 녹턴.</p><div class="cnt" data-count="study">—</div></article>
         <article class="fcard" data-open="night"><img src="assets/art/hero-night.webp" alt="깊은 밤">
-          <div class="k">NIGHT · 23:00</div><h3>불을 끄고도 남는 소리</h3><p>라흐마니노프의 종소리에서 사쿠라 앰비언트까지.</p><div class="cnt">8곡 · 29분</div></article>
+          <div class="k">NIGHT · 23:00</div><h3>불을 끄고도 남는 소리</h3><p>라흐마니노프의 종소리에서 사쿠라 앰비언트까지.</p><div class="cnt" data-count="night">—</div></article>
       </div>
     </div>
   </section>
@@ -308,8 +308,8 @@ footer a{border-bottom:1px solid var(--rule-2)}
 </aside>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="assets/data.js"></script>
-<script src="assets/lm-core.js"></script>
+<script src="assets/data.js?v=20261207a"></script>
+<script src="assets/lm-core.js?v=20261207a"></script>
 <script>
 (function(){
   const $ = s => document.querySelector(s);
@@ -328,6 +328,12 @@ footer a{border-bottom:1px solid var(--rule-2)}
 
   function renderMood(m){
     activeMood = m;
+    if (typeof picks !== 'undefined' && Object.keys(picks).length) {
+      Object.keys(picks).forEach(k=>delete picks[k]);
+      document.querySelectorAll('#axes .chip').forEach(c=>c.setAttribute('aria-pressed','false'));
+      const ar = document.querySelector('#axisResult');
+      if (ar) ar.textContent = '아직 아무 축도 고르지 않았습니다 · 시안 카탈로그 32곡 전체';
+    }
     css({'--accent':accents[m.id], '--accent-soft':softs[m.id]});
     vizHero.setColor(accents[m.id]); vizChip.setColor(accents[m.id]);
     document.querySelectorAll('.moodtab').forEach(b=>b.setAttribute('aria-selected', b.dataset.mood===m.id));
@@ -429,12 +435,29 @@ footer a{border-bottom:1px solid var(--rule-2)}
   document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeDrawer(); });
 
   /* explore axes */
+  const countBy = (fn) => LM.tracks.filter(fn).length;
+  const instrTags = ['피아노','관현악','성악','전자음향','실내악','관악'];
+  const eraTags = ['고전','낭만','현대','초기 재즈','78rpm'];
   const axes = [
-    {k:'상황', items:[['출근길',6],['집중',11],['퇴근 후',7],['아이와 함께',3],['손님 맞이',4],['혼자 있는 밤',9]]},
-    {k:'악기', items:[['피아노',9],['현악',7],['관악 밴드',6],['성악',5],['전자음향',4],['관현악',3]]},
-    {k:'시대', items:[['고전',4],['낭만',8],['초기 재즈',6],['78rpm 시대',7],['현대',7]]}
+    {k:'무드', items: LM.moods.map(m=>[m.name, m.ids.length])},
+    {k:'악기', items: instrTags.map(v=>[v, countBy(t => (t.instr||'').includes(v.replace('실내악','실내')) || (v==='관악' && /밴드/.test(t.instr||'')))])},
+    {k:'시대', items: eraTags.map(v=>[v, countBy(t => v==='78rpm' ? /78|1920|1910/.test((t.part||'')+(t.date||'')) : (t.era||'').includes(v) || (t.genre||'').includes(v))])}
   ];
   let picks = {};
+  const matchAxis = (t, p) => {
+    if (p['무드'] && !(t.moods||[]).includes(p['무드'])) return false;
+    if (p['악기']) {
+      const v = p['악기'];
+      const hay = t.instr || '';
+      if (v === '관악' ? !/밴드/.test(hay) : !hay.includes(v.replace('실내악','실내'))) return false;
+    }
+    if (p['시대']) {
+      const v = p['시대'];
+      if (v === '78rpm') { if (!/78|191\d|192\d/.test((t.part||'') + (t.date||''))) return false; }
+      else if (!((t.era||'').includes(v) || (t.genre||'').includes(v))) return false;
+    }
+    return true;
+  };
   $('#axes').innerHTML = axes.map(a=>`
     <div class="axis"><h3>${a.k}</h3><div class="chips" data-axis="${a.k}">
       ${a.items.map(([n,c])=>`<button class="chip" type="button" data-v="${n}" aria-pressed="false">${n}<em>${c}</em></button>`).join('')}
@@ -445,13 +468,29 @@ footer a{border-bottom:1px solid var(--rule-2)}
     const on = c.getAttribute('aria-pressed')==='true';
     c.closest('.chips').querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed','false'));
     if(on){ delete picks[ax]; } else { c.setAttribute('aria-pressed','true'); picks[ax]=c.dataset.v; }
-    const desc = Object.entries(picks).map(([k,v])=>`${k} ‘${v}’`).join(' · ');
-    const guess = Object.keys(picks).length ? Math.max(2, 12 - Object.keys(picks).length*3) : LM.tracks.length;
-    $('#axisResult').textContent = desc ? `${desc} — 시안 카탈로그에서 ${guess}곡이 걸립니다. (실서비스에서는 16,884곡 전체를 즉시 필터)` : '아직 아무 축도 고르지 않았습니다 · 시안 카탈로그 32곡 전체';
+    const keys = Object.keys(picks);
+    if (!keys.length) {
+      renderList(activeMood.ids);
+      $('#listTitle').textContent = activeMood.name + '에 어울리는 곡';
+      $('#axisResult').textContent = '아직 아무 축도 고르지 않았습니다 · 시안 카탈로그 32곡 전체';
+    } else {
+      const hit = LM.tracks.filter(t=>matchAxis(t,picks));
+      renderList(hit.map(t=>t.id));
+      $('#listTitle').textContent = keys.map(k=>`${picks[k]}`).join(' · ') + '로 찾은 곡';
+      $('#axisResult').textContent = `${keys.map(k=>`${k} ‘${picks[k]}’`).join(' · ')} — 시안 카탈로그에서 ${hit.length}곡`;
+      document.querySelector('#curation').scrollIntoView({behavior:'smooth',block:'start'});
+    }
   });
 
+  function fillCounts(){
+    LM.moods.forEach(m=>{
+      const el = document.querySelector(`[data-count="${m.id}"]`);
+      if (el) el.textContent = `${m.ids.length}곡 · ${Math.round(LM.total(m.ids)/60)}분`;
+    });
+  }
   /* first paint */
   renderMood(LM.moods[0]);
+  fillCounts();
   const first = byId[LM.moods[0].ids[0]];
   renderChip(first);
   P.setQueue(LM.moods[0].ids, 0);

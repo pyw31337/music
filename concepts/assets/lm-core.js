@@ -95,13 +95,13 @@
       const n = this.bars;
       const x = i / n;
       const env = Math.pow(Math.sin(Math.PI * x), 0.62);           // 가운데가 큰 아치
-      const slow = 0.5 + 0.5 * Math.sin(t * 0.72 + this.seed);
+      const slow = 0.55 + 0.45 * Math.sin(t * 0.72 + this.seed);
       const pulse = Math.pow(0.5 + 0.5 * Math.sin(t * 2.7 + i * 0.37), 3);
       const grain = 0.5 + 0.5 * Math.sin(t * (6.4 + (i % 7)) + i * 1.9 + this.seed);
       const bass = Math.exp(-Math.pow((x - 0.1) / 0.14, 2));
       const treble = Math.exp(-Math.pow((x - 0.92) / 0.18, 2)) * 0.28;
-      const v = env * (0.3 + 0.52 * slow) + pulse * 0.34 + grain * 0.15 + bass * 0.6 + treble;
-      return Math.min(1, v * (this.playing ? 1 : 0.52) + 0.045);
+      const v = env * (0.44 + 0.4 * slow) + pulse * 0.3 + grain * 0.13 + bass * 0.5 + treble;
+      return Math.min(1, v * (this.playing ? 1 : 0.62) + 0.05);
     }
     loop(ts) {
       const dt = Math.min(0.05, (ts - (this._last || ts)) / 1000);
