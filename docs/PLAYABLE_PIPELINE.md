@@ -1,0 +1,95 @@
+# 재생 카탈로그 파이프라인 (v2)
+
+렛츠뮤직 화면에 오르는 곡은 모두 **수집 시 실제 재생을 확인한 곡**입니다.
+이 문서는 그 카탈로그가 어떻게 만들어지고, 매일 어떻게 좋아지는지를 설명합니다.
+
+## 파일
+
+| 파일 | 역할 |
+|---|---|
+| `data/playable_catalog.json.gz` | 본서비스 카탈로그 (재생 검증 완료) |
+| `data/featured.json` | 첫 화면용 경량 목록(해설 곡 + 장르별 대표) — 가장 먼저 로드 |
+| `data/curation.json` | 사람이 쓴 한글 제목·작품 해설·작곡가 표기 |
+| `data/playable_state.json` | 소스별 페이지 커서 + 이미 본 identifier 목록 |
+| `data/recredit_state.json` | 크레딧·링크 재점검을 마친 아이템 목록 |
+| `data/art_feed.json` | 렛츠아트 공개 피드 캐시(액자 배경) |
+| `data/catalog.json.gz` | 기존 원장(레거시). 화면에 쓰지 않고 백로그·비교용으로 보존 |
+
+## 스크립트
+
+### `scripts/build_playable.py` — 수집·검증
+
+```bash
+python3 scripts/build_playable.py                # 일일 증분 (기본 페이지 수)
+python3 scripts/build_playable.py --pages 12     # 백필: 소스별 12페이지
+python3 scripts/build_playable.py --sources gb-jazz,netlabels --pages 3
+python3 scripts/build_playable.py --pages 0      # 수집 없이 메타·featured 재생성
+```
+
+- 소스: Internet Archive `78rpm`(PD) · `georgeblood`(클래식·기악·오페라·성악·재즈·블루스·포크·춤곡·컨트리·대중) · `netlabels`(CC) · `musopen`.
+- 각 아이템은 `/metadata/{id}`에서 실제 파일 목록을 받아 **직접 서버 주소**(`https://{d1}{dir}/{file}`)를 만들고 Range 요청으로 `206 audio/*`를 확인합니다. 표준 주소는 `streamAlt`로 함께 저장합니다.
+- 필터: 설교·라디오·인터뷰·팟캐스트·해시 문자열·효과음·테스트 톤 제외, NC/ND/불명 라이선스 제외, 40초 미만·30분 초과 제외.
+- 크레딧: Open Opus 작곡가 목록으로 작곡가를 찾고, 이름이 제목·식별자에도 나타날 때만 인정(오분류 방지), 녹음 연도보다 늦게 태어난 작곡가는 제외.
+- 페이지마다 중간 저장(`checkpoint`)하므로 긴 백필이 중단돼도 진행이 남습니다.
+
+### `scripts/recredit.py` — 순환 점검
+
+```bash
+python3 scripts/recredit.py --limit 400     # 하루 400아이템씩 이어서
+python3 scripts/recredit.py --all --verify  # 전체를 실제 링크 확인까지(느림)
+```
+
+- 원본 메타데이터를 다시 읽어 작곡가·연주자·연대·장르를 재계산합니다.
+- 저장된 파일이 사라졌으면 같은 아이템에서 같은 곡의 새 파일명을 찾아 링크를 복구합니다.
+
+### `scripts/sync_art_feed.py` — 렛츠아트 그림 피드
+
+```bash
+python3 scripts/sync_art_feed.py
+```
+
+- 렛츠아트 공개 목록(`/art/data/v2/lists/...`) 가운데 음악 무드와 이어지는 10개(highlights·night·m-calm·m-dreamy·m-solitude·m-warm·w-rain·spring·p-sea·m-music)를 90점씩 캐시합니다.
+- 렛츠뮤직은 이 캐시를 먼저 쓰고, 온라인일 때 렛츠아트 최신 피드로 조용히 갱신합니다.
+
+### `scripts/make_curation.py` — 해설·한글 제목
+
+- 카탈로그에서 곡을 찾아 `data/curation.json`에 한글 제목·해설·작곡가 표기를 붙입니다.
+- 카탈로그가 다시 수집돼도 id가 같으면 해설이 그대로 유지됩니다.
+
+## 일일 실행
+
+`scripts/auto_collect.sh` (LaunchAgent `com.lets.music.collect`, 매일 06:00 KST)
+
+```
+build_playable.py            # 신규분 수집·검증
+recredit.py --limit 400      # 오래된 곡 순환 점검
+sync_art_feed.py             # 그림 피드 갱신
+make_curation.py             # 해설 반영
+validate_catalog.py
+build_observability.py
+git add/commit/push
+```
+
+초기 백필은 `LETS_MUSIC_BACKFILL_PAGES=12 ./scripts/auto_collect.sh` 처럼 한 번만 크게 돌립니다.
+이후에는 같은 스크립트를 그대로 매일 돌리면 됩니다 — 이미 본 identifier는 `playable_state.json`이 걸러 냅니다.
+
+## 화면에서의 로딩
+
+1. `data/featured.json`(약 120곡)을 먼저 받아 첫 화면을 즉시 채웁니다.
+2. `data/playable_catalog.json.gz`(약 340KB)를 `DecompressionStream`으로 풀어 전체 카탈로그로 교체합니다(15초 타임아웃, 실패 시 featured 유지).
+3. 렛츠아트 피드는 캐시 → 백그라운드 갱신 순서로 쓰고, 이미지가 죽어 있으면 `im → th → 다음 작품` 순으로 넘어갑니다.
+
+## 검증 명령
+
+```bash
+python3 - <<'PY'
+import gzip, json, urllib.request
+d = json.load(gzip.open('data/playable_catalog.json.gz', 'rt'))
+bad = 0
+for t in d['tracks'][:50]:
+    req = urllib.request.Request(t['stream'], headers={'Range': 'bytes=0-1024'})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        bad += not (r.status in (200, 206) and 'audio' in r.headers.get('content-type', ''))
+print('tracks', len(d['tracks']), 'sample failures', bad)
+PY
+```
