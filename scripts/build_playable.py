@@ -585,7 +585,7 @@ def process_item(doc: dict, src: dict, comp_full: dict, comp_surname: dict) -> t
 
     composer, composer_creator = find_composer(creators, title, comp_full, comp_surname)
     performers = [c for c in creators if c != composer_creator]
-    performer = " · ".join(performers[:2]) if performers else (clean(md.get("publisher")) or "")
+    performer = " · ".join(performers[:2]) if performers else (clean(md.get("publisher")) or clean(md.get("album")) or "")
     publisher = clean(md.get("publisher"))
     img = cover_of(ident, files_all)
     # archive.org의 /download 리다이렉트는 일부 네트워크에서 미디어 요청이 멈춘다.
