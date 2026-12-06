@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-렛츠뮤직 대규모 수집기 v2
-- Internet Archive PD/CC 오디오 대량 수집 (클래식, 재즈, 포크, 78rpm, etree 등)
+렛츠뮤직 대규모 수집기 v3
+- Internet Archive PD/CC 오디오 대량 수집
 - Open Opus 인기 작품
+- 장르 / 시대 / 언어·국가 자동 분류
 - 작곡가 자동 추출
-- 수천 항목 수집
 
 실행: python3 scripts/collect_large.py
 """
@@ -16,13 +16,14 @@ from pathlib import Path
 from datetime import datetime
 import time
 from collections import Counter
+import re
 
 DATA_DIR = Path(__file__).parent.parent / "data"
 CATALOG = DATA_DIR / "catalog.json"
 
 def fetch_json(url: str, timeout=40):
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "LetsMusicCollector/2.0"})
+        req = urllib.request.Request(url, headers={"User-Agent": "LetsMusicCollector/3.0"})
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return json.loads(r.read().decode("utf-8"))
     except Exception as e:
@@ -32,7 +33,7 @@ def fetch_json(url: str, timeout=40):
 def search_ia(query: str, rows: int = 100, page: int = 1):
     params = {
         "q": query,
-        "fl[]": ["identifier", "title", "creator", "date", "licenseurl", "mediatype", "subject"],
+        "fl[]": ["identifier", "title", "creator", "date", "licenseurl", "mediatype", "subject", "language"],
         "rows": rows,
         "page": page,
         "output": "json"
@@ -42,6 +43,65 @@ def search_ia(query: str, rows: int = 100, page: int = 1):
     if data and "response" in data:
         return data["response"].get("docs", []), data["response"].get("numFound", 0)
     return [], 0
+
+def infer_genre(title, subject, creator):
+    text = f"{title or ''} {subject or ''} {creator or ''}".lower()
+    if any(k in text for k in ["jazz", "swing", "bebop", "dixieland"]):
+        return "Jazz"
+    if any(k in text for k in ["blues", "ragtime"]):
+        return "Blues"
+    if any(k in text for k in ["folk", "traditional", "ballad", "old time"]):
+        return "Folk"
+    if any(k in text for k in ["classical", "symphony", "sonata", "concerto", "opera", "beethoven", "mozart", "bach", "chopin", "vivaldi"]):
+        return "Classical"
+    if any(k in text for k in ["78rpm", "78 rpm", "cylinder"]):
+        return "78rpm / Historical"
+    if any(k in text for k in ["korean", "한국", "k-pop", "trot"]):
+        return "Korean"
+    if any(k in text for k in ["indian", "hindustani", "carnatic", "raga"]):
+        return "Indian Classical"
+    if any(k in text for k in ["electronic", "ambient", "experimental"]):
+        return "Electronic"
+    return "Other / Audio"
+
+def infer_era(title, date_str):
+    text = (title or "").lower()
+    if date_str:
+        m = re.search(r"(18|19|20)\d{2}", str(date_str))
+        if m:
+            year = int(m.group())
+            if year < 1750: return "Baroque"
+            if year < 1820: return "Classical"
+            if year < 1900: return "Romantic"
+            if year < 1950: return "Early 20th Century"
+            return "Modern"
+    if any(k in text for k in ["baroque", "bach", "handel", "vivaldi"]):
+        return "Baroque"
+    if any(k in text for k in ["classical", "mozart", "haydn", "beethoven"]):
+        return "Classical"
+    if any(k in text for k in ["romantic", "chopin", "liszt", "tchaikovsky"]):
+        return "Romantic"
+    return "Unknown"
+
+def infer_language(title, subject, language):
+    text = f"{title or ''} {subject or ''}".lower()
+    if language and isinstance(language, str):
+        return language
+    if any(k in text for k in ["korean", "한국어", "hangul"]):
+        return "Korean"
+    if any(k in text for k in ["japanese", "일본어"]):
+        return "Japanese"
+    if any(k in text for k in ["chinese", "중국어"]):
+        return "Chinese"
+    if any(k in text for k in ["french", "français"]):
+        return "French"
+    if any(k in text for k in ["german", "deutsch"]):
+        return "German"
+    if any(k in text for k in ["italian", "italiano"]):
+        return "Italian"
+    if any(k in text for k in ["spanish", "español"]):
+        return "Spanish"
+    return "Unknown"
 
 def collect_ia():
     queries = [
@@ -56,8 +116,8 @@ def collect_ia():
     seen = set()
     for q in queries:
         print(f"Query: {q[:60]}...")
-        for p in range(1, 8):  # more pages
-            docs, total = search_ia(q, rows=100, page=p)
+        for p in range(1, 8):
+            docs, _ = search_ia(q, rows=100, page=p)
             if not docs:
                 break
             added = 0
@@ -108,20 +168,30 @@ def main():
 
     for item in ia_items[:3500]:
         ident = item.get("identifier")
+        title = item.get("title") or ident
         creator = item.get("creator") or "Various"
         if isinstance(creator, list):
             creator = creator[0] if creator else "Various"
+        subject = item.get("subject") or ""
+        if isinstance(subject, list):
+            subject = " ".join(subject)
+        date_str = item.get("date") or ""
+
+        genre = infer_genre(title, subject, creator)
+        era = infer_era(title, date_str)
+        language = infer_language(title, subject, item.get("language"))
+
         composers[creator] += 1
         works.append({
             "id": f"ia-{ident}",
-            "title": item.get("title") or ident,
+            "title": title,
             "composer": creator,
-            "era": "Public Domain / Archive",
-            "genre": "Audio",
+            "era": era,
+            "genre": genre,
+            "language": language,
             "description": f"Internet Archive. License: {item.get('licenseurl', 'see page')}",
             "recordings": [{
-                "title": item.get("title") or ident,
-                "url": f"https://archive.org/download/{ident}/{ident}.mp3",
+                "title": title,
                 "identifier": ident,
                 "license": item.get("licenseurl") or "See archive.org",
                 "source": "Internet Archive",
@@ -137,11 +207,11 @@ def main():
             "composer": w["composer"],
             "era": "Classical",
             "genre": w.get("genre") or "Classical",
+            "language": "Unknown",
             "description": "Open Opus metadata",
             "recordings": []
         })
 
-    # 작곡가 목록 (상위 50)
     top_composers = [
         {"name": name, "count": count, "epoch": "Various", "portrait": ""}
         for name, count in composers.most_common(50)
@@ -152,7 +222,7 @@ def main():
         "source": "Internet Archive PD/CC + Open Opus",
         "total_works": len(works),
         "total_composers": len(composers),
-        "note": "Best-effort streaming URLs. Some may require details page.",
+        "note": "Genre/era/language inferred from title and metadata. Streaming resolved at playback time.",
         "composers": top_composers,
         "works": works
     }
