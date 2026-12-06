@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>데이터 시각화 · 렛츠뮤직</title>
+  <link rel="stylesheet" href="assets/app/app.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; margin: 32px 0; }
+    .card { background: #fff; border-radius: 16px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+    .card h3 { font-family: var(--font-serif); margin-bottom: 12px; font-size: 20px; }
+    .summary { display: flex; gap: 24px; flex-wrap: wrap; margin: 20px 0; }
+    .summary div { background: #fff; padding: 16px 24px; border-radius: 12px; }
+    .summary strong { font-size: 28px; font-family: var(--font-serif); display: block; }
+    canvas { max-height: 280px; }
+  </style>
+</head>
+<body>
+  <header class="la-header">
+    <a class="la-logo" href="index.html">렛츠뮤직</a>
+    <nav class="la-nav">
+      <a href="index.html">홈</a>
+      <a href="explore.html">탐색</a>
+      <a href="player.html">플레이리스트</a>
+      <a href="stats.html" aria-current="page">시각화</a>
+    </nav>
+    <div class="spacer"></div>
+  </header>
+
+  <main class="wrap" style="padding-top:40px;">
+    <h1 class="serif" style="font-size:32px;">음원 데이터 시각화</h1>
+    <p class="muted" style="margin-top:8px;">현재 카탈로그 기반 통계</p>
+
+    <div class="summary" id="summary"></div>
+
+    <div class="stats-grid">
+      <div class="card"><h3>장르 분포</h3><canvas id="genreChart"></canvas></div>
+      <div class="card"><h3>시대 분포</h3><canvas id="eraChart"></canvas></div>
+      <div class="card"><h3>상위 작곡가</h3><canvas id="composerChart"></canvas></div>
+      <div class="card"><h3>언어 분포</h3><canvas id="langChart"></canvas></div>
+    </div>
+  </main>
+
+  <script>
+    async function load() {
+      const res = await fetch("data/catalog.json");
+      const data = await res.json();
+      const works = data.works || [];
+
+      const total = works.length;
+      const composers = new Set(works.map(w => w.composer).filter(Boolean)).size;
+      const withRec = works.filter(w => (w.recordings||[]).length > 0).length;
+
+      document.getElementById("summary").innerHTML = `
+        <div><strong>${total.toLocaleString()}</strong>총 곡 수</div>
+        <div><strong>${composers.toLocaleString()}</strong>작곡가</div>
+        <div><strong>${withRec.toLocaleString()}</strong>재생 가능</div>
+      `;
+
+      function count(key) {
+        const c = {};
+        works.forEach(w => {
+          const v = w[key] || "Unknown";
+          c[v] = (c[v] || 0) + 1;
+        });
+        return Object.entries(c).sort((a,b) => b[1]-a[1]);
+      }
+
+      const genres = count("genre").slice(0, 10);
+      const eras = count("era").slice(0, 8);
+      const langs = count("language").slice(0, 8);
+      const comps = count("composer").slice(0, 12);
+
+      const colors = ["#5B9A9B","#2F5E5F","#8F8E89","#D3CEC3","#16181A","#E2DED6","#474A4C","#F5F2EC"];
+
+      new Chart(document.getElementById("genreChart"), {
+        type: "doughnut",
+        data: {
+          labels: genres.map(x => x[0]),
+          datasets: [{ data: genres.map(x => x[1]), backgroundColor: colors }]
+        },
+        options: { plugins: { legend: { position: "bottom" } } }
+      });
+
+      new Chart(document.getElementById("eraChart"), {
+        type: "bar",
+        data: {
+          labels: eras.map(x => x[0]),
+          datasets: [{ data: eras.map(x => x[1]), backgroundColor: "#5B9A9B" }]
+        },
+        options: { plugins: { legend: { display: false } }, indexAxis: "y" }
+      });
+
+      new Chart(document.getElementById("composerChart"), {
+        type: "bar",
+        data: {
+          labels: comps.map(x => x[0].slice(0, 20)),
+          datasets: [{ data: comps.map(x => x[1]), backgroundColor: "#2F5E5F" }]
+        },
+        options: { plugins: { legend: { display: false } }, indexAxis: "y" }
+      });
+
+      new Chart(document.getElementById("langChart"), {
+        type: "doughnut",
+        data: {
+          labels: langs.map(x => x[0]),
+          datasets: [{ data: langs.map(x => x[1]), backgroundColor: colors }]
+        },
+        options: { plugins: { legend: { position: "bottom" } } }
+      });
+    }
+    load();
+  </script>
+</body>
+</html>
