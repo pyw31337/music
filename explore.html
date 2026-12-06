@@ -4,6 +4,12 @@
   <meta charset="UTF-8">
   <title>탐색 · 렛츠뮤직</title>
   <link rel="stylesheet" href="assets/app/app.css">
+  <style>
+    .filters { display: flex; gap: 8px; flex-wrap: wrap; margin: 20px 0; }
+    .filters button { padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line); }
+    .filters button.active { background: var(--ink); color: #fff; }
+    .work-card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  </style>
 </head>
 <body>
   <header class="la-header">
@@ -13,21 +19,46 @@
   </header>
   <main class="wrap" style="padding-top:40px;">
     <h1 class="serif" style="font-size:32px;">탐색</h1>
-    <p>작곡가, 시대, 장르로 검색하세요. (스켈레톤 — catalog.json 기반으로 확장)</p>
-    <div id="results" style="margin-top:30px;"></div>
+    <div class="filters" id="filters">
+      <button data-filter="all" class="active">전체</button>
+      <button data-filter="교향곡">교향곡</button>
+      <button data-filter="피아노">피아노</button>
+      <button data-filter="실내악">실내악</button>
+      <button data-filter="협주곡">협주곡</button>
+    </div>
+    <div id="results"></div>
   </main>
   <script>
-    fetch("data/catalog.json").then(r => r.json()).then(data => {
+    let allWorks = [];
+    async function load() {
+      const res = await fetch("data/catalog.json");
+      const data = await res.json();
+      allWorks = data.works;
+      render("all");
+    }
+    function render(filter) {
       const el = document.getElementById("results");
-      data.works.forEach(w => {
-        el.innerHTML += `<article style="margin-bottom:20px; padding:16px; background:#fff; border-radius:12px;">
-          <h3>${w.title}</h3>
-          <p>${w.composer} · ${w.era} · ${w.genre}</p>
-          <p>${w.description}</p>
-          <a href="${w.people_link}">작곡가 정보 (렛츠피플)</a>
-        </article>`;
+      el.innerHTML = "";
+      const list = filter === "all" ? allWorks : allWorks.filter(w => w.genre === filter);
+      list.forEach(w => {
+        const recCount = (w.recordings || []).length;
+        el.innerHTML += `
+          <article class="work-card">
+            <h3>${w.title}</h3>
+            <p>${w.composer} · ${w.era} · ${w.genre}</p>
+            <p>${w.description || ""}</p>
+            <p><a href="${w.people_link}" target="_blank">작곡가 정보 (렛츠피플)</a> · 녹음 ${recCount}개</p>
+          </article>
+        `;
       });
+    }
+    document.getElementById("filters").addEventListener("click", e => {
+      if (e.target.tagName !== "BUTTON") return;
+      document.querySelectorAll(".filters button").forEach(b => b.classList.remove("active"));
+      e.target.classList.add("active");
+      render(e.target.dataset.filter);
     });
+    load();
   </script>
 </body>
 </html>
