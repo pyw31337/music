@@ -18,13 +18,17 @@ a { color: inherit; text-decoration: none; }
   container-type: inline-size;
   width: 100%; height: 100%; position: relative; overflow: hidden;
   background:
-    radial-gradient(120% 120% at 18% 12%, color-mix(in srgb, var(--cg-paper) 88%, #fff) 0 45%, transparent 46%),
-    repeating-linear-gradient(118deg, color-mix(in srgb, var(--cg-bg) 90%, #fff) 0 12px, var(--cg-bg) 12px 24px);
+    linear-gradient(145deg, color-mix(in srgb, var(--cg-bg) 84%, #fff) 0%, var(--cg-bg) 62%, color-mix(in srgb, var(--cg-bg) 92%, #fff) 100%);
   color: var(--cg-ink);
-  display: flex; flex-direction: column; justify-content: flex-end; padding: 12%;
+  display: flex; flex-direction: column; justify-content: flex-end; padding: 11%;
+}
+.cover-gen::before {
+  content: ""; position: absolute; width: 76%; aspect-ratio: 1; border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--cg-ink) 32%, transparent);
+  right: -17%; top: -15%;
 }
 .cover-gen::after {
-  content: ""; position: absolute; inset: 8%; border: 1px solid color-mix(in srgb, var(--cg-ink) 26%, transparent);
+  content: ""; position: absolute; inset: 7%; border: 1px solid color-mix(in srgb, var(--cg-ink) 16%, transparent);
 }
 .cg-imp { position: absolute; top: 8%; left: 8%; z-index: 1; font-size: clamp(3px, 3.2cqw, 9px); letter-spacing: .24em; text-transform: uppercase; opacity: .55; display: none; }
 @container (min-width: 120px) { .cg-imp { display: block; } }
