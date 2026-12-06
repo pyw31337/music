@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#F6F1E6">
 <title>곡 — 렛츠뮤직</title>
-<link rel="stylesheet" href="assets/base.css?v=20261207h">
-<link rel="stylesheet" href="assets/site.css?v=20261207h">
+<link rel="stylesheet" href="assets/base.css?v=20261207i">
+<link rel="stylesheet" href="assets/site.css?v=20261207i">
 </head>
 <body>
 
@@ -89,7 +89,7 @@
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="assets/core.js?v=20261207h"></script>
+<script src="assets/core.js?v=20261207i"></script>
 <script>
 (function () {
   const $ = (s) => document.querySelector(s);
@@ -117,7 +117,8 @@
     $('#coverNote').textContent = [t.source, t.lic, t.year ? t.year + '년' : ''].filter(Boolean).join(' · ');
     $('#topMeta').textContent = `${t.genreKo || '음악'} · ${t.era || ''} · ${LM.fmt(t.dur)}`;
     $('#title').textContent = t.titleKo || t.title;
-    $('#byline').innerHTML = `<b>${LM.esc(t.composerKo || t.composer || t.artist || '연주자 미상')}</b>${t.composer ? ' · ' + LM.esc(t.composer) : ''}${t.artist ? '<br>' + LM.esc(t.artist) : ''}`;
+    const sameName = t.artist && t.composer && t.artist.trim().toLowerCase() === t.composer.trim().toLowerCase();
+    $('#byline').innerHTML = `<b>${LM.esc(t.composerKo || t.composer || t.artist || '연주자 미상')}</b>${t.composer ? ' · ' + LM.esc(t.composer) : ''}${t.artist && !sameName ? '<br>' + LM.esc(t.artist) : ''}`;
     $('#note').textContent = t.note || '';
     $('#meta').innerHTML = [
       ['작곡', t.composer || '—'], ['연주', t.artist || '—'], ['수록', t.album || t.part || '—'],
