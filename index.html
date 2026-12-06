@@ -4,13 +4,25 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#F5F2EC">
-  <meta name="description" content="렛츠뮤직 — 고전 및 저작권 없는 음악을 플레이리스트로 감상하세요.">
-  <title>렛츠뮤직 · 고전 음악 감상</title>
+  <title>렛츠뮤직</title>
   <link rel="stylesheet" href="assets/app/app.css">
   <style>
-    .ph { background: var(--bg-2); display: flex; align-items: center; justify-content: center; color: var(--faint); font-size: 12px; }
-    .ph img { width: 100%; height: 100%; object-fit: cover; }
-    .ar { text-decoration: none; color: inherit; }
+    .shelf { margin: 40px 0; }
+    .shelf-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 16px; }
+    .shelf-header h2 { font-family: var(--font-serif); font-size: 24px; }
+    .shelf-header a { font-size: 14px; color: var(--mute); }
+    .row { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 8px; scroll-snap-type: x mandatory; }
+    .row::-webkit-scrollbar { height: 6px; }
+    .card { flex: 0 0 160px; scroll-snap-align: start; text-decoration: none; color: inherit; }
+    .card .cover { width: 160px; height: 160px; border-radius: 12px; background: var(--bg-2); overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 600; color: var(--faint); }
+    .card .cover img { width: 100%; height: 100%; object-fit: cover; }
+    .card h4 { margin-top: 8px; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card p { font-size: 12px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hero-mini { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin: 24px 0; }
+    .hero-mini a { background: #fff; border-radius: 12px; padding: 16px; display: flex; gap: 12px; align-items: center; text-decoration: none; color: inherit; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+    .hero-mini img { width: 64px; height: 64px; border-radius: 8px; object-fit: cover; background: var(--bg-2); }
+    .playlist-card { flex: 0 0 200px; background: linear-gradient(135deg, #2F5E5F, #5B9A9B); color: #fff; border-radius: 12px; padding: 20px; height: 140px; display: flex; flex-direction: column; justify-content: flex-end; text-decoration: none; }
+    .playlist-card strong { font-size: 18px; }
   </style>
 </head>
 <body>
@@ -23,95 +35,126 @@
       <a href="stats.html">시각화</a>
     </nav>
     <div class="spacer"></div>
-    <div class="la-search"><input type="search" id="q" placeholder="작곡가, 작품 검색"></div>
+    <div class="la-search"><input type="search" id="q" placeholder="검색"></div>
   </header>
 
-  <section class="hx" aria-label="히어로">
-    <div class="hc">
-      <div class="ey">Today's Music</div>
-      <h1 id="hero-title">고전의 시간을<br>거실에서</h1>
-      <p id="hero-sub">퍼블릭 도메인 녹음으로 듣는 고전. 작곡가 정보는 렛츠피플과 연동됩니다.</p>
-      <a class="btn btn-white" href="explore.html">탐색하기</a>
-    </div>
-  </section>
+  <main class="wrap" style="padding-top: 32px;">
+    <div class="hero-mini" id="featured"></div>
 
-  <main>
-    <div class="wrap">
-      <section class="sec">
-        <div class="sh"><div><div class="ey">Composer</div><h2>작곡가</h2><p id="composer-count">작곡가별로 작품을 모아 보세요.</p></div></div>
-        <div class="arts" id="composers"></div>
-      </section>
+    <section class="shelf">
+      <div class="shelf-header"><h2>차트</h2><a href="explore.html">더보기</a></div>
+      <div class="row" id="charts"></div>
+    </section>
 
-      <section class="sec">
-        <div class="sh"><div><div class="ey">Works</div><h2>최근 수집 작품</h2><p id="work-count">수집된 작품들</p></div></div>
-        <div class="arts" id="works" style="grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));"></div>
-      </section>
+    <section class="shelf">
+      <div class="shelf-header"><h2>플레이리스트</h2></div>
+      <div class="row" id="playlists"></div>
+    </section>
 
-      <section class="sec">
-        <div class="sh"><div><div class="ey">Era</div><h2>시대</h2></div></div>
-        <div class="eras">
-          <div class="era"><div class="yr">1685–1750</div><h4>바로크</h4><p>바흐, 핸델, 비바딜디</p></div>
-          <div class="era"><div class="yr">1750–1820</div><h4>고전</h4><p>모차르트, 하이든, 베토벤</p></div>
-          <div class="era"><div class="yr">1820–1900</div><h4>로만틱</h4><p>쇼팡, 차이코프스키, 리스트</p></div>
-        </div>
-      </section>
-    </div>
+    <section class="shelf">
+      <div class="shelf-header"><h2>최근 추가된 곡</h2><a href="explore.html">더보기</a></div>
+      <div class="row" id="recent"></div>
+    </section>
+
+    <section class="shelf">
+      <div class="shelf-header"><h2>장르별</h2></div>
+      <div class="row" id="genres"></div>
+    </section>
+
+    <section class="shelf">
+      <div class="shelf-header"><h2>인기 작곡가</h2></div>
+      <div class="row" id="composers"></div>
+    </section>
   </main>
 
   <footer style="padding:40px 0; text-align:center; color:var(--mute); font-size:13px;">
-    렛츠뮤직 · PD/저작권 없는 음원 기반 · 렛츠피플 연동
+    렛츠뮤직 · PD/저작권 없는 음원
   </footer>
 
   <script>
+    function escapeHtml(s) {
+      return String(s||'').replace(/[&<>"']/g, c => ({'&':'&','<':'<','>':'>','"':'"',"'":"&#39;"}[c]));
+    }
+
+    function cover(w) {
+      if (w.image) {
+        return `<img src="${escapeHtml(w.image)}" alt="" loading="lazy" onerror="this.parentElement.textContent='${escapeHtml((w.title||'').slice(0,1))}'">`;
+      }
+      return escapeHtml((w.title||'?').slice(0,1));
+    }
+
     async function load() {
       const res = await fetch("data/catalog.json");
       const data = await res.json();
       const works = data.works || [];
       const composers = data.composers || [];
 
-      document.getElementById("composer-count").textContent = `총 ${data.total_composers || composers.length}명의 작곡가`;
-      document.getElementById("work-count").textContent = `총 ${data.total_works || works.length}곡`;
+      // Featured (with recordings)
+      const featured = works.filter(w => (w.recordings||[]).length).slice(0, 6);
+      document.getElementById("featured").innerHTML = featured.map(w => `
+        <a href="player.html?id=${encodeURIComponent(w.id||'')}">
+          <img src="${escapeHtml(w.image||'')}" alt="" onerror="this.style.display='none'">
+          <div>
+            <strong>${escapeHtml(w.title)}</strong>
+            <p>${escapeHtml(w.composer||'')}</p>
+          </div>
+        </a>
+      `).join('');
 
-      // 작곡가 (포트레이트 없음 — 초기 글자로 대체)
-      const composersEl = document.getElementById("composers");
-      composers.slice(0, 12).forEach(c => {
-        const a = document.createElement("a");
-        a.className = "ar";
-        a.href = "explore.html?q=" + encodeURIComponent(c.name);
-        const initial = (c.name || "?").charAt(0).toUpperCase();
-        a.innerHTML = `
-          <div class="ph" style="font-size:32px; font-weight:600;">${initial}</div>
+      // Charts (top by composer count, show their works)
+      const chartWorks = works.filter(w => (w.recordings||[]).length).slice(0, 20);
+      document.getElementById("charts").innerHTML = chartWorks.map(w => `
+        <a class="card" href="player.html?id=${encodeURIComponent(w.id||'')}">
+          <div class="cover">${cover(w)}</div>
+          <h4>${escapeHtml(w.title)}</h4>
+          <p>${escapeHtml(w.composer||'')}</p>
+        </a>
+      `).join('');
+
+      // Playlists
+      const playlistDefs = [
+        { name: "클래식", q: "Classical" },
+        { name: "재즈", q: "Jazz" },
+        { name: "포크", q: "Folk" },
+        { name: "블루스", q: "Blues" },
+        { name: "78rpm", q: "78rpm" },
+        { name: "한국 음악", q: "Korean" }
+      ];
+      document.getElementById("playlists").innerHTML = playlistDefs.map(p => `
+        <a class="playlist-card" href="explore.html?genre=${encodeURIComponent(p.q)}">
+          <strong>${p.name}</strong>
+          <span>플레이리스트</span>
+        </a>
+      `).join('');
+
+      // Recent
+      const recent = works.slice(-20).reverse();
+      document.getElementById("recent").innerHTML = recent.map(w => `
+        <a class="card" href="${w.id ? 'player.html?id='+encodeURIComponent(w.id) : 'explore.html'}">
+          <div class="cover">${cover(w)}</div>
+          <h4>${escapeHtml(w.title)}</h4>
+          <p>${escapeHtml(w.composer||'')}</p>
+        </a>
+      `).join('');
+
+      // Genres
+      const genres = [...new Set(works.map(w => w.genre_ko || w.genre).filter(Boolean))].slice(0, 12);
+      document.getElementById("genres").innerHTML = genres.map(g => `
+        <a class="playlist-card" href="explore.html?genre=${encodeURIComponent(g)}" style="background: #fff; color: var(--ink);">
+          <strong>${escapeHtml(g)}</strong>
+        </a>
+      `).join('');
+
+      // Composers
+      document.getElementById("composers").innerHTML = composers.slice(0, 16).map(c => `
+        <a class="card" href="explore.html?q=${encodeURIComponent(c.name)}">
+          <div class="cover">${escapeHtml((c.name||'?').charAt(0))}</div>
           <h4>${escapeHtml(c.name)}</h4>
-          <p>${c.count || ''} 곡</p>
-        `;
-        composersEl.appendChild(a);
-      });
-
-      // 작품 (이미지 표시)
-      const worksEl = document.getElementById("works");
-      works.slice(0, 12).forEach(w => {
-        const a = document.createElement("a");
-        a.className = "ar";
-        a.href = w.id ? "player.html?id=" + encodeURIComponent(w.id) : "explore.html";
-        const imgHtml = w.image
-          ? `<img src="${escapeHtml(w.image)}" alt="" loading="lazy" onerror="this.parentElement.textContent='${escapeHtml((w.title||'').slice(0,2))}'">`
-          : `<span>${escapeHtml((w.title||'').slice(0,2))}</span>`;
-        a.innerHTML = `
-          <div class="ph">${imgHtml}</div>
-          <h4>${escapeHtml(w.title || '')}</h4>
-          <p>${escapeHtml(w.composer || '')}</p>
-        `;
-        worksEl.appendChild(a);
-      });
-
-      // 히어로 제목은 너무 길면 자르지 않고 원래 문구 유지
-      if (works.length && works[0].title && works[0].title.length < 40) {
-        document.getElementById("hero-title").textContent = works[0].title;
-      }
+          <p>${c.count||0} 곡</p>
+        </a>
+      `).join('');
     }
-    function escapeHtml(s) {
-      return String(s).replace(/[&<>"']/g, c => ({'&':'&','<':'<','>':'>','"':'"',"'":"&#39;"}[c]));
-    }
+
     document.getElementById("q").addEventListener("keydown", e => {
       if (e.key === "Enter") location.href = "explore.html?q=" + encodeURIComponent(e.target.value);
     });
