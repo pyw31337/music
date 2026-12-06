@@ -111,7 +111,10 @@
   };
   L.loadAll = async function () {
     try {
-      const r = await fetch('data/playable_catalog.json.gz?v=' + (L.cacheKey || '1'));
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), 15000);
+      const r = await fetch('data/playable_catalog.json.gz?v=' + (L.cacheKey || '1'), { signal: ctl.signal });
+      clearTimeout(timer);
       adopt(await gunzip(r));
       return L.tracks;
     } catch (e) {
@@ -134,19 +137,24 @@
     if (L.art.loaded) return L.art;
     let local = null;
     try { local = await (await fetch('data/art_feed.json?v=' + (L.cacheKey || '1'))).json(); } catch (e) { /* 캐시 없음 */ }
-    if (local && local.lists) { L.art.lists = local.lists; L.art.loaded = true; L.art.source = local.source; }
-    // 온디맨드: 렛츠아트 공개 피드에서 최신 목록을 덧붙인다 (실패하면 캐시로 동작)
+    if (local && local.lists) { L.art.lists = local.lists; L.art.source = local.source; }
+    L.art.loaded = true;
+    // 온라인일 때 렛츠아트 최신 피드로 조용히 갱신한다 (화면을 기다리게 하지 않음)
     const keys = Object.keys(ART_PICK);
-    await Promise.all(keys.map(async (k) => {
+    keys.forEach(async (k) => {
       try {
-        const r = await fetch(ART_BASE + ART_PICK[k] + '.json', { cache: 'no-cache' });
+        const ctl = new AbortController();
+        const timer = setTimeout(() => ctl.abort(), 5000);
+        const r = await fetch(ART_BASE + ART_PICK[k] + '.json', { cache: 'no-cache', signal: ctl.signal });
+        clearTimeout(timer);
         if (!r.ok) return;
         const d = await r.json();
-        if (d && d.items && d.items.length) L.art.lists[k] = d.items.slice(0, 80);
-        L.art.loaded = true;
+        if (d && d.items && d.items.length) {
+          L.art.lists[k] = d.items.slice(0, 80);
+          window.dispatchEvent(new CustomEvent('lm:art', { detail: k }));
+        }
       } catch (e) { /* CORS·오프라인 → 캐시 유지 */ }
-    }));
-    L.art.loaded = true;
+    });
     return L.art;
   };
   window.addEventListener('error', (e) => { L.lastError = L.lastError || ('js: ' + e.message); });

@@ -465,6 +465,8 @@
   async function boot() {
     paintThemePick();
     LM.loadArt().then(renderArtBand);
+    let artT = null;
+    window.addEventListener('lm:art', () => { clearTimeout(artT); artT = setTimeout(renderArtBand, 400); });
     await LM.loadFeatured();
     if (LM.tracks.length) {
       updateTicker();
