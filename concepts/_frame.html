@@ -23,7 +23,7 @@
   f.width = w; f.height = h;
   f.style.width = w + 'px'; f.style.height = h + 'px';
   f.onload = function(){ try { f.contentWindow.scrollTo(0, y); } catch(e){} };
-  f.src = p + '.html';
+  f.src = p + '.html?cb=' + Date.now();
   setTimeout(function(){ try { f.contentWindow.scrollTo(0, y); } catch(e){} }, 700);
 })();
 </script>
