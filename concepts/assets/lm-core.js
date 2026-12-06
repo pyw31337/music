@@ -101,8 +101,9 @@
       const grain = 0.5 + 0.5 * Math.sin(t * (6.4 + (i % 7)) + i * 1.9 + this.seed);
       const bass = Math.exp(-Math.pow((x - 0.1) / 0.14, 2));
       const treble = Math.exp(-Math.pow((x - 0.92) / 0.18, 2)) * 0.28;
-      const v = env * (0.44 + 0.4 * slow) + pulse * 0.3 + grain * 0.13 + bass * 0.5 + treble;
-      return Math.min(1, v * (this.playing ? 1 : 0.62) + 0.05);
+      const shape = 0.5 + 0.5 * Math.sin(t * 0.85 + i * 0.57 + this.seed) * Math.cos(i * 0.23 + this.seed);
+      const v = env * (0.3 + 0.26 * slow) + shape * 0.44 + pulse * 0.26 + grain * 0.14 + bass * 0.42 + treble;
+      return Math.min(1, v * (this.playing ? 1 : 0.68) + 0.04);
     }
     loop(ts) {
       const dt = Math.min(0.05, (ts - (this._last || ts)) / 1000);
