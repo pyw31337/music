@@ -332,6 +332,17 @@
       this._connect();
       if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
       try { await this.audio.play(); } catch (e) { this.emit('blocked', t); }
+      // 교차 출처 분석기 경로에서 데이터가 오지 않으면 CORS 없이 다시 시도한다
+      clearTimeout(this._guard);
+      this._guard = setTimeout(() => {
+        if (this.audio.readyState === 0 && this._loadedId === t.id && t.stream) {
+          this.mode = 'synthetic-only';
+          this.audio.removeAttribute('crossorigin');
+          this.audio.src = t.stream;
+          this.audio.load();
+          this.audio.play().catch(() => this.emit('error', t));
+        }
+      }, 4000);
     }
     _session(t) {
       if (!('mediaSession' in navigator) || !t) return;
