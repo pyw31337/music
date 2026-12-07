@@ -94,11 +94,13 @@
       const fs = facetsOf(analysis[t.id]);
       let score = 0;
       const reasons = [];
+      const seenLabel = new Set();
       fs.forEach((f) => {
         const w = wmap[f];
         if (!w) return;
         score += w;
-        if (w > 0.02) reasons.push({ f, w, label: labels(f) });
+        const label = labels(f);
+        if (w > 0.02 && !seenLabel.has(label)) { seenLabel.add(label); reasons.push({ f, w, label }); }
       });
       reasons.sort((a, b) => b.w - a.w);
       return { t, score: score + (L.quality ? L.quality(t) * 0.012 : 0), reasons: reasons.slice(0, 3) };
