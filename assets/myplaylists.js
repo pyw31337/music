@@ -1,7 +1,8 @@
 /* 렛츠뮤직 — 나만의 플레이리스트 (서버 저장, myplaylists.js) */
 (function () {
   const A = window.LetsAuth;
-  const L = window.LM;
+  let L = window.LM;                       // core.js 가 나중에 로드될 수 있어 DOMContentLoaded 때 다시 잡는다
+  document.addEventListener('DOMContentLoaded', () => { L = window.LM || L; });
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => A.esc(s);
   let current = null;
