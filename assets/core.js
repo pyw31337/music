@@ -568,6 +568,7 @@
         <span class="mp-artist">재생할 곡을 골라 주세요</span>
       </div>
       <div class="mp-seek"><input type="range" min="0" max="1000" value="0" aria-label="재생 위치"><span class="mp-time">0:00</span></div>
+      <span class="mp-re" data-mp="re"></span>
       <div class="mp-ctl">
         <button type="button" data-mp="prev" aria-label="이전 곡"><svg viewBox="0 0 24 24"><path d="M7 6h2v12H7zM18 6v12l-9-6z"/></svg></button>
         <button type="button" class="mp-play" data-mp="play" aria-label="재생"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></button>
@@ -592,6 +593,10 @@
       q('title').textContent = t.titleKo || t.title;
       el.querySelector('.mp-artist').textContent = [t.composerKo || t.composer, t.artist].filter(Boolean).join(' · ') || t.genreKo || '';
       q('frame').href = L.frameHref('shelf:classic', { theme: (localStorage.getItem('letsmusic.frameTheme') || 'lp'), go: 1, start: t.id });
+      if (window.LetsAuth) {
+        const re = q('re');
+        if (re) { re.innerHTML = LetsAuth.reactionBar(t.id); LetsAuth.repaint(re); }
+      }
     };
     P.on('track', paint);
     P.on('state', (st) => {
@@ -606,6 +611,9 @@
       el.querySelector('.mp-time').textContent = L.fmt(cur) + ' / ' + L.fmt(d);
     });
     if (P.current) { paint(P.current); el.classList.toggle('playing', P.playing); }
+    document.addEventListener('lets:reactions', () => {
+      if (window.LetsAuth && P.current) { const re = q('re'); if (re) { re.innerHTML = LetsAuth.reactionBar(P.current.id); LetsAuth.repaint(re); } }
+    });
   };
 
   L.trackHref = (t) => 'player.html?id=' + encodeURIComponent(t.id);

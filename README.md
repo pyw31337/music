@@ -17,6 +17,7 @@
 | `playlists.html` | **플레이리스트** — 국악 산책부터 쇼팽의 밤까지 열두 개의 테마 |
 | `player.html` | 곡 상세(해설·메타·가사·출처·관련 읽을거리)와 같은 선반의 다음 곡 |
 | `stats.html` | 수집 현황(장르·연대·라이선스·범위·출처·작곡가·재생 가능률) |
+| `taste.html` | **내 취향** — 좋아요·싫어요의 공통 요소(장르·국가·언어·보컬·비트·음색·악기)로 취향 지도와 맞춤 추천 |
 | `frame.html` | **액자 모드** — 플레이리스트를 전체화면으로. ① LP 턴테이블 ② 감성 배경(렛츠아트 그림) ③ 파동·해설 |
 
 ## 데이터
@@ -27,10 +28,19 @@
 - `data/modern_catalog.json.gz` — 현대음악·국내 앨범(Kevin MacLeod·Musopen·가리온·거리의 시인들·파란노을·Huremic)
 - `data/gugak_catalog.json.gz` — 국립국악원 국악디지털음원 악구(민요·판소리·산조·정악)
 - `data/magazine.json` — 읽을거리 원고와 곡 연결
+- `data/analysis.json.gz` — 곡별 다차원 분석(장르·국가·언어·보컬·BPM·음색·무드·악기·키워드). `scripts/analyze_tracks.py`가 만들고 `auto_collect.sh`가 매일 갱신
+- `data/analysis_summary.json` — 분석 커버리지·분포(보고·검증용, 사이트에서는 내려받지 않음)
 - `data/art_feed.json` — 렛츠아트 그림 피드 캐시
 - `data/catalog.json.gz` — 이전 원장(레거시, 화면 미사용)
 
 수집·검증·일일 파이프라인은 [docs/PLAYABLE_PIPELINE.md](docs/PLAYABLE_PIPELINE.md) 참고.
+
+## 계정과 개인화
+
+- 로그인은 **렛츠 통합 계정**(`https://lets-account.pages.dev`, Cloudflare Worker + D1)을 씁니다. 렛츠아트와 같은 계정입니다.
+- 로그인하면 좋아요(👍)·싫어요(👎), 나만의 플레이리스트, 화면 테마·글자 크기가 서버에 저장됩니다. 비로그인 감상은 그대로입니다.
+- SDK: `assets/lets-auth.js` · 취향 분석: `assets/taste.js` · 내 플레이리스트: `assets/myplaylists.js`
+- 설계와 확장 계획: [`../lets/docs/ROADMAP.md`](../lets/docs/ROADMAP.md)
 
 ## 이미지
 

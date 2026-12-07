@@ -1,0 +1,54 @@
+/* 렛츠뮤직 — 내 취향 분석 화면 (taste.css) */
+.twrap { padding-top: clamp(18px, 2.6vw, 34px); padding-bottom: 80px; }
+.thead { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 20px; }
+.thead h1 { font-family: var(--serif); font-size: clamp(28px, 3.2vw, 44px); font-weight: 400; letter-spacing: -.02em; margin: 0; }
+.thead p { margin: 8px 0 0; font-size: 13.5px; color: var(--muted); max-width: 62ch; }
+.thead .sum { font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--rule); padding-bottom: 5px; }
+.thead .sum b { color: var(--ink); font-weight: 700; }
+
+.tempty { border-top: 1px solid var(--rule); padding: 40px 0 10px; max-width: 56ch; }
+.tempty h2 { font-family: var(--serif); font-size: 26px; font-weight: 400; margin: 0 0 10px; }
+.tempty p { font-size: 13.5px; color: var(--ink-2); line-height: 1.75; margin: 0 0 18px; }
+.tbtn { display: inline-flex; align-items: center; height: 42px; padding: 0 20px; border-radius: 999px; background: var(--ink); color: var(--paper-3); font-size: 13px; font-weight: 700; }
+.tskel { color: var(--faint); font-size: 13px; padding: 30px 0; }
+
+.tprof { padding-bottom: 26px; border-bottom: 1px solid var(--rule); margin-bottom: 26px; }
+.thd h2 { font-family: var(--serif); font-size: clamp(21px, 2.2vw, 28px); font-weight: 400; margin: 0 0 8px; }
+.thd p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.7; max-width: 78ch; }
+.thd p b { color: var(--ink-2); font-weight: 700; }
+.tcloud { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: baseline; margin-top: 20px; }
+.tkw { font-family: var(--serif); color: var(--ink); padding: 3px 12px 4px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 9%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); letter-spacing: -.01em; }
+
+.tgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0 40px; }
+.tcard { padding: 18px 0 20px; border-bottom: 1px solid var(--rule); min-width: 0; }
+.tcard h3 { margin: 0 0 12px; font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); font-weight: 700; }
+.tbar { display: grid; grid-template-columns: minmax(0, 7.5em) 1fr 2.4em; align-items: center; gap: 10px; padding: 3px 0; }
+.tb-l { font-size: 12.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tb-t { height: 5px; background: color-mix(in srgb, var(--ink) 8%, transparent); border-radius: 99px; overflow: hidden; }
+.tb-t i { display: block; height: 100%; background: var(--accent); border-radius: 99px; opacity: .85; }
+.tb-v { font-size: 10.5px; color: var(--faint); text-align: right; }
+.tmut { font-size: 12px; color: var(--faint); }
+
+.trec { padding-top: 34px; }
+.rlist { margin-top: 14px; }
+.rrow { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 11px 0; border-top: 1px solid var(--rule); }
+.rrow:last-child { border-bottom: 1px solid var(--rule); }
+.rplay { position: relative; width: 56px; height: 56px; border-radius: 4px; overflow: hidden; flex: none; }
+.rart { display: block; width: 100%; height: 100%; }
+.rgo { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(20, 17, 12, .42); color: #FBF7EF; opacity: 0; transition: opacity .16s; }
+.rgo svg { width: 20px; height: 20px; fill: currentColor; }
+.rrow:hover .rgo, .rplay:focus-visible .rgo { opacity: 1; }
+.rmeta { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.rtitle { font-size: 14.5px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rtitle:hover { color: var(--accent); }
+.rsub { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rwhy { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 2px; }
+.trw { font-size: 10.5px; color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent); border-radius: 999px; padding: 1px 8px; }
+.ract { display: flex; align-items: center; gap: 8px; }
+.rdur { font-size: 11px; color: var(--faint); min-width: 34px; text-align: right; }
+@media (max-width: 520px) {
+  .rrow { grid-template-columns: 48px minmax(0, 1fr); }
+  .rplay { width: 48px; height: 48px; }
+  .ract { grid-column: 2; justify-content: flex-start; }
+  .tbar { grid-template-columns: minmax(0, 6.4em) 1fr 2.2em; }
+}

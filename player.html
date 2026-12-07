@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-lets-app="music">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,6 +7,7 @@
 <title>곡 — 렛츠뮤직</title>
 <link rel="stylesheet" href="assets/base.css?v=20261207m">
 <link rel="stylesheet" href="assets/site.css?v=20261207m">
+<link rel="stylesheet" href="assets/lets-auth.css?v=20261208a">
 <!-- brand:brand-2026-12-07 -->
 <link rel="icon" href="./favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png">
@@ -44,6 +45,7 @@
       <a href="playlists.html">플레이리스트</a>
       <a href="frame.html">액자</a>
       <a href="stats.html">통계</a>
+      <a href="taste.html">내 취향</a>
     </nav>
     <span class="grow"></span>
     <span class="ticker"><i></i><span id="tickerText">—</span></span>
@@ -59,6 +61,7 @@
     <a href="playlists.html">플레이리스트</a>
     <a href="frame.html">액자</a>
     <a href="stats.html">통계</a>
+    <a href="taste.html">내 취향</a>
   </div>
 </header>
 
@@ -74,6 +77,7 @@
       <p class="byline" id="byline"></p>
       <div class="actions">
         <button class="btn" id="playBtn" type="button"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>재생</button>
+        <span class="lauth-slot" id="trackRe"></span>
         <button class="btn ghost" id="addBtn" type="button">＋ 플레이리스트</button>
         <a class="btn ghost" id="frameBtn" href="#"><svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H7z"/></svg>액자 모드</a>
         <a class="btn ghost" id="srcBtn" href="#" target="_blank" rel="noopener">원본 보기 ↗</a>
@@ -117,7 +121,9 @@
 
 <div class="toast" id="toast" role="status"></div>
 
+<script src="assets/lets-auth.js?v=20261208a"></script>
 <script src="assets/core.js?v=20261207m"></script>
+<script src="assets/myplaylists.js?v=20261208a"></script>
 <script>
 (function () {
   const $ = (s) => document.querySelector(s);
@@ -183,6 +189,11 @@
       : `<p class="no-lyric">기악곡 — 연결된 가사가 없습니다.</p>`;
     $('#frameBtn').href = LM.frameHref('track:' + t.id, { theme: 'lp', go: 1, start: t.id });
     $('#addBtn').textContent = LM.store.has(t.id) ? '✓ 담김' : '＋ 플레이리스트';
+    if (window.LetsAuth) {
+      const tr = document.getElementById('trackRe');
+      if (tr) tr.innerHTML = LetsAuth.reactionBar(t.id, { cls: 'big' });
+      if (window.LetsAuth.repaint) LetsAuth.repaint(tr);
+    }
     $('#footCounts').innerHTML = `카탈로그 <b class="num">${LM.nf(LM.meta.total || 0)}</b>곡 · 모두 즉시 재생`;
     $('#tickerText').innerHTML = `<b>${LM.esc(t.genreKo || '')}</b> · ${LM.nf(LM.meta.total)}곡 중 한 곡`;
 
@@ -222,12 +233,18 @@
   $('#nextBtn').addEventListener('click', () => P.next());
   $('#seek').addEventListener('input', (e) => P.seek(e.target.value / 1000));
   $('#addBtn').addEventListener('click', () => {
+    if (window.LetsAuth && LetsAuth.token) { window.LetsPlaylists && LetsPlaylists.picker(track.id); return; }
     if (LM.store.has(track.id)) { LM.store.remove(track.id); $('#addBtn').textContent = '＋ 플레이리스트'; toast('플레이리스트에서 뺐습니다'); }
-    else { LM.store.add(track.id); $('#addBtn').textContent = '✓ 담김'; toast('플레이리스트에 담았습니다'); }
+    else { LM.store.add(track.id); $('#addBtn').textContent = '✓ 담김'; toast('플레이리스트에 담았습니다 (로그인하면 서버에 저장됩니다)'); }
   });
   document.addEventListener('click', (e) => {
     const go = e.target.closest('[data-goto]');
     if (go) { P.play(go.dataset.goto, list); }
+  });
+  document.addEventListener('lets:reactions', () => {
+    if (!window.LetsAuth || !track) return;
+    const tr = document.getElementById('trackRe');
+    if (tr) { tr.innerHTML = LetsAuth.reactionBar(track.id, { cls: 'big' }); LetsAuth.repaint(tr); }
   });
   document.addEventListener('keydown', (e) => {
     if (e.code === 'Space' && !/INPUT|BUTTON|SUMMARY|A|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); P.toggle(); }
