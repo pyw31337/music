@@ -788,6 +788,16 @@ def normalize_tracks(tracks: list[dict]) -> list[dict]:
         if not t.get("moods"):
             t["moods"] = mood_of(t.get("genreKo") or "", t.get("title") or "", t.get("year"))
         title = (t.get("title") or "").strip()
+        # 넷레이블 곡의 빈약한 제목·표기를 다듬는다 — 트랙 번호, 레이블 접두, 소문자 아티스트
+        if "넷레이블" in (t.get("source") or ""):
+            clean_title = re.sub(r"^\[[^\]]{1,48}\]\s*", "", title)
+            clean_title = re.sub(r"^\d{1,3}\s*[-.]\s*", "", clean_title).strip()
+            if len(clean_title) >= 2:
+                t["title"] = clean_title
+                title = clean_title
+            artist = (t.get("artist") or "").strip()
+            if artist and re.fullmatch(r"[a-z0-9 .'&\-]+", artist) and artist == artist.lower():
+                t["artist"] = artist.title()
         if len(title) < 2 or HASH_TITLE.match(title):
             continue
         key = (re.sub(r"[^\w가-힣]", "", title.lower()), re.sub(r"[^\w가-힣]", "", (t.get("artist") or "").lower())[:24])
