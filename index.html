@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#F6F1E6">
 <title>렛츠뮤직 — 턴테이블 라운지</title>
 <meta name="description" content="퍼블릭 도메인과 크리에이티브 커먼즈 음원을 한 자리에서 바로 듣는 음악 서비스. 렛츠뮤직에서 모든 곡을 즉시 재생합니다.">
-<link rel="stylesheet" href="assets/base.css?v=20261207k">
-<link rel="stylesheet" href="assets/site.css?v=20261207k">
+<link rel="stylesheet" href="assets/base.css?v=20261207m">
+<link rel="stylesheet" href="assets/site.css?v=20261207m">
 </head>
 <body>
 
@@ -15,11 +15,13 @@
   <div class="top-in">
     <a class="brand" href="index.html"><b>렛츠뮤직</b><span>VINYL ROOM</span></a>
     <nav aria-label="주요">
-      <a href="index.html" aria-current="page">턴테이블</a>
-      <a href="#shelves">테마 선반</a>
+      <a href="index.html" aria-current="page">홈</a>
       <a href="explore.html">탐색</a>
-      <a href="stats.html">수집 현황</a>
-      <a href="frame.html">액자 모드</a>
+      <a href="genres.html">장르</a>
+      <a href="magazine.html">읽을거리</a>
+      <a href="playlists.html">플레이리스트</a>
+      <a href="frame.html">액자</a>
+      <a href="stats.html">통계</a>
     </nav>
     <span class="grow"></span>
     <span class="ticker"><i></i><span id="tickerText">카탈로그 불러오는 중</span></span>
@@ -32,11 +34,13 @@
     </button>
   </div>
   <div class="mobilenav" id="mobileNav">
-    <a href="index.html" aria-current="page">턴테이블</a>
-    <a href="#shelves">테마 선반</a>
+    <a href="index.html" aria-current="page">홈</a>
     <a href="explore.html">탐색</a>
-    <a href="stats.html">수집 현황</a>
-    <a href="frame.html">액자 모드</a>
+    <a href="genres.html">장르</a>
+    <a href="magazine.html">읽을거리</a>
+    <a href="playlists.html">플레이리스트</a>
+    <a href="frame.html">액자</a>
+    <a href="stats.html">통계</a>
   </div>
 </header>
 
@@ -125,6 +129,43 @@
     <div class="artband" id="artband"></div>
   </section>
 
+  <section class="band" id="worlds">
+    <div class="band-head">
+      <div>
+        <h2>국내 음악 · 현대음악</h2>
+        <p>국악의 악구에서 한국 인디까지, 앰비언트에서 시네마틱까지. 두 개의 큰 흐름으로 들어가 보세요.</p>
+      </div>
+      <a class="all" href="genres.html">장르 전체 보기</a>
+    </div>
+    <div class="genre-split">
+      <a class="genre-hero kr" href="genres.html">
+        <span class="eyebrow">국내 음악</span>
+        <h2>국악에서 힙합까지</h2>
+        <p>민요·판소리·산조·정악, 그리고 가리온·파란노을·Huremic.</p>
+        <div class="gstats"><div><b id="homeKr">—</b><span>국내 곡</span></div><div><b id="homeKrG">—</b><span>장르</span></div></div>
+        <span class="go">국내 음악 듣기</span>
+      </a>
+      <a class="genre-hero modern" href="genres.html">
+        <span class="eyebrow">현대음악</span>
+        <h2>지금 만들어진 소리</h2>
+        <p>앰비언트·시네마틱·로파이·포스트록. 작업과 밤을 위한 선반.</p>
+        <div class="gstats"><div><b id="homeMd">—</b><span>현대 곡</span></div><div><b id="homeMdG">—</b><span>장르</span></div></div>
+        <span class="go">현대음악 듣기</span>
+      </a>
+    </div>
+  </section>
+
+  <section class="band" id="magazine">
+    <div class="band-head">
+      <div>
+        <h2>읽을거리</h2>
+        <p>음악을 조금 더 깊이 듣기 위한 글. 읽다가 곡을 바로 재생할 수 있습니다.</p>
+      </div>
+      <a class="all" href="magazine.html">모두 읽기</a>
+    </div>
+    <div class="maggrid" id="magTease"></div>
+  </section>
+
   <section class="band" id="shelves">
     <div class="band-head">
       <div>
@@ -175,7 +216,7 @@
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="assets/core.js?v=20261207k"></script>
+<script src="assets/core.js?v=20261207m"></script>
 <script>
 (function () {
   const $ = (s) => document.querySelector(s);
@@ -311,7 +352,8 @@
   function shelfIds(id) { const s = shelfData.find((x) => x.id === id); return s ? s.ids : []; }
 
   function renderShelves() {
-    shelfData = LM.buildShelves(14);
+    const HOME_SHELVES = ['classic', 'gugak', 'korea', 'ambient', 'cinematic', 'jazz', 'opera', 'piano'];
+    shelfData = LM.buildShelves(14).filter((x) => HOME_SHELVES.includes(x.id));
     $('#shelfHolder').innerHTML = shelfData.map((s) => `
       <div class="shelf" id="shelf-${s.id}">
         <div class="shelf-h">
@@ -451,8 +493,35 @@
   });
 
   /* ---- 시작 ---- */
+  function paintWorlds() {
+    const tr = LM.tracks || [];
+    const kr = tr.filter((t) => t.region === 'KR');
+    const md = tr.filter((t) => t.scene === '현대');
+    $('#homeKr').textContent = LM.nf(kr.length);
+    $('#homeKrG').textContent = new Set(kr.map((t) => t.genreKo)).size;
+    $('#homeMd').textContent = LM.nf(md.length);
+    $('#homeMdG').textContent = new Set(md.map((t) => t.genreKo)).size;
+  }
+
+  async function paintMagazine() {
+    try {
+      const r = await fetch('data/magazine.json?v=' + Date.now());
+      const d = await r.json();
+      const picks = ['arirang', 'ambient', 'jazz78', 'korean-now'].map((id) => d.articles.find((a) => a.id === id)).filter(Boolean);
+      $('#magTease').innerHTML = picks.map((a) => `
+        <a class="magcard" href="magazine.html?id=${a.id}">
+          <span class="letter">${LM.esc(a.letter)}</span>
+          <span class="cat">${LM.esc(a.cat)}</span>
+          <h3>${LM.esc(a.title)}</h3>
+          <p>${LM.esc(a.dek)}</p>
+          <div class="bottom"><span>약 ${a.minutes}분 · 곡 ${a.tracks.length}개</span><span class="playmini">읽기 →</span></div>
+        </a>`).join('');
+    } catch (e) { /* 매거진이 없으면 밴드를 비워 둔다 */ }
+  }
+
   function updateTicker() {
     const m = LM.meta || {};
+    paintWorlds();
     $('#tickerText').innerHTML = `카탈로그 <b class="num">${LM.nf(m.total)}</b>곡 · 모두 즉시 재생`;
     $('#footCounts').innerHTML = `카탈로그 <b class="num">${LM.nf(m.total)}</b>곡 · 작곡가 <b class="num">${LM.nf(m.composers || 0)}</b>명 · 재생 가능 <b class="num">100%</b>`;
   }
@@ -464,6 +533,7 @@
 
   async function boot() {
     paintThemePick();
+    paintMagazine();
     LM.loadArt().then(renderArtBand);
     let artT = null;
     window.addEventListener('lm:art', () => { clearTimeout(artT); artT = setTimeout(renderArtBand, 400); });
@@ -482,6 +552,7 @@
     const full = await LM.loadAll();
     if (full.length) {
       updateTicker();
+      paintWorlds();
       renderShelves();
       renderArtBand();
       renderQueue();

@@ -311,14 +311,18 @@
     if (kind === 'shelf') {
       const s = LM.shelves.find((x) => x.id === arg);
       const hits = s ? all.filter(s.match) : [];
-      hits.sort((a, b) => (b.composer ? 1 : 0) - (a.composer ? 1 : 0) || (a.year || 9999) - (b.year || 9999));
+      hits.sort((a, b) => LM.quality(b) - LM.quality(a));
       ids = hits.slice(0, 60).map((t) => t.id);
       listName = s ? s.name : '테마 선반';
+    } else if (kind === 'pl') {
+      const p = LM.playlistById(arg);
+      ids = p ? LM.playlistTracks(p).map((t) => t.id) : [];
+      listName = p ? p.name : '플레이리스트';
     } else if (kind === 'mood') {
       ids = all.filter((t) => (t.moods || []).includes(arg)).slice(0, 60).map((t) => t.id);
       listName = arg + ' 무드';
     } else if (kind === 'genre') {
-      ids = all.filter((t) => t.genreKo === arg).slice(0, 60).map((t) => t.id);
+      ids = all.filter((t) => t.genreKo === arg).sort((a, b) => LM.quality(b) - LM.quality(a)).slice(0, 60).map((t) => t.id);
       listName = arg;
     } else if (kind === 'mine') {
       ids = LM.store.read().filter((id) => LM.byId[id]);
@@ -336,6 +340,8 @@
         if (q.mood && !(t.moods || []).includes(q.mood)) return false;
         if (q.lic && t.lic !== q.lic) return false;
         if (q.era && String(t.year ? Math.floor(t.year / 10) * 10 : '') !== String(q.era)) return false;
+        if (q.region && t.region !== 'KR') return false;
+        if (q.scene && t.scene !== '현대') return false;
         if (q.q && !JSON.stringify(t).toLowerCase().includes(String(q.q).toLowerCase())) return false;
         return true;
       }).slice(0, 60).map((t) => t.id);

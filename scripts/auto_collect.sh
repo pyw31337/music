@@ -56,6 +56,17 @@ else
   python3 scripts/build_playable.py
 fi
 
+# 2-1) 현대음악·국내 앨범 — 로열티프리 라이브러리와 한국 아티스트(CC0/CC BY)
+python3 scripts/collect_modern.py || true
+
+# 2-2) 국내 전통음악 — 국립국악원 국악디지털음원(공공누리 제1유형)
+#      목록은 주 1회만 새로 받고, 매일은 저장된 목록에서 재생 확인만 다시 한다
+python3 scripts/collect_gugak.py || true
+
+# 2-3) 보조 카탈로그를 본 카탈로그에 합치고 메타·featured 재계산 (수집 없이)
+python3 scripts/build_playable.py --skip-collect \
+        --merge data/modern_catalog.json.gz,data/gugak_catalog.json.gz
+
 # 3) 오래된 곡 순환 점검 — 링크가 죽었으면 복구하고 크레딧을 다시 계산
 python3 scripts/recredit.py --limit 400 || true
 
@@ -65,12 +76,16 @@ python3 scripts/sync_art_feed.py || true
 # 5) 해설이 붙은 곡 유지·갱신
 python3 scripts/make_curation.py || true
 
+# 5-1) 읽을거리 원고의 곡 링크를 현재 카탈로그 기준으로 다시 연결
+python3 scripts/author_magazine.py || true
+
 python3 scripts/validate_catalog.py
 python3 scripts/build_observability.py
 
 git add data/catalog.json.gz data/observability/latest.json \
         data/playable_catalog.json.gz data/featured.json data/curation.json \
-        data/playable_state.json data/recredit_state.json data/art_feed.json
+        data/playable_state.json data/recredit_state.json data/art_feed.json \
+        data/modern_catalog.json.gz data/gugak_catalog.json.gz data/magazine.json
 if ! git diff --cached --quiet; then
   git -c user.name="pyw31337 iMac collector" \
       -c user.email="pyw31337@users.noreply.github.com" \

@@ -121,6 +121,43 @@ SOURCES = [
         "query": 'collection:musopen AND mediatype:audio',
         "pages": 2, "rows": 100, "rights": "license-field",
     },
+    # ---- 현대음악 (크리에이티브 커먼즈 넷레이블) ----
+    {
+        "key": "nl-ambient",
+        "label": "Internet Archive · 넷레이블 앰비언트",
+        "query": 'collection:netlabels AND mediatype:audio AND (subject:ambient OR subject:\"drone\" OR subject:\"field recording\")',
+        "pages": 6, "rows": 100, "rights": "license-field", "scene": "현대",
+    },
+    {
+        "key": "nl-electronic",
+        "label": "Internet Archive · 넷레이블 일렉트로닉",
+        "query": 'collection:netlabels AND mediatype:audio AND (subject:electronic OR subject:electronica OR subject:idm OR subject:downtempo OR subject:\"trip-hop\")',
+        "pages": 6, "rows": 100, "rights": "license-field", "scene": "현대",
+    },
+    {
+        "key": "nl-lofi",
+        "label": "Internet Archive · 넷레이블 로파이·칠",
+        "query": 'collection:netlabels AND mediatype:audio AND (subject:lofi OR subject:\"lo-fi\" OR subject:chillhop OR subject:chillout OR subject:\"chill out\")',
+        "pages": 4, "rows": 100, "rights": "license-field", "scene": "현대",
+    },
+    {
+        "key": "nl-postrock",
+        "label": "Internet Archive · 넷레이블 포스트록",
+        "query": 'collection:netlabels AND mediatype:audio AND (subject:\"post-rock\" OR subject:postrock OR subject:shoegaze OR subject:\"dream pop\")',
+        "pages": 5, "rows": 100, "rights": "license-field", "scene": "현대",
+    },
+    {
+        "key": "nl-neoclassical",
+        "label": "Internet Archive · 넷레이블 네오클래시컬",
+        "query": 'collection:netlabels AND mediatype:audio AND (subject:neoclassical OR subject:\"neo-classical\" OR subject:\"contemporary classical\" OR subject:minimal) ', 
+        "pages": 4, "rows": 100, "rights": "license-field", "scene": "현대",
+    },
+    {
+        "key": "nl-cinematic",
+        "label": "Internet Archive · 넷레이블 시네마틱",
+        "query": 'collection:netlabels AND mediatype:audio AND (subject:cinematic OR subject:\"film score\" OR subject:soundtrack OR subject:score)',
+        "pages": 5, "rows": 100, "rights": "license-field", "scene": "현대",
+    },
 ]
 
 # 비음악 — 메타데이터 어느 필드에든 있으면 제외
@@ -167,6 +204,35 @@ GENRE_MAP = {
     "soundtrack": ("사운드트랙", "stage"), "experimental": ("실험", "electronic"),
     "chillout": ("칠아웃", "electronic"), "downtempo": ("다운템포", "electronic"),
     "trip-hop": ("트립합", "electronic"), "lo-fi": ("로파이", "electronic"),
+    # 현대음악
+    "lofi": ("로파이", "modern"), "chillhop": ("로파이", "modern"),
+    "ambient": ("앰비언트", "modern"), "drone": ("드론", "modern"),
+    "neoclassical": ("네오클래시컬", "modern"), "neo-classical": ("네오클래시컬", "modern"),
+    "contemporary classical": ("네오클래시컬", "modern"), "minimal": ("미니멀", "modern"),
+    "minimalism": ("미니멀", "modern"), "new age": ("뉴에이지", "modern"),
+    "post-rock": ("포스트록", "modern"), "postrock": ("포스트록", "modern"),
+    "post rock": ("포스트록", "modern"), "shoegaze": ("슈게이즈", "modern"),
+    "dream pop": ("드림팝", "modern"), "dreampop": ("드림팝", "modern"),
+    "cinematic": ("시네마틱", "modern"), "film score": ("시네마틱", "modern"),
+    "score": ("시네마틱", "modern"), "electronica": ("일렉트로닉", "modern"),
+    "idm": ("IDM", "modern"), "glitch": ("글리치", "modern"),
+    # 국내 음악
+    "gugak": ("국악", "korean"), "korean traditional": ("국악", "korean"),
+    "traditional korean": ("국악", "korean"), "minyo": ("민요", "korean"),
+    "pansori": ("판소리", "korean"), "gayageum": ("국악", "korean"),
+    "geomungo": ("국악", "korean"), "haegeum": ("국악", "korean"),
+    "daegeum": ("국악", "korean"), "ajaeng": ("국악", "korean"),
+    "korean indie": ("한국 인디", "korean"), "k-indie": ("한국 인디", "korean"),
+    "korean hip hop": ("한국 힙합", "korean"), "korean hip-hop": ("한국 힙합", "korean"),
+    "k-hip-hop": ("한국 힙합", "korean"), "korean rock": ("한국 록", "korean"),
+    "korean": ("한국 음악", "korean"), "korea": ("한국 음악", "korean"),
+    "seoul": ("한국 음악", "korean"),
+}
+KOREAN_RX = re.compile(r"(국악|판소리|민요|가야금|거문고|해금|대금|아쟁|아리랑|한국|조선|korean|korea|seoul|gugak|pansori|minyo)", re.I)
+MODERN_GENRES = {
+    "앰비언트", "드론", "네오클래시컬", "미니멀", "뉴에이지", "포스트록", "슈게이즈",
+    "드림팝", "시네마틱", "일렉트로닉", "IDM", "글리치", "로파이", "다운템포", "칠아웃",
+    "트립합", "실험", "전자",
 }
 GENRE_KO = {v[1]: v[0] for v in GENRE_MAP.values()}
 ERA_LABEL = [(1900, "1890년대 이전"), (1910, "1900년대"), (1920, "1910년대"), (1930, "1920년대"),
@@ -363,7 +429,7 @@ def genre_of(subjects: list[str], title: str) -> tuple[str, str] | None:
 def default_genre(src_key: str) -> tuple[str, str]:
     if src_key.startswith("78") or src_key.startswith("gb-"):
         return "옛 노래", "folk"
-    if src_key.startswith("netlabels"):
+    if src_key.startswith(("netlabels", "nl-")):
         return "전자", "electronic"
     if src_key.startswith("musopen"):
         return "클래식", "classical"
@@ -626,6 +692,8 @@ def process_item(doc: dict, src: dict, comp_full: dict, comp_surname: dict) -> t
             "dur": round(dur, 1),
             "genre": genre_fam,
             "genreKo": genre_ko,
+            "region": "KR" if (src.get("region") == "KR" or KOREAN_RX.search(" ".join([title, " ".join(creators), " ".join(subjects)]))) else "",
+            "scene": src.get("scene", "") or ("현대" if genre_ko in MODERN_GENRES else ""),
             "moods": mood_of(genre_ko, track_title, year),
             "lic": lic[0],
             "licKo": lic[1],
@@ -709,7 +777,14 @@ def normalize_tracks(tracks: list[dict]) -> list[dict]:
             g = genre_of(subs, t.get("title") or "")
             if g:
                 t["genreKo"], t["genre"] = g
-        t["era"] = era_of(t.get("year"))
+        if t.get("year"):
+            t["era"] = era_of(t.get("year"))
+        elif not t.get("era"):
+            t["era"] = "연도 미상"
+        if not t.get("region") and KOREAN_RX.search(" ".join([t.get("title") or "", t.get("artist") or "", t.get("subject") or ""])):
+            t["region"] = "KR"
+        if not t.get("scene") and t.get("genreKo") in MODERN_GENRES:
+            t["scene"] = "현대"
         if not t.get("moods"):
             t["moods"] = mood_of(t.get("genreKo") or "", t.get("title") or "", t.get("year"))
         title = (t.get("title") or "").strip()
@@ -728,7 +803,7 @@ def normalize_tracks(tracks: list[dict]) -> list[dict]:
     return out
 
 
-def build_meta(tracks: list[dict], picked_at: str) -> dict:
+def build_meta(tracks: list[dict], picked_at: str) -> dict:  # noqa: C901
     def cnt(key, top=14):
         c = Counter(t.get(key) or "미상" for t in tracks)
         return [[k, v] for k, v in c.most_common(top)]
@@ -742,9 +817,14 @@ def build_meta(tracks: list[dict], picked_at: str) -> dict:
         if t.get("year"):
             by_year[(t["year"] // 10) * 10] += 1
     moods = Counter(m for t in tracks for m in (t.get("moods") or []))
+    by_region = Counter(t.get("region") or "해외" for t in tracks)
+    by_scene = Counter(t.get("scene") or "전통·고전" for t in tracks)
+    src_counter = Counter((t.get("source") or "Internet Archive").split(" · ")[0] for t in tracks)
     return {
         "updated": picked_at,
         "total": len(tracks),
+        "regions": [[k, v] for k, v in by_region.most_common()],
+        "scenes": [[k, v] for k, v in by_scene.most_common()],
         "children": sum(1 for t in tracks if t.get("track")),
         "composers": len(composers),
         "genres": [[k, v] for k, v in sorted(by_genre.items(), key=lambda x: -x[1])],
@@ -754,7 +834,7 @@ def build_meta(tracks: list[dict], picked_at: str) -> dict:
         "eras": cnt("era", 10),
         "topComposers": [[k, v] for k, v in composers.most_common(18)],
         "totalSeconds": round(sum(t.get("dur") or 0 for t in tracks)),
-        "sources": [["Internet Archive", len(tracks)]],
+        "sources": [[k, v] for k, v in src_counter.most_common(8)],
         "verified": "모든 곡은 수집 시 실제 오디오 응답(Range 206)으로 재생 가능 여부를 확인했습니다.",
     }
 
@@ -790,6 +870,8 @@ def main() -> int:
     ap.add_argument("--pages", type=int, default=0, help="소스별 페이지 수 강제 지정")
     ap.add_argument("--reset", action="store_true", help="카탈로그·커서를 새로 시작")
     ap.add_argument("--openopus", default=str(DATA / "openopus_dump.json"))
+    ap.add_argument("--merge", default="", help="합칠 보조 카탈로그(.json/.json.gz) 경로 — 콤마 구분")
+    ap.add_argument("--skip-collect", action="store_true", help="수집 없이 합치기·메타·featured만 다시 만든다")
     args = ap.parse_args()
 
     DATA.mkdir(parents=True, exist_ok=True)
@@ -797,6 +879,33 @@ def main() -> int:
     existing = {"meta": {}, "tracks": []} if args.reset else load_existing()
     state = {"cursors": {}, "seen": [], "runs": []} if args.reset else load_state()
     tracks = {t["id"]: t for t in existing["tracks"]}
+    for mpath in [p for p in args.merge.split(",") if p.strip()]:
+        mp = Path(mpath.strip())
+        if not mp.is_absolute():
+            mp = Path(__file__).resolve().parent.parent / mp
+        try:
+            if mp.suffix == ".gz":
+                with gzip.open(mp, "rt", encoding="utf-8") as fh:
+                    extra = json.load(fh)
+            else:
+                extra = json.loads(mp.read_text(encoding="utf-8"))
+            em = extra.get("meta", {})
+            owner = em.get("owner")
+            if owner:
+                purge = em.get("purge") or []
+                pid = em.get("purge_ids") or ""
+                for tid, t in list(tracks.items()):
+                    if t.get("collector") == owner or (pid and tid.startswith(pid)) or \
+                            any((t.get("source") or "").startswith(x) for x in purge):
+                        tracks.pop(tid, None)
+            added = 0
+            for t in extra.get("tracks", []):
+                if t.get("id") and t["id"] not in tracks:
+                    tracks[t["id"]] = t
+                    added += 1
+            log(f"[merge] {mp.name}: +{added} (총 {len(tracks)})")
+        except Exception as e:  # noqa: BLE001
+            log(f"[merge] {mp} 실패 — {e}")
     seen = set(state.get("seen") or [])
 
     comp_full, comp_surname = build_composer_index(Path(args.openopus))
@@ -818,7 +927,7 @@ def main() -> int:
         state["seen"] = sorted(seen)[-400000:]
         STATE.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
 
-    for src in sources:
+    for src in ([] if args.skip_collect else sources):
         pages = args.pages or src["pages"]
         start = int(state["cursors"].get(src["key"], 1))
         log(f"[{src['key']}] pages {start}..{start + pages - 1} — {src['label']}")
@@ -871,7 +980,7 @@ def main() -> int:
         json.dump(out, fh, ensure_ascii=False, separators=(",", ":"))
     tmp.replace(CATALOG)
 
-    featured = pick_featured(tracks_list)[:120]
+    featured = pick_featured(tracks_list)[:170]
     out = {"meta": meta, "tracks": tracks_list}
     FEATURED.write_text(json.dumps({"updated": now, "meta": meta, "tracks": featured},
                                    ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

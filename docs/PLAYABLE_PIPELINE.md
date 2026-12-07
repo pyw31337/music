@@ -12,6 +12,9 @@
 | `data/curation.json` | 사람이 쓴 한글 제목·작품 해설·작곡가 표기 |
 | `data/playable_state.json` | 소스별 페이지 커서 + 이미 본 identifier 목록 |
 | `data/recredit_state.json` | 크레딧·링크 재점검을 마친 아이템 목록 |
+| `data/modern_catalog.json.gz` | 현대음악·국내 앨범 보조 카탈로그 |
+| `data/gugak_catalog.json.gz` | 국립국악원 국악디지털음원 악구 보조 카탈로그 |
+| `data/magazine.json` | 읽을거리 원고와 곡 연결 |
 | `data/art_feed.json` | 렛츠아트 공개 피드 캐시(액자 배경) |
 | `data/catalog.json.gz` | 기존 원장(레거시). 화면에 쓰지 않고 백로그·비교용으로 보존 |
 
@@ -26,11 +29,40 @@ python3 scripts/build_playable.py --sources gb-jazz,netlabels --pages 3
 python3 scripts/build_playable.py --pages 0      # 수집 없이 메타·featured 재생성
 ```
 
-- 소스: Internet Archive `78rpm`(PD) · `georgeblood`(클래식·기악·오페라·성악·재즈·블루스·포크·춤곡·컨트리·대중) · `netlabels`(CC) · `musopen`.
+- 소스: Internet Archive `78rpm`(PD) · `georgeblood`(클래식·기악·오페라·성악·재즈·블루스·포크·춤곡·컨트리·대중) · `netlabels`(앰비언트·일렉트로닉·로파이·포스트록·네오클래시컬·시네마틱, CC) · `musopen`.
 - 각 아이템은 `/metadata/{id}`에서 실제 파일 목록을 받아 **직접 서버 주소**(`https://{d1}{dir}/{file}`)를 만들고 Range 요청으로 `206 audio/*`를 확인합니다. 표준 주소는 `streamAlt`로 함께 저장합니다.
 - 필터: 설교·라디오·인터뷰·팟캐스트·해시 문자열·효과음·테스트 톤 제외, NC/ND/불명 라이선스 제외, 40초 미만·30분 초과 제외.
 - 크레딧: Open Opus 작곡가 목록으로 작곡가를 찾고, 이름이 제목·식별자에도 나타날 때만 인정(오분류 방지), 녹음 연도보다 늦게 태어난 작곡가는 제외.
 - 페이지마다 중간 저장(`checkpoint`)하므로 긴 백필이 중단돼도 진행이 남습니다.
+
+### `scripts/collect_modern.py` — 현대음악·국내 앨범
+
+```bash
+python3 scripts/collect_modern.py
+```
+
+- Kevin MacLeod의 로열티프리 라이브러리(`Incompetech` · `KevinMacLeod` CC0 · `KevinMacLeod_2019-04_Discography` CC BY)를 폴더(앨범) 이름으로 장르에 매핑합니다.
+- Musopen의 쇼팽 전집(CC0)과 국내 아티스트 앨범(가리온·거리의 시인들·파란노을·Huremic)을 모읍니다.
+- 각 파일은 실제 오디오 응답을 확인하고, 결과를 `data/modern_catalog.json.gz`에 씁니다.
+
+### `scripts/collect_gugak.py` — 국내 전통음악
+
+```bash
+python3 scripts/collect_gugak.py          # 캐시된 목록 사용(주 1회 자동 갱신)
+python3 scripts/collect_gugak.py --refresh
+```
+
+- `apis.gugak.go.kr`의 악기·장르·악구 목록에서 대표 악구를 고릅니다(민요·판소리·산조·정가·정악·사물놀이·무악 등).
+- 재생 주소로 Range 요청을 보내 오디오 응답을 확인하고, 파일 크기와 320kbps 기준으로 재생시간을 계산합니다.
+- 라이선스는 공공누리 제1유형(출처표시). 결과는 `data/gugak_catalog.json.gz`.
+
+### `scripts/author_magazine.py` — 읽을거리
+
+```bash
+python3 scripts/author_magazine.py
+```
+
+- 17편의 원고를 현재 카탈로그의 곡과 다시 연결해 `data/magazine.json`을 씁니다. 곡이 사라지면 글의 선반에서 자동으로 빠집니다.
 
 ### `scripts/recredit.py` — 순환 점검
 
@@ -61,10 +93,14 @@ python3 scripts/sync_art_feed.py
 `scripts/auto_collect.sh` (LaunchAgent `com.lets.music.collect`, 매일 06:00 KST)
 
 ```
-build_playable.py            # 신규분 수집·검증
+build_playable.py            # Internet Archive 신규분 수집·검증
+collect_modern.py            # 현대음악·국내 앨범
+collect_gugak.py             # 국립국악원 국악 악구
+build_playable.py --skip-collect --merge ...   # 보조 카탈로그 합치기·메타 재계산
 recredit.py --limit 400      # 오래된 곡 순환 점검
 sync_art_feed.py             # 그림 피드 갱신
 make_curation.py             # 해설 반영
+author_magazine.py           # 읽을거리 곡 링크 갱신
 validate_catalog.py
 build_observability.py
 git add/commit/push

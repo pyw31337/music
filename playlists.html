@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#F6F1E6">
+<title>플레이리스트 — 테마로 듣기 | 렛츠뮤직</title>
+<meta name="description" content="국악 산책부터 앰비언트 집중, 1920년대 재즈, 쇼팽의 밤까지. 렛츠뮤직이 고른 열두 개의 테마 플레이리스트.">
+<link rel="stylesheet" href="assets/base.css?v=20261207m">
+<link rel="stylesheet" href="assets/site.css?v=20261207m">
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="index.html"><b>렛츠뮤직</b><span>VINYL ROOM</span></a>
+    <nav aria-label="주요">
+      <a href="index.html">홈</a>
+      <a href="explore.html">탐색</a>
+      <a href="genres.html">장르</a>
+      <a href="magazine.html">읽을거리</a>
+      <a href="playlists.html" aria-current="page">플레이리스트</a>
+      <a href="frame.html">액자</a>
+      <a href="stats.html">통계</a>
+    </nav>
+    <span class="grow"></span>
+    <span class="ticker"><i></i><span id="tickerText">카탈로그 불러오는 중</span></span>
+    <a class="searchbtn" href="explore.html">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="6"/><path d="M13.5 13.5L18 18"/></svg>
+      곡·작곡가 검색
+    </a>
+    <button class="menubtn" id="menuBtn" type="button" aria-label="메뉴" aria-expanded="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+  </div>
+  <div class="mobilenav" id="mobileNav">
+    <a href="index.html">홈</a>
+    <a href="explore.html">탐색</a>
+    <a href="genres.html">장르</a>
+    <a href="magazine.html">읽을거리</a>
+    <a href="playlists.html" aria-current="page">플레이리스트</a>
+    <a href="frame.html">액자</a>
+    <a href="stats.html">통계</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="pagehead split">
+    <div>
+      <div class="eyebrow">PLAYLISTS · 열두 개의 테마</div>
+      <h1>플레이리스트</h1>
+      <p>시간과 장소에 맞춰 고른 선반입니다. 그대로 재생하거나, 액자 모드로 열어 두세요.</p>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn" type="button" id="shuffleAll">
+        <svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>전체 섞어 듣기
+      </button>
+      <a class="btn ghost" href="frame.html?list=pl:gugak-walk&theme=lp&go=1">
+        <svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z"/></svg>액자로 열기
+      </a>
+    </div>
+  </div>
+
+  <div class="plgrid" id="plgrid"></div>
+
+  <section class="band">
+    <div class="band-head">
+      <div><h2>이 플레이리스트는 어떻게 만들었나</h2><p>사람이 고른 곡이 아니라, 카탈로그의 장르·무드·라이선스 규칙으로 매일 다시 고릅니다.</p></div>
+      <a class="all" href="stats.html">수집 현황</a>
+    </div>
+    <p class="prose">플레이리스트는 <b>장르·지역·시대·라이선스</b> 조건으로 카탈로그에서 곡을 고르고, 녹음 상태와 길이를 점수로 매겨 정렬합니다. 그래서 카탈로그에 새 곡이 들어오면 같은 플레이리스트도 조금씩 달라집니다. 모든 곡은 렛츠뮤직 플레이어에서 바로 재생되며, 곡을 누르면 상세 화면에서 출처와 라이선스를 확인할 수 있습니다.</p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap cols">
+    <span>렛츠뮤직 — 테마 플레이리스트</span>
+    <span id="footCounts">—</span>
+    <a href="https://archive.org" target="_blank" rel="noopener">음원 원본: Internet Archive · 국립국악원 · Musopen</a>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="assets/core.js?v=20261207m"></script>
+<script>
+(function () {
+  const $ = (s) => document.querySelector(s);
+  const P = LM.player;
+  const toast = LM.toast;
+
+  $('#menuBtn').addEventListener('click', () => {
+    const n = $('#mobileNav'); n.classList.toggle('open');
+    $('#menuBtn').setAttribute('aria-expanded', n.classList.contains('open'));
+  });
+
+  let data = [];
+
+  function render() {
+    data = LM.playlists.map((p) => {
+      const list = LM.playlistTracks(p);
+      return { ...p, list, secs: list.reduce((a, t) => a + (t.dur || 0), 0) };
+    });
+    $('#plgrid').innerHTML = data.map((p, i) => `
+      <article class="plcard" data-pl="${p.id}">
+        <span class="no">${String(i + 1).padStart(2, '0')} · ${p.list.length}곡 · ${LM.fmtLong(p.secs)}</span>
+        <h2>${LM.esc(p.name)}</h2>
+        <p>${LM.esc(p.desc)}</p>
+        <div class="meta"><span>${LM.esc(p.list[0] ? (p.list[0].genreKo || '') : '')}</span><span>${LM.esc(p.list[0] ? (p.list[0].artist || p.list[0].composer || '') : '')}</span></div>
+        <div class="acts">
+          <button class="play" type="button" data-pl-play="${p.id}">
+            <svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>재생
+          </button>
+          <button type="button" data-pl-add="${p.id}">
+            <svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>내 목록에
+          </button>
+          <a href="${LM.frameHref('pl:' + p.id, { theme: 'lp', go: 1 })}">
+            <svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z"/></svg>액자
+          </a>
+        </div>
+      </article>`).join('');
+  }
+
+  document.addEventListener('click', (e) => {
+    const play = e.target.closest('[data-pl-play]');
+    if (play) {
+      const p = data.find((x) => x.id === play.dataset.plPlay);
+      if (!p || !p.list.length) { toast('아직 곡이 없습니다'); return; }
+      P.play(p.list[0].id, p.list.map((t) => t.id));
+      return;
+    }
+    const add = e.target.closest('[data-pl-add]');
+    if (add) {
+      const p = data.find((x) => x.id === add.dataset.plAdd);
+      if (!p) return;
+      p.list.forEach((t) => LM.store.add(t.id));
+      toast(`${p.list.length}곡을 내 플레이리스트에 담았습니다`);
+    }
+  });
+
+  $('#shuffleAll').addEventListener('click', () => {
+    const pool = data.flatMap((p) => p.list);
+    const uniq = [...new Map(pool.map((t) => [t.id, t])).values()];
+    if (!uniq.length) { toast('아직 곡이 없습니다'); return; }
+    for (let i = uniq.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [uniq[i], uniq[j]] = [uniq[j], uniq[i]]; }
+    P.play(uniq[0].id, uniq.map((t) => t.id));
+    toast('플레이리스트를 섞어 재생합니다');
+  });
+
+  async function boot() {
+    LM.miniPlayer();
+    await LM.loadFeatured();
+    render();
+    const full = await LM.loadAll();
+    if (full.length) render();
+    $('#tickerText').innerHTML = `카탈로그 <b class="num">${LM.nf(LM.meta.total)}</b>곡 · 테마 ${LM.playlists.length}개`;
+    $('#footCounts').innerHTML = `플레이리스트 <b class="num">${LM.playlists.length}</b>개 · 카탈로그 <b class="num">${LM.nf(LM.meta.total)}</b>곡`;
+  }
+  boot();
+})();
+</script>
+</body>
+</html>

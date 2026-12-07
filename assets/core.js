@@ -51,8 +51,26 @@
   };
   L.genCover = function (t, extraClass) {
     const [bg, ink, paper] = L.paletteOf(t || {});
+    const style = `--cg-bg:${bg};--cg-ink:${ink};--cg-paper:${paper}`;
+    // 국내 음악은 장르 이름을 크게 — 악기·갈래가 한눈에 보이게
+    if (t && t.region === 'KR') {
+      const big = (t.genreKo || '국악').slice(0, 2);
+      const sub = (t.artist || t.composer || '국립국악원').replace(/\s*\(.*?\)/, '');
+      return `<div class="cover-gen kr ${extraClass || ''}" style="${style}">
+        <span class="cg-imp">${L.esc((t.source || '국립국악원').split(' · ')[0])}</span>
+        <span class="cg-ini">${L.esc(big)}</span><span class="cg-rule"></span>
+        <span class="cg-name">${L.esc(sub)}</span></div>`;
+    }
+    // 케빈 맥클라우드 라이브러리는 곡 제목 첫 글자로 — 같은 표지가 반복되지 않게
+    if (t && /Kevin MacLeod/.test(t.artist || '')) {
+      const ch = ((t.title || 'K').match(/[A-Za-z가-힣]/) || ['K'])[0].toUpperCase();
+      return `<div class="cover-gen km ${extraClass || ''}" style="${style}">
+        <span class="cg-imp">KEVIN MACLEOD</span>
+        <span class="cg-ini">${L.esc(ch)}</span><span class="cg-rule"></span>
+        <span class="cg-name">${L.esc(t.genreKo || '')}</span></div>`;
+    }
     const ini = L.initials((t && (t.composerKo || t.composer || t.artist)) || '');
-    return `<div class="cover-gen ${extraClass || ''}" style="--cg-bg:${bg};--cg-ink:${ink};--cg-paper:${paper}">
+    return `<div class="cover-gen ${extraClass || ''}" style="${style}">
       <span class="cg-imp">LET'S MUSIC</span><span class="cg-ini">${L.esc(ini)}</span><span class="cg-rule"></span></div>`;
   };
   /* 깨진 이미지는 타이포 표지로 교체 — 페이지에 깨진 <img> 0건 유지 */
@@ -375,6 +393,8 @@
       if (!t) return;
       if (!t.stream) { this.emit('error', t); return; }
       if (this._loadedId !== t.id) {
+        if (t.cors === false) this.audio.removeAttribute('crossorigin');
+        else if (!/nocors/.test(location.search)) this.audio.crossOrigin = 'anonymous';
         this.audio.src = t.stream;
         this._loadedId = t.id;
         this.emit('track', t);
@@ -433,11 +453,15 @@
   const inG = (t, ...names) => names.includes(t.genreKo);
   L.shelves = [
     { id: 'classic', name: '클래식의 방', desc: '작곡가가 확인된 기악·관현악', match: (t) => inG(t, '기악', '관현악', '실내악'), perComposer: 2 },
+    { id: 'gugak', name: '국악 — 오늘의 악구', desc: '국립국악원이 공개한 가야금·판소리·민요', match: (t) => t.region === 'KR' && inG(t, '국악', '민요', '판소리', '산조', '정가', '정악', '사물놀이', '무악', '잡가', '구음', '창사', '행악', '독주', '민속악'), perComp: 2 },
+    { id: 'korea', name: '한국의 노래', desc: '힙합·록·슈게이즈, 지금의 한국', match: (t) => t.region === 'KR' && inG(t, '한국 힙합', '한국 록', '슈게이즈', '실험', '한국 인디'), perComp: 2 },
+    { id: 'ambient', name: '앰비언트 · 고요', desc: '작업과 밤을 감싸는 현대음악', match: (t) => inG(t, '앰비언트', '드론', '미니멀', '뉴에이지'), perComp: 2 },
+    { id: 'cinematic', name: '영화 같은 음악', desc: '장면을 그리는 시네마틱 스코어', match: (t) => inG(t, '시네마틱'), perComp: 2 },
+    { id: 'focus', name: '로파이 · 포커스', desc: '집중을 위한 낮은 볼륨의 전자음악', match: (t) => inG(t, '로파이', '칠아웃', '다운템포', '일렉트로닉', 'IDM', '전자'), perComp: 2 },
     { id: 'jazz', name: '1920년대 재즈 클럽', desc: '비트가 살아 있는 78회전 원반', match: (t) => inG(t, '재즈', '래그타임') },
     { id: 'opera', name: '오페라의 목소리', desc: '아리아와 성악의 황금기', match: (t) => inG(t, '오페라', '성악') },
     { id: 'folk', name: '블루스와 옛 노래', desc: '포크·블루스·컨트리의 뿌리', match: (t) => inG(t, '블루스', '포크', '옛 노래', '컨트리', '어쿠스틱') },
-    { id: 'dance', name: '춤곡과 왈츠', desc: '저녁 거실을 채우는 리듬', match: (t) => inG(t, '춤곡', '왈츠', '탱고', '행진곡') },
-    { id: 'modern', name: '넷레이블 · 전자', desc: '크리에이티브 커먼즈 새 음악', match: (t) => inG(t, '전자', '앰비언트', '칠아웃', '팝', '록', '힙합') && (t.lic !== 'PD' || (t.year || 0) >= 1990) },
+    { id: 'piano', name: '피아노의 밤', desc: '쇼팽에서 현대 피아노까지', match: (t) => inG(t, '클래식', '네오클래시컬', '피아노') && /piano|chopin|nocturne|ballade|prelude|쇼팽|피아노/i.test((t.title || '') + (t.composer || '') + (t.instrument || '')) },
   ];
   L.buildShelves = function (limit = 14) {
     const tracks = L.tracks || [];
@@ -445,7 +469,7 @@
     for (const s of L.shelves) {
       const hits = tracks.filter(s.match);
       // 작곡가 확인곡 → 연대 순으로 앞에, 나머지는 뒤에
-      hits.sort((a, b) => (b.composer ? 1 : 0) - (a.composer ? 1 : 0) || (a.year || 9999) - (b.year || 9999));
+      hits.sort((a, b) => L.quality(b) - L.quality(a) || (a.year || 9999) - (b.year || 9999));
       // 같은 곡의 다른 녹음이 한 선반을 채우지 않게 제목 기준으로 한 번만
       const seen = new Set();
       const byComposer = new Map();
@@ -453,10 +477,11 @@
       for (const t of hits) {
         const key = (t.titleKo || t.title || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
         if (seen.has(key)) continue;
-        if (s.perComposer && t.composer) {
-          const n = byComposer.get(t.composer) || 0;
-          if (n >= s.perComposer) continue;
-          byComposer.set(t.composer, n + 1);
+        if ((s.perComposer && t.composer) || s.perComp) {
+          const key2 = s.perComposer ? t.composer : (t.album || t.composer || t.artist || '');
+          const n = byComposer.get(key2) || 0;
+          if (n >= (s.perComposer || s.perComp)) continue;
+          byComposer.set(key2, n + 1);
         }
         seen.add(key);
         picked.push(t.id);
@@ -471,6 +496,111 @@
   /* 무드 선반 — 액자모드 배경과 연결 */
   L.moods = ['새벽', '집중', '밤', '저녁', '산책', '주말 아침'];
   L.byMood = (m) => (L.tracks || []).filter((t) => (t.moods || []).includes(m));
+
+  /* ---------------- 큐레이션 품질 점수 · 테마 플레이리스트 ---------------- */
+  const GOOD_ARTIST = /Kevin MacLeod|Parannoul|가리온|거리의 시인들|Huremic|Musopen|Blacky Daylight|Emil Davydov|Candlegravity/i;
+  L.quality = function (t) {
+    if (!t) return -99;
+    let s = 0;
+    if (t.composer) s += 2;
+    if (GOOD_ARTIST.test(t.artist || '')) s += 4;
+    if ((t.source || '').indexOf('국립국악원') === 0) s += 1;
+    if ((t.dur || 0) >= 90 && (t.dur || 0) <= 900) s += 2;
+    if (t.scene === '현대') s += 1;
+    const title = (t.title || '').trim();
+    if (/^\[|^[0-9\s]+$|^.{0,2}$/.test(title)) s -= 5;
+    if (/untitled|sputnik|hash|test tone|demo\s*\d/i.test(title)) s -= 3;
+    return s;
+  };
+  L.pick = function (match, n, opts) {
+    const out = (L.tracks || []).filter(match);
+    out.sort((a, b) => L.quality(b) - L.quality(a) || (a.year || 9999) - (b.year || 9999));
+    const seen = new Set();
+    const picked = [];
+    for (const t of out) {
+      const key = (opts && opts.byAlbum) ? (t.album || t.id) : (t.title || '').toLowerCase().replace(/\s+/g, '');
+      if (seen.has(key)) continue;
+      seen.add(key);
+      picked.push(t);
+      if (picked.length >= (n || 20)) break;
+    }
+    return picked;
+  };
+  L.playlists = [
+    { id: 'gugak-walk', name: '국악 산책', desc: '가야금·대금·민요로 걷는 오후', match: (t) => t.region === 'KR' && ['민요', '정악', '산조', '정가'].includes(t.genreKo), n: 22 },
+    { id: 'pansori', name: '판소리 한 대목', desc: '심청가·적벽가, 그리고 단가', match: (t) => ['판소리', '정가', '잡가', '창사', '구음'].includes(t.genreKo), n: 20 },
+    { id: 'korea-now', name: '한국의 지금', desc: '힙합·록·슈게이즈로 듣는 2020년대', match: (t) => t.region === 'KR' && t.scene === '현대', n: 22 },
+    { id: 'ambient-focus', name: '앰비언트 집중', desc: '책상 앞에서 틀어 두는 고요', match: (t) => ['앰비언트', '드론', '미니멀'].includes(t.genreKo), n: 26, byAlbum: true },
+    { id: 'lofi-desk', name: '로파이 작업실', desc: '낮은 볼륨, 느린 리듬', match: (t) => ['로파이', '일렉트로닉', '다운템포', 'IDM'].includes(t.genreKo), n: 24, byAlbum: true },
+    { id: 'cinema-night', name: '영화 같은 밤', desc: '장면 없이도 장면이 그려지는 음악', match: (t) => t.genreKo === '시네마틱', n: 22, byAlbum: true },
+    { id: 'jazz-78', name: '1920년대 재즈', desc: '78회전 원반에 남은 즉흥', match: (t) => ['재즈', '래그타임'].includes(t.genreKo), n: 22 },
+    { id: 'opera-night', name: '오페라의 밤', desc: '카루소와 함께하는 아리아', match: (t) => ['오페라', '성악'].includes(t.genreKo), n: 22 },
+    { id: 'chopin', name: '쇼팽, 밤의 피아노', desc: '녹턴과 발라드, 야상곡의 시간', match: (t) => /Chopin|쇼팽/.test((t.composer || '') + (t.title || '')), n: 20 },
+    { id: 'shellac', name: '78회전의 잡음', desc: '원반의 지글거림까지 음악', match: (t) => (t.year || 9999) <= 1928 && t.lic === 'PD', n: 24 },
+    { id: 'postrock', name: '기타의 지형', desc: '포스트록과 슈게이즈', match: (t) => ['포스트록', '슈게이즈', '드림팝'].includes(t.genreKo), n: 18, byAlbum: true },
+    { id: 'cc-new', name: '크리에이티브 커먼즈 신작', desc: '오늘도 새로 올라오는 자유 음악', match: (t) => t.lic !== 'PD' && t.scene === '현대', n: 26, byAlbum: true },
+  ];
+  L.playlistById = (id) => L.playlists.find((p) => p.id === id);
+  L.playlistTracks = (p) => L.pick(p.match, p.n, p);
+  L.playPlaylist = function (id) {
+    const p = L.playlistById(id);
+    if (!p) return;
+    const list = L.playlistTracks(p);
+    if (list.length) L.player.play(list[0].id, list.map((t) => t.id));
+  };
+
+  /* ---------------- 하단 미니 플레이어 (모든 화면 공용) ---------------- */
+  L.miniPlayer = function () {
+    if (document.querySelector('.miniplayer')) return;
+    const P = L.player;
+    const el = document.createElement('div');
+    el.className = 'miniplayer';
+    el.innerHTML = `
+      <a class="mp-art" data-mp="art" href="#" aria-label="곡 상세"></a>
+      <div class="mp-meta">
+        <a class="mp-title" data-mp="title" href="#">—</a>
+        <span class="mp-artist">재생할 곡을 골라 주세요</span>
+      </div>
+      <div class="mp-seek"><input type="range" min="0" max="1000" value="0" aria-label="재생 위치"><span class="mp-time">0:00</span></div>
+      <div class="mp-ctl">
+        <button type="button" data-mp="prev" aria-label="이전 곡"><svg viewBox="0 0 24 24"><path d="M7 6h2v12H7zM18 6v12l-9-6z"/></svg></button>
+        <button type="button" class="mp-play" data-mp="play" aria-label="재생"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></button>
+        <button type="button" data-mp="next" aria-label="다음 곡"><svg viewBox="0 0 24 24"><path d="M15 6h2v12h-2zM6 6v12l9-6z"/></svg></button>
+      </div>
+      <a class="mp-frame" data-mp="frame" href="frame.html" aria-label="액자 모드"><svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z"/></svg><span>액자</span></a>`;
+    document.body.appendChild(el);
+    document.body.classList.add('has-miniplayer');
+    const q = (k) => el.querySelector('[data-mp="' + k + '"]');
+    const seek = el.querySelector('input');
+    q('play').addEventListener('click', () => P.toggle());
+    q('prev').addEventListener('click', () => P.prev());
+    q('next').addEventListener('click', () => P.next());
+    seek.addEventListener('input', (e) => P.seek(e.target.value / 1000));
+    const paint = (t) => {
+      if (!t) return;
+      el.classList.add('on');
+      q('art').innerHTML = L.cover(t);
+      const href = L.trackHref(t);
+      q('art').href = href;
+      q('title').href = href;
+      q('title').textContent = t.titleKo || t.title;
+      el.querySelector('.mp-artist').textContent = [t.composerKo || t.composer, t.artist].filter(Boolean).join(' · ') || t.genreKo || '';
+      q('frame').href = L.frameHref('shelf:classic', { theme: (localStorage.getItem('letsmusic.frameTheme') || 'lp'), go: 1, start: t.id });
+    };
+    P.on('track', paint);
+    P.on('state', (st) => {
+      el.classList.toggle('playing', st === 'playing');
+      q('play').innerHTML = st === 'playing'
+        ? '<svg viewBox="0 0 24 24"><path d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z"/></svg>'
+        : '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>';
+    });
+    P.on('time', (cur) => {
+      const d = P.audio.duration || (P.current && P.current.dur) || 0;
+      seek.value = d ? Math.round((cur / d) * 1000) : 0;
+      el.querySelector('.mp-time').textContent = L.fmt(cur) + ' / ' + L.fmt(d);
+    });
+    if (P.current) { paint(P.current); el.classList.toggle('playing', P.playing); }
+  };
 
   L.trackHref = (t) => 'player.html?id=' + encodeURIComponent(t.id);
   L.frameHref = (listRef, opts = {}) => {

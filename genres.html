@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#F6F1E6">
+<title>장르 — 국내 음악 · 현대음악 | 렛츠뮤직</title>
+<meta name="description" content="국악·민요·판소리에서 한국 인디, 앰비언트·시네마틱·로파이까지. 렛츠뮤직의 국내 음악과 현대음악을 장르별로 듣습니다.">
+<link rel="stylesheet" href="assets/base.css?v=20261207m">
+<link rel="stylesheet" href="assets/site.css?v=20261207m">
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="index.html"><b>렛츠뮤직</b><span>VINYL ROOM</span></a>
+    <nav aria-label="주요">
+      <a href="index.html">홈</a>
+      <a href="explore.html">탐색</a>
+      <a href="genres.html" aria-current="page">장르</a>
+      <a href="magazine.html">읽을거리</a>
+      <a href="playlists.html">플레이리스트</a>
+      <a href="frame.html">액자</a>
+      <a href="stats.html">통계</a>
+    </nav>
+    <span class="grow"></span>
+    <span class="ticker"><i></i><span id="tickerText">카탈로그 불러오는 중</span></span>
+    <a class="searchbtn" href="explore.html">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="6"/><path d="M13.5 13.5L18 18"/></svg>
+      곡·작곡가 검색
+    </a>
+    <button class="menubtn" id="menuBtn" type="button" aria-label="메뉴" aria-expanded="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+  </div>
+  <div class="mobilenav" id="mobileNav">
+    <a href="index.html">홈</a>
+    <a href="explore.html">탐색</a>
+    <a href="genres.html" aria-current="page">장르</a>
+    <a href="magazine.html">읽을거리</a>
+    <a href="playlists.html">플레이리스트</a>
+    <a href="frame.html">액자</a>
+    <a href="stats.html">통계</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="pagehead">
+    <div class="eyebrow">GENRES · 국내와 현대</div>
+    <h1>장르</h1>
+    <p>국악의 악구에서 한국 인디의 새 앨범까지, 그리고 앰비언트·시네마틱·로파이까지. 지금 렛츠뮤직에서 바로 들을 수 있는 두 개의 큰 흐름입니다.</p>
+  </div>
+
+  <section class="genre-split">
+    <a class="genre-hero kr" href="explore.html?region=KR">
+      <span class="eyebrow">국내 음악 · KOREA</span>
+      <h2>국악에서 힙합까지,<br>지금의 한국</h2>
+      <p>국립국악원이 공개한 민요·판소리·산조·정악, 그리고 가리온·거리의 시인들·파란노을·Huremic까지. 전통과 현재를 한 선반에 놓았습니다.</p>
+      <div class="gstats">
+        <div><b id="krCount">—</b><span>국내 곡</span></div>
+        <div><b id="krGenres">—</b><span>장르</span></div>
+        <div><b id="krHours">—</b><span>시간</span></div>
+      </div>
+      <span class="go">국내 음악 듣기</span>
+    </a>
+    <a class="genre-hero modern" href="explore.html?scene=%ED%98%84%EB%8C%80">
+      <span class="eyebrow">현대음악 · CONTEMPORARY</span>
+      <h2>앰비언트에서 시네마틱까지,<br>지금 만들어진 소리</h2>
+      <p>넷레이블과 로열티프리 라이브러리에서 모은 현대음악. 작업을 위한 앰비언트, 장면을 그리는 시네마틱, 기타가 지형이 되는 포스트록까지.</p>
+      <div class="gstats">
+        <div><b id="mdCount">—</b><span>현대 곡</span></div>
+        <div><b id="mdGenres">—</b><span>장르</span></div>
+        <div><b id="mdHours">—</b><span>시간</span></div>
+      </div>
+      <span class="go">현대음악 듣기</span>
+    </a>
+  </section>
+
+  <section class="band">
+    <div class="band-head">
+      <div><h2>국내 음악</h2><p>국악의 갈래와 한국 대중음악의 장르. 카드를 누르면 그 장르만 모아 봅니다.</p></div>
+      <a class="all" href="magazine.html?cat=%EA%B5%AD%EB%82%B4%20%EC%9D%8C%EC%95%85">국내 음악 읽을거리</a>
+    </div>
+    <div class="genre-grid" id="krGrid"></div>
+  </section>
+
+  <section class="band">
+    <div class="band-head">
+      <div><h2>현대음악</h2><p>2000년대 이후 만들어진 음악, 그리고 오늘 다시 녹음된 클래식.</p></div>
+      <a class="all" href="magazine.html?cat=%ED%98%84%EB%8C%80%EC%9D%8C%EC%95%85">현대음악 읽을거리</a>
+    </div>
+    <div class="genre-grid" id="mdGrid"></div>
+  </section>
+
+  <section class="band">
+    <div class="band-head">
+      <div><h2>추천 선반</h2><p>장르를 고르기 전에, 이 네 선반부터 들어 보세요.</p></div>
+      <a class="all" href="playlists.html">테마 플레이리스트</a>
+    </div>
+    <div id="shelfHolder"></div>
+  </section>
+
+  <section class="band">
+    <div class="band-head">
+      <div><h2>모든 장르</h2><p>카탈로그에 있는 장르 전체. 탐색 화면에서 라이선스·시대·무드와 함께 고를 수 있습니다.</p></div>
+      <a class="all" href="explore.html">전체 카탈로그</a>
+    </div>
+    <div class="fgroup" id="allGenres" style="gap:8px"></div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap cols">
+    <span>렛츠뮤직 — 국내 음악 · 현대음악</span>
+    <span id="footCounts">—</span>
+    <a href="https://archive.org" target="_blank" rel="noopener">음원 원본: Internet Archive · 국립국악원 · Musopen</a>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="assets/core.js?v=20261207m"></script>
+<script>
+(function () {
+  const $ = (s) => document.querySelector(s);
+  const P = LM.player;
+  const toast = LM.toast;
+
+  $('#menuBtn').addEventListener('click', () => {
+    const n = $('#mobileNav'); n.classList.toggle('open');
+    $('#menuBtn').setAttribute('aria-expanded', n.classList.contains('open'));
+  });
+
+  const KR_GENRES = [
+    ['민요', '지역마다 다른 사설과 선율', '국립국악원'],
+    ['판소리', '소리와 북의 대화', '국립국악원'],
+    ['산조', '느린 장단에서 몰아침까지', '국립국악원'],
+    ['정가', '가곡·가사·시조', '국립국악원'],
+    ['정악', '궁중과 풍류의 기악', '국립국악원'],
+    ['사물놀이', '꽹과리·장구·북·징', '국립국악원'],
+    ['무악', '굿과 의례의 장단', '국립국악원'],
+    ['잡가', '긴 노래와 재담', '국립국악원'],
+    ['한국 힙합', '한국어 리듬의 현재', '가리온'],
+    ['한국 록', '1999년의 기타', '거리의 시인들'],
+    ['슈게이즈', '기타 노이즈와 한국어', '파란노을'],
+    ['실험', '국악기와 노이즈', 'Huremic'],
+  ];
+  const MD_GENRES = [
+    ['앰비언트', '소리가 배경이 되는 순간', '넷레이블·Kevin MacLeod'],
+    ['시네마틱', '장면을 그리는 스코어', 'Kevin MacLeod'],
+    ['실험', '질감 자체를 듣는 음악', '넷레이블'],
+    ['일렉트로닉', '신시사이저와 리듬', '넷레이블·Kevin MacLeod'],
+    ['로파이', '낮은 음질의 집중', '넷레이블'],
+    ['포스트록', '기타가 지형이 될 때', '넷레이블'],
+    ['미니멀', '적은 음이 만드는 공간', '넷레이블'],
+    ['IDM', '지능형 전자 리듬', '넷레이블'],
+  ];
+
+  let shelves = [];
+  const counts = {};
+
+  function genreTile(g, desc, src, tone) {
+    const n = counts[g] || 0;
+    return `<a class="genre-tile" href="explore.html?g=${encodeURIComponent(g)}">
+      <span class="k">${tone} · ${LM.esc(src)}</span>
+      <h3>${LM.esc(g)}</h3>
+      <p>${LM.esc(desc)}</p>
+      <span class="n"><b>${LM.nf(n)}</b>곡</span>
+    </a>`;
+  }
+
+  function render() {
+    const all = LM.tracks || [];
+    const kr = all.filter((t) => t.region === 'KR');
+    const md = all.filter((t) => t.scene === '현대');
+    counts.clean = 0;
+    all.forEach((t) => { counts[t.genreKo] = (counts[t.genreKo] || 0) + 1; });
+    $('#krCount').textContent = LM.nf(kr.length);
+    $('#krGenres').textContent = new Set(kr.map((t) => t.genreKo)).size;
+    $('#krHours').textContent = Math.round(kr.reduce((a, t) => a + (t.dur || 0), 0) / 3600) + 'h';
+    $('#mdCount').textContent = LM.nf(md.length);
+    $('#mdGenres').textContent = new Set(md.map((t) => t.genreKo)).size;
+    $('#mdHours').textContent = Math.round(md.reduce((a, t) => a + (t.dur || 0), 0) / 3600) + 'h';
+    $('#krGrid').innerHTML = KR_GENRES.map(([g, d, s]) => genreTile(g, d, s, '국내')).join('');
+    $('#mdGrid').innerHTML = MD_GENRES.map(([g, d, s]) => genreTile(g, d, s, '현대')).join('');
+    $('#allGenres').innerHTML = (LM.meta.genres || []).filter(([g]) => g !== '기타')
+      .map(([g, n]) => `<a class="chip" href="explore.html?g=${encodeURIComponent(g)}">${LM.esc(g)} <span style="color:var(--faint)">${LM.nf(n)}</span></a>`).join('');
+    renderShelves();
+  }
+
+  function renderShelves() {
+    const want = ['gugak', 'korea', 'ambient', 'cinematic'];
+    shelves = LM.buildShelves(12).filter((s) => want.includes(s.id));
+    $('#shelfHolder').innerHTML = shelves.map((s) => `
+      <div class="shelf" id="shelf-${s.id}">
+        <div class="shelf-h">
+          <h3>${LM.esc(s.name)}</h3><span class="desc">${LM.esc(s.desc)}</span>
+          <span class="count">${LM.nf(s.total)}곡 중 ${s.ids.length}곡</span>
+          <a class="all" href="${LM.frameHref('shelf:' + s.id, { theme: 'lp', go: 1 })}" style="margin-left:12px;font-size:11px;border-bottom:1px solid var(--rule-2)">액자로</a>
+        </div>
+        <div class="rail">
+          ${s.ids.map((id) => { const t = LM.byId[id]; if (!t) return ''; return `
+            <article class="card" data-id="${t.id}" data-shelf="${s.id}">
+              <div class="art" data-tid="${t.id}">${LM.cover(t)}
+                <button class="play" type="button" data-play="${t.id}" aria-label="${LM.esc(t.titleKo || t.title)} 재생">
+                  <svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>
+                </button>
+                <button class="add" type="button" data-add="${t.id}">＋ 담기</button>
+              </div>
+              <h4>${LM.esc(t.titleKo || t.title)}</h4>
+              <p>${LM.esc(t.artist || t.composerKo || t.composer || '—')}</p>
+              <span class="dur">${t.year || ''} ${t.year ? '· ' : ''}${LM.fmt(t.dur)}</span>
+            </article>`; }).join('')}
+        </div>
+      </div>`).join('') || '<p class="empty">카탈로그를 불러오는 중입니다.</p>';
+  }
+
+  document.addEventListener('click', (e) => {
+    const play = e.target.closest('[data-play]');
+    if (play) {
+      const id = play.dataset.play;
+      const s = shelves.find((x) => x.ids.includes(id));
+      P.play(id, s ? s.ids : null);
+      return;
+    }
+    const add = e.target.closest('[data-add]');
+    if (add) { LM.store.add(add.dataset.add); toast('내 플레이리스트에 담았습니다'); return; }
+    const card = e.target.closest('.card');
+    if (card && !e.target.closest('button')) {
+      const t = LM.byId[card.dataset.id];
+      const s = shelves.find((x) => x.id === card.dataset.shelf);
+      if (t) P.play(t.id, s ? s.ids : null);
+    }
+  });
+
+  async function boot() {
+    LM.miniPlayer();
+    await LM.loadFeatured();
+    render();
+    const full = await LM.loadAll();
+    if (full.length) render();
+    $('#tickerText').innerHTML = `카탈로그 <b class="num">${LM.nf(LM.meta.total)}</b>곡 · 모두 즉시 재생`;
+    $('#footCounts').innerHTML = `카탈로그 <b class="num">${LM.nf(LM.meta.total)}</b>곡 · 국내 <b class="num">${LM.nf((LM.tracks || []).filter((t) => t.region === 'KR').length)}</b>곡`;
+  }
+  boot();
+})();
+</script>
+</body>
+</html>
