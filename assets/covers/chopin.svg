@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-label="쇼팽 전집">
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F4EDDD"/><stop offset="0.62" stop-color="#E7DCC4"/><stop offset="1" stop-color="#EFE6D4"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="600" fill="url(#paper)"/>
+  <circle cx="470" cy="120" r="180" fill="none" stroke="#8A6A3B" stroke-opacity=".28"/>
+  <circle cx="470" cy="120" r="140" fill="none" stroke="#8A6A3B" stroke-opacity=".16"/>
+  <rect x="42" y="42" width="516" height="516" fill="none" stroke="#6B5B41" stroke-opacity=".22"/>
+  <text x="60" y="88" font-family="Helvetica,Arial,sans-serif" font-size="13" letter-spacing="5" fill="#6B5B41" fill-opacity=".75">MUSOPEN · CC0</text>
+  <text x="58" y="330" font-family="Georgia,'Times New Roman',serif" font-size="92" letter-spacing="2" fill="#2F2A20">CHOPIN</text>
+  <line x1="60" y1="366" x2="270" y2="366" stroke="#6B5B41" stroke-opacity=".55"/>
+  <text x="60" y="408" font-family="Georgia,'Times New Roman',serif" font-size="28" fill="#4A4030">The Complete Piano Works</text>
+  <text x="60" y="452" font-family="Helvetica,Arial,sans-serif" font-size="15" letter-spacing="3" fill="#6B5B41" fill-opacity=".8">NOCTURNES · BALLADES · ETUDES</text>
+  <text x="60" y="530" font-family="Georgia,serif" font-size="16" letter-spacing="6" fill="#6B5B41" fill-opacity=".7">LET'S MUSIC</text>
+</svg>

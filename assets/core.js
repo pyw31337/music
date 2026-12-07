@@ -453,7 +453,7 @@
   const inG = (t, ...names) => names.includes(t.genreKo);
   L.shelves = [
     { id: 'classic', name: '클래식의 방', desc: '작곡가가 확인된 기악·관현악', match: (t) => inG(t, '기악', '관현악', '실내악'), perComposer: 2 },
-    { id: 'gugak', name: '국악 — 오늘의 악구', desc: '국립국악원이 공개한 가야금·판소리·민요', match: (t) => t.region === 'KR' && inG(t, '국악', '민요', '판소리', '산조', '정가', '정악', '사물놀이', '무악', '잡가', '구음', '창사', '행악', '독주', '민속악'), perComp: 2 },
+    { id: 'gugak', name: '국악 — 오늘의 악구', desc: '국립국악원이 공개한 가야금·판소리·민요', match: (t) => t.region === 'KR' && inG(t, '국악', '민요', '판소리', '산조', '정가', '정악', '사물놀이', '무악', '잡가', '구음', '창사', '행악', '독주', '민속악'), perComp: 2, perArtist: 2 },
     { id: 'korea', name: '한국의 노래', desc: '힙합·록·슈게이즈, 지금의 한국', match: (t) => t.region === 'KR' && inG(t, '한국 힙합', '한국 록', '슈게이즈', '실험', '한국 인디'), perComp: 2 },
     { id: 'ambient', name: '앰비언트 · 고요', desc: '작업과 밤을 감싸는 현대음악', match: (t) => inG(t, '앰비언트', '드론', '미니멀', '뉴에이지'), perComp: 2 },
     { id: 'cinematic', name: '영화 같은 음악', desc: '장면을 그리는 시네마틱 스코어', match: (t) => inG(t, '시네마틱'), perComp: 2 },
@@ -473,10 +473,16 @@
       // 같은 곡의 다른 녹음이 한 선반을 채우지 않게 제목 기준으로 한 번만
       const seen = new Set();
       const byComposer = new Map();
+      const byArtist = new Map();
       const picked = [];
       for (const t of hits) {
         const key = (t.titleKo || t.title || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
         if (seen.has(key)) continue;
+        if (s.perArtist) {
+          const an = byArtist.get(t.artist || '') || 0;
+          if (an >= s.perArtist) continue;
+          byArtist.set(t.artist || '', an + 1);
+        }
         if ((s.perComposer && t.composer) || s.perComp) {
           const key2 = s.perComposer ? t.composer : (t.album || t.composer || t.artist || '');
           const n = byComposer.get(key2) || 0;
