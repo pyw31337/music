@@ -564,7 +564,9 @@
   function wake() {
     frame.classList.remove('idle');
     clearTimeout(idleT);
-    idleT = setTimeout(() => { if (started && !sheetOpen) frame.classList.add('idle'); }, 3600);
+    idleT = setTimeout(() => {
+      if (started && !sheetOpen && !$('#vizPop').classList.contains('open')) frame.classList.add('idle');
+    }, 3600);
   }
   ['pointermove', 'pointerdown', 'keydown', 'touchstart'].forEach((ev) => addEventListener(ev, wake, { passive: true }));
 
