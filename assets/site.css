@@ -709,19 +709,15 @@ body.has-miniplayer{padding-bottom:92px}
 .lauth-re.big .lauth-re-b{width:40px;height:40px}
 .lauth-re.big .lauth-re-b .lauth-i{width:21px;height:21px}
 @media(max-width:700px){
-  /* 좁은 화면 — ♥ 👎 [이전·재생·다음] 👍 [파형] 한 줄에 가운데 정렬 */
-  .controls{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px}
-  .ctr-side{display:contents}
-  .controls .lauth-slot, .controls .vizpick{flex:none}
-  .ctr-main{order:3;gap:6px}
+  /* 좁은 화면 — ♥ 👎 [이전·재생·다음] 👍 [파형] 한 줄. 좌우 칸을 같은 폭으로 두어 재생 버튼이 정확히 가운데 선다 */
+  .controls{grid-template-columns:1fr auto 1fr;gap:6px}
+  .ctr-main{gap:6px}
   .ctr-main .pbtn{width:54px;height:54px}
   .ctr-main .skip{width:36px;height:36px}
-  .ctr-side.left .lauth-slot:first-child{order:1}
-  .ctr-side.left .lauth-slot:last-child{order:2}
-  .ctr-side.right .lauth-slot{order:4}
-  .ctr-side.right .vol{order:6}
-  .ctr-side.right .vizpick{order:5}
-  .controls .vizpick{order:5;flex:0 0 100%;justify-content:center;margin-top:2px}
+  .ctr-side.left{justify-content:flex-end;gap:2px}
+  .ctr-side.right{justify-content:flex-start;gap:2px}
+  .ctr-side .vol{display:none}
+  .ctr-side .vizpick{margin-left:2px}
   /* 좁은 화면에서는 플레이바를 화면 아래에 고정 — 어디까지 스크롤해도 재생·좋아요·따봉이 손 닿는 곳에 있다 */
   .ppage{padding-bottom:118px}
   .ppage .pbar{position:fixed;left:0;right:0;bottom:0;z-index:45;margin:0;padding:10px clamp(14px,4vw,22px) calc(10px + env(safe-area-inset-bottom));
