@@ -727,7 +727,7 @@ body.has-miniplayer{padding-bottom:92px}
   .ppage .vz-menu{bottom:calc(100% + 10px)}
   .lauth-slot .lauth-like.big,.lauth-re.big .lauth-re-b{width:34px;height:34px}
   .vz-toggle{height:30px;padding:0 8px}
-  .vz-toggle .vz-lbl{display:none}
+  .vz-toggle .vz-lbl,.vz-toggle .vz-now{display:none}   /* 좁은 화면에서는 아이콘+▾ 만 (이름은 패널 안에서) */
 }
 
 /* 파형 선택 — 버튼 하나(현재 모양 + 이름)를 누르면 7종 패널이 열린다 */
