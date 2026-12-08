@@ -559,7 +559,7 @@
     el.innerHTML =
       (label ? `<span class="vz-lbl">${L.esc(label)}</span>` : '') +
       '<div class="vz-chips" role="group" aria-label="파형 스타일">' +
-      VIZ_STYLES.map((s) => `<button type="button" class="vz-chip" data-vz="${s.id}" aria-pressed="false" title="${L.esc(s.name)} · ${L.esc(s.desc)}">` +
+      VIZ_STYLES.map((s) => `<button type="button" class="vz-chip" data-vz="${s.id}" aria-pressed="false" aria-label="${L.esc(s.name)}" title="${L.esc(s.name)} · ${L.esc(s.desc)}">` +
         `<svg class="vz-ic" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${VIZ_ICON[s.id] || ''}</svg>` +
         `<span class="vz-tx">${L.esc(s.name)}</span></button>`).join('') +
       '</div>';
