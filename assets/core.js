@@ -487,21 +487,29 @@
     /* 6. 아크 리플 — 바닥에서 겹겹이 번지는 호 */
     draw_arc(ctx, w, h) {
       const n = this.bars, K = 5;
-      const cx = w / 2, cy = h * 0.98;
-      for (let k = 0; k < K; k++) {
-        const band = this.levels[Math.min(n - 1, Math.round((k / K) * n * 0.65))];
-        const spread = (k + 1) / K;
-        const rx = w * (0.1 + 0.62 * spread) * (0.86 + 0.14 * band);
-        const ry = Math.min(h * 1.15, rx * 0.44) * (0.8 + 0.3 * band);
-        this._a(0.1 + 0.55 * (1 - spread * 0.7) * (0.35 + band));
-        ctx.strokeStyle = this.color;
-        ctx.lineWidth = 1 + (1 - spread) * 1.8;
-        ctx.beginPath(); ctx.ellipse(cx, cy, Math.max(1, rx), Math.max(1, ry), 0, Math.PI, Math.PI * 2); ctx.stroke();
+      const ratio = w / Math.max(1, h);
+      // 넓고 낮은 캔버스에서는 호가 거의 직선이 되므로 물결을 여러 개 놓는다
+      const centers = ratio > 9 ? [0.2, 0.5, 0.8] : (ratio > 6 ? [0.3, 0.7] : [0.5]);
+      const maxR = centers.length > 1 ? Math.min(w * 0.42, h * 3.6) : Math.min(w * 0.62, h * 6.5);
+      const cy = h * 0.98;
+      for (let c = 0; c < centers.length; c++) {
+        const cx = w * centers[c];
+        const gain = centers.length === 3 && c !== 1 ? 0.6 : 1;
+        for (let k = 0; k < K; k++) {
+          const band = this.levels[Math.min(n - 1, Math.round(((c / centers.length) * 0.5 + (k / K) * 0.5) * n))];
+          const spread = (k + 1) / K;
+          const rx = maxR * spread * (0.86 + 0.14 * band);
+          const ry = Math.min(h * 1.12, rx * 0.5) * (0.8 + 0.3 * band);
+          this._a((0.1 + 0.55 * (1 - spread * 0.7) * (0.35 + band)) * gain);
+          ctx.strokeStyle = this.color;
+          ctx.lineWidth = 1 + (1 - spread) * 1.8;
+          ctx.beginPath(); ctx.ellipse(cx, cy, Math.max(1, rx), Math.max(1, ry), 0, Math.PI, Math.PI * 2); ctx.stroke();
+        }
+        const bass = this.levels[Math.min(n - 1, Math.round((c / centers.length) * n))];
+        this._a((0.25 + 0.6 * bass) * gain);
+        ctx.fillStyle = this.color;
+        ctx.beginPath(); ctx.arc(cx, cy - 2, 1.6 + bass * 2.4, 0, Math.PI * 2); ctx.fill();
       }
-      const bass = this.levels[0];
-      this._a(0.25 + 0.6 * bass);
-      ctx.fillStyle = this.color;
-      ctx.beginPath(); ctx.arc(cx, cy - 2, 1.6 + bass * 2.4, 0, Math.PI * 2); ctx.fill();
     }
     /* 7. 오비트 — 궤도를 도는 점들 */
     draw_orbit(ctx, w, h) {
