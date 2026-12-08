@@ -240,6 +240,7 @@
           <svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>
         </button>
         <button class="add" type="button" data-add="${t.id}">＋ 담기</button>
+        <div class="card-acts">${LM.acts(t, { small: true })}</div>
       </div>
       <h4><a href="${LM.trackHref(t)}">${LM.esc(t.titleKo || t.title)}</a></h4>
       <p>${LM.esc(t.artist || t.composerKo || t.composer || '—')}</p>

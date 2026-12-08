@@ -686,3 +686,66 @@ body.has-miniplayer{padding-bottom:92px}
 .subhead p{margin:0;font-size:13px;color:var(--muted);max-width:66ch}
 #queue.is-empty .stack{display:none}
 #queue.is-empty .qlist .empty{padding:20px 0;text-align:left;line-height:1.8}
+
+/* ─────────────────────────────────────────────────────────────
+   플레이어 바 — 일반 음원 사이트 순서(진행 바 위, 가운데 컨트롤)
+   가운데: ♥ 좋아요 · 👎 별로예요 · 이전 · 재생 · 다음 · 👍 추천해요
+   ───────────────────────────────────────────────────────────── */
+.pbar{margin-top:18px}
+.seekline{display:flex;align-items:center;gap:12px;width:100%}
+.seekline .time{min-width:42px;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.seekline .time.end{text-align:right}
+.seekline .seek{flex:1}
+.controls{display:grid;grid-template-columns:minmax(84px,1fr) auto minmax(84px,1fr);align-items:center;gap:10px;margin-top:14px}
+.ctr-side{display:flex;align-items:center;gap:6px;min-width:0}
+.ctr-side.left{justify-content:flex-end}
+.ctr-side.right{justify-content:flex-start}
+.ctr-main{display:flex;align-items:center;justify-content:center;gap:10px}
+.ctr-main .pbtn{width:60px;height:60px}
+.ctr-main .skip{width:40px;height:40px}
+.lauth-slot .lauth-like.big{width:40px;height:40px}
+.lauth-slot .lauth-like.big .lauth-i{width:21px;height:21px}
+.lauth-re.big .lauth-re-b{width:40px;height:40px}
+.lauth-re.big .lauth-re-b .lauth-i{width:21px;height:21px}
+@media(max-width:700px){
+  /* 좁은 화면 — ♥ 👎 [이전·재생·다음] 👍 [파형] 한 줄에 가운데 정렬 */
+  .controls{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px}
+  .ctr-side{display:contents}
+  .controls .lauth-slot, .controls .vizpick{flex:none}
+  .ctr-main{order:3;gap:6px}
+  .ctr-main .pbtn{width:54px;height:54px}
+  .ctr-main .skip{width:36px;height:36px}
+  #trackLike{order:1}
+  #trackDown{order:2}
+  #trackUp{order:4}
+  .vizpick{order:5;margin-left:2px}
+  .lauth-slot .lauth-like.big,.lauth-re.big .lauth-re-b{width:34px;height:34px}
+  .vz-toggle{height:30px;padding:0 8px}
+  .vz-toggle .vz-lbl{display:none}
+}
+
+/* 파형 선택 — 버튼 하나(현재 모양 + 이름)를 누르면 7종 패널이 열린다 */
+.vizpick{position:relative;display:inline-flex;align-items:center;margin-top:0}
+.vz-toggle{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 10px 0 9px;border:1px solid var(--rule);border-radius:999px;background:transparent;color:var(--ink-2);font:inherit;font-size:11.5px;font-weight:650;cursor:pointer}
+.vz-toggle:hover{border-color:var(--rule-2);color:var(--ink)}
+.vz-toggle .vz-lbl{font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);font-weight:700}
+.vz-toggle .vz-ic{width:20px;height:15px;opacity:.8}
+.vz-toggle .vz-caret{font-size:9px;color:var(--faint)}
+.vizpick.open .vz-toggle{border-color:var(--ink);color:var(--ink)}
+.vz-menu{position:absolute;right:0;bottom:calc(100% + 8px);z-index:40;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;min-width:250px;padding:8px;border:1px solid var(--rule);border-radius:14px;background:var(--paper);box-shadow:0 20px 40px -24px rgba(25,23,18,.4)}
+.vz-menu[hidden]{display:none}
+.vz-menu .vz-chip{width:100%;justify-content:flex-start;height:32px;padding:0 10px 0 9px;border-color:transparent;border-radius:9px}
+.vz-menu .vz-chip .vz-tx{display:inline}
+.vz-menu .vz-chip.on{border-color:color-mix(in srgb,var(--ink) 22%,transparent);background:color-mix(in srgb,var(--ink) 6%,transparent)}
+@media(max-width:700px){ .vz-menu{right:auto;left:0;min-width:220px} }
+
+/* 카드 안 좋아요(♥)·취향(👍/👎) — 두 버튼을 한 묶음으로 */
+.lm-acts{display:inline-flex;align-items:center;gap:2px}
+.card .card-acts{position:absolute;left:6px;right:6px;bottom:6px;display:flex;align-items:center;justify-content:space-between;gap:4px;opacity:0;transition:opacity .18s;z-index:3}
+.card:hover .card-acts,.card .card-acts:focus-within{opacity:1}
+@media(hover:none){.card .card-acts{opacity:1}}
+.card-acts .lauth-like,.card-acts .lauth-re-b{background:color-mix(in srgb,var(--paper) 84%,transparent);border-radius:999px;width:28px;height:28px}
+.card-acts .lauth-like .lauth-i,.card-acts .lauth-re-b .lauth-i{width:14px;height:14px}
+/* 미니 플레이어에 좋아요 슬롯 추가 */
+.miniplayer.on{grid-template-columns:52px minmax(0,1fr) minmax(120px,1.1fr) auto auto auto}
+@media(max-width:700px){ .miniplayer.on{grid-template-columns:44px minmax(0,1fr) auto auto} .miniplayer .mp-like{display:none} }

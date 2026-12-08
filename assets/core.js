@@ -556,29 +556,47 @@
     const label = opts.label === undefined ? '파형' : opts.label;
     el.classList.add('vizpick');
     if (opts.className) el.classList.add(opts.className);
+    /* 상시 펼친 7칩 대신, 지금 파형 아이콘 + 이름을 단 버튼 하나. 누르면 7종 패널이 열린다(렛츠아트 효과 버튼과 같은 방식). */
     el.innerHTML =
-      (label ? `<span class="vz-lbl">${L.esc(label)}</span>` : '') +
-      '<div class="vz-chips" role="group" aria-label="파형 스타일">' +
-      VIZ_STYLES.map((s) => `<button type="button" class="vz-chip" data-vz="${s.id}" aria-pressed="false" aria-label="${L.esc(s.name)}" title="${L.esc(s.name)} · ${L.esc(s.desc)}">` +
+      `<button type="button" class="vz-toggle" aria-haspopup="true" aria-expanded="false" title="파형 스타일 바꾸기">
+        <svg class="vz-ic" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${VIZ_ICON[(L.vizStore.get() || '')] || VIZ_ICON[VIZ_STYLES[0].id] || ''}</svg>
+        <span class="vz-lbl">${L.esc(label)}</span><span class="vz-now"></span><span class="vz-caret" aria-hidden="true">▾</span>
+      </button>
+      <div class="vz-menu" role="menu" aria-label="파형 스타일" hidden>` +
+      VIZ_STYLES.map((s) => `<button type="button" class="vz-chip" role="menuitemradio" data-vz="${s.id}" aria-checked="false" aria-label="${L.esc(s.name)}" title="${L.esc(s.name)} · ${L.esc(s.desc)}">` +
         `<svg class="vz-ic" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${VIZ_ICON[s.id] || ''}</svg>` +
         `<span class="vz-tx">${L.esc(s.name)}</span></button>`).join('') +
       '</div>';
+    const toggle = el.querySelector('.vz-toggle');
+    const menu = el.querySelector('.vz-menu');
+    const cur = () => VIZ_STYLES.find((x) => x.id === L.vizStore.get()) || VIZ_STYLES[0];
     const paint = () => {
-      const cur = L.vizStore.get();
+      const c = cur();
       el.querySelectorAll('[data-vz]').forEach((b) => {
-        const on = b.dataset.vz === cur;
+        const on = b.dataset.vz === c.id;
         b.classList.toggle('on', on);
-        b.setAttribute('aria-pressed', String(on));
+        b.setAttribute('aria-checked', String(on));
       });
       const nm = el.querySelector('.vz-now');
-      if (nm) nm.textContent = (VIZ_STYLES.find((x) => x.id === cur) || VIZ_STYLES[0]).name;
+      if (nm) nm.textContent = c.name;
+      const ic = toggle && toggle.querySelector('.vz-ic');
+      if (ic) ic.innerHTML = VIZ_ICON[c.id] || '';
     };
+    const open = (on) => {
+      menu.hidden = !on;
+      el.classList.toggle('open', on);
+      toggle.setAttribute('aria-expanded', String(on));
+    };
+    toggle.addEventListener('click', (e) => { e.stopPropagation(); open(menu.hidden); });
     el.addEventListener('click', (e) => {
       const b = e.target.closest('[data-vz]');
       if (!b) return;
       L.vizStore.set(b.dataset.vz);
       if (opts.onPick) opts.onPick(b.dataset.vz);
+      open(false);
     });
+    document.addEventListener('click', (e) => { if (!el.contains(e.target)) open(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') open(false); });
     document.addEventListener('lm:vizstyle', paint);
     paint();
     return el;
@@ -1002,6 +1020,31 @@
   };
   L.dailyReset = function () { L._daily = null; };
 
+  /* ---------------- 좋아요(♥)와 취향(👍/👎) — 모든 화면 공용 ----------------
+     ♥ 좋아요 = 마이페이지에 모으는 목록(스크랩). 👍 추천해요 · 👎 별로예요 = 취향을 배우는 표시.
+     두 버튼은 모양(하트/따봉)·색·툴팁으로 구분하고, 같은 카드 안에 나란히 둔다. */
+  L.trackTags = function (t) {
+    if (!t) return [];
+    const tags = [];
+    if (t.genreKo) tags.push('장르:' + t.genreKo);
+    if (t.country || t.region) tags.push('국가:' + (t.country || t.region));
+    if (t.lang) tags.push('언어:' + t.lang);
+    (t.moods || []).slice(0, 3).forEach((m) => { if (m) tags.push('무드:' + m); });
+    if (t.era) tags.push('시대:' + t.era);
+    if (t.composerKo || t.composer) tags.push('작곡:' + (t.composerKo || t.composer));
+    return tags;
+  };
+  L.acts = function (t, opts = {}) {
+    if (!window.LetsAuth || !t) return '';
+    const A = window.LetsAuth;
+    const title = t.titleKo || t.title || '';
+    const meta = { title, subtitle: (t.composerKo || t.composer || t.artist || ''), url: location.origin + location.pathname.replace(/[^/]*$/, '') + 'player.html?id=' + encodeURIComponent(t.id), image: (t.cover || t.art || '') };
+    return '<span class="lm-acts' + (opts.cls ? ' ' + opts.cls : '') + '">' +
+      A.likeButton(t.id, Object.assign({ cls: opts.small ? 'sm' : '' }, meta)) +
+      A.prefBar(t.id, { title: meta.title, tags: L.trackTags(t), url: meta.url }) +
+      '</span>';
+  };
+
   /* ---------------- 하단 미니 플레이어 (모든 화면 공용) ---------------- */
   L.miniPlayer = function () {
     if (document.querySelector('.miniplayer')) return;
@@ -1015,6 +1058,7 @@
         <span class="mp-artist">재생할 곡을 골라 주세요</span>
       </div>
       <div class="mp-seek"><input type="range" min="0" max="1000" value="0" aria-label="재생 위치"><span class="mp-time">0:00</span></div>
+      <span class="mp-like" data-mp="like"></span>
       <span class="mp-re" data-mp="re"></span>
       <div class="mp-ctl">
         <button type="button" data-mp="prev" aria-label="이전 곡"><svg viewBox="0 0 24 24"><path d="M7 6h2v12H7zM18 6v12l-9-6z"/></svg></button>
@@ -1041,8 +1085,10 @@
       el.querySelector('.mp-artist').textContent = [t.composerKo || t.composer, t.artist].filter(Boolean).join(' · ') || t.genreKo || '';
       q('frame').href = L.frameHref('shelf:classic', { theme: (localStorage.getItem('letsmusic.frameTheme') || 'lp'), go: 1, start: t.id });
       if (window.LetsAuth) {
-        const re = q('re');
-        if (re) { re.innerHTML = LetsAuth.reactionBar(t.id); LetsAuth.repaint(re); }
+        const re = q('re'); const lk = q('like');
+        if (lk) lk.innerHTML = LetsAuth.likeButton(t.id, { title: t.titleKo || t.title, subtitle: t.composerKo || t.composer || '', url: L.trackHref(t) });
+        if (re) re.innerHTML = LetsAuth.prefBar(t.id, { title: t.titleKo || t.title, tags: L.trackTags(t), url: L.trackHref(t) });
+        LetsAuth.repaint(el);
       }
     };
     P.on('track', paint);
