@@ -698,6 +698,7 @@ body.has-miniplayer{padding-bottom:92px}
 .seekline .seek{flex:1}
 .controls{display:grid;grid-template-columns:minmax(84px,1fr) auto minmax(84px,1fr);align-items:center;gap:10px;margin-top:14px}
 .ctr-side{display:flex;align-items:center;gap:6px;min-width:0}
+.controls .lauth-slot{margin-left:0}   /* SDK 의 .lauth-slot{margin-left:auto} 를 여기서는 쓰지 않는다 */
 .ctr-side.left{justify-content:flex-end}
 .ctr-side.right{justify-content:flex-start}
 .ctr-main{display:flex;align-items:center;justify-content:center;gap:10px}
@@ -718,7 +719,7 @@ body.has-miniplayer{padding-bottom:92px}
   #trackLike{order:1}
   #trackDown{order:2}
   #trackUp{order:4}
-  .vizpick{order:5;margin-left:2px}
+  .controls .vizpick{order:5;flex:0 0 100%;justify-content:center;margin-top:2px}
   .lauth-slot .lauth-like.big,.lauth-re.big .lauth-re-b{width:34px;height:34px}
   .vz-toggle{height:30px;padding:0 8px}
   .vz-toggle .vz-lbl{display:none}
@@ -726,7 +727,8 @@ body.has-miniplayer{padding-bottom:92px}
 
 /* 파형 선택 — 버튼 하나(현재 모양 + 이름)를 누르면 7종 패널이 열린다 */
 .vizpick{position:relative;display:inline-flex;align-items:center;margin-top:0}
-.vz-toggle{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 10px 0 9px;border:1px solid var(--rule);border-radius:999px;background:transparent;color:var(--ink-2);font:inherit;font-size:11.5px;font-weight:650;cursor:pointer}
+.vz-toggle{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 10px 0 9px;border:1px solid var(--rule);border-radius:999px;background:transparent;color:var(--ink-2);font:inherit;font-size:11.5px;font-weight:650;cursor:pointer;white-space:nowrap}
+.vz-toggle .vz-now{max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vz-toggle:hover{border-color:var(--rule-2);color:var(--ink)}
 .vz-toggle .vz-lbl{font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);font-weight:700}
 .vz-toggle .vz-ic{width:20px;height:15px;opacity:.8}
