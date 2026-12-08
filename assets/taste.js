@@ -55,6 +55,14 @@
       // gzip 스트림을 못 쓰는 브라우저·서버
       try { analysis = (await (await fetch('data/analysis.json?v=1')).json()).tracks || {}; } catch (e2) { analysis = {}; }
     }
+    // AI 채널 곡도 같은 모양의 facet으로 합쳐 취향 지도에 쓴다 (data/ai_analysis.json)
+    try {
+      const r = await fetch('data/ai_analysis.json?v=' + ((L && L.cacheKey) || '1'));
+      if (r.ok) {
+        const j = await r.json();
+        analysis = Object.assign({}, analysis, j.tracks || {});
+      }
+    } catch (e) { /* AI 채널 facet이 없으면 카탈로그만으로 계산 */ }
     return analysis;
   }
 

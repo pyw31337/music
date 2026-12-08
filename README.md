@@ -15,6 +15,7 @@
 | `genres.html` | **장르** — 국내 음악(국악·민요·판소리·한국 인디)과 현대음악(앰비언트·시네마틱·로파이) 허브 |
 | `magazine.html` | **읽을거리** — 17편의 글. 모든 글에 실제 카탈로그 곡 선반이 붙어 바로 재생 |
 | `playlists.html` | **플레이리스트** — 국악 산책부터 쇼팽의 밤까지 열두 개의 테마 |
+| `ai.html` | **AI 채널** — 렛츠뮤직이 직접 생성한 로파이·앰비언트·재즈·포커스 BGM 12곡(전곡 CC0). 컬렉션 4개·곡별 생성 프롬프트 공개 |
 | `player.html` | 곡 상세(해설·메타·가사·출처·관련 읽을거리)와 같은 선반의 다음 곡 |
 | `stats.html` | 수집 현황(장르·연대·라이선스·범위·출처·작곡가·재생 가능률) |
 | `taste.html` | **내 취향** — 좋아요·싫어요의 공통 요소(장르·국가·언어·보컬·비트·음색·악기)로 취향 지도와 맞춤 추천 |
@@ -31,9 +32,21 @@
 - `data/analysis.json.gz` — 곡별 다차원 분석(장르·국가·언어·보컬·BPM·음색·무드·악기·키워드). `scripts/analyze_tracks.py`가 만들고 `auto_collect.sh`가 매일 갱신
 - `data/analysis_summary.json` — 분석 커버리지·분포(보고·검증용, 사이트에서는 내려받지 않음)
 - `data/art_feed.json` — 렛츠아트 그림 피드 캐시
+- `data/ai_channel.json` — AI 채널 12곡(제목·BPM·무드·악기·길이·생성 프롬프트·라이선스). `audio/ai-channel/*.mp3`(128 kbps, −16 LUFS), 표지 `assets/covers/ai/*.webp`
+- `data/ai_analysis.json` — AI 채널 곡의 취향 분석용 facet. `taste.js`가 카탈로그 분석과 합쳐 쓴다
 - `data/catalog.json.gz` — 이전 원장(레거시, 화면 미사용)
 
 수집·검증·일일 파이프라인은 [docs/PLAYABLE_PIPELINE.md](docs/PLAYABLE_PIPELINE.md) 참고.
+
+## AI 채널
+
+유튜브·스트리밍의 AI 음원을 긁어오는 방식은 약관과 저작권 리스크가 있어 쓰지 않습니다. 대신 `media-generation`의 `music` CLI로 장르·악기·BPM·무드를 지정해 직접 생성한 12곡을 `audio/ai-channel/`에 두고, `data/ai_channel.json`이 카탈로그와 **별도 목록**으로 설명합니다.
+
+- 화면: `ai.html` (컬렉션 4개·전체 목록·좋아요·액자 모드). 홈의 `#aichannel` 밴드와 상단 메뉴가 진입점
+- 로더: `LM.loadAiChannel()` — `LM.ai`에 담고 `LM.byId`에만 등록한다. `LM.tracks`(쇼핑 선반·통계·취향 모수)는 건드리지 않는다
+- 액자 모드: `frame.html?list=ai:all` 또는 `list=ai:dawn|focus|acoustic|neon`
+- 라이선스: 자체 생성물을 CC0 1.0으로 공개. 곡별 프롬프트는 `ai.html#about` 표와 `data/ai_channel.json`의 `prompt`에 그대로 남긴다
+- 다시 만들기: `scripts/gen_ai_channel.sh <번호>` (워크스페이스 루트에서 실행)
 
 ## 계정과 개인화
 

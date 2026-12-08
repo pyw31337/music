@@ -43,6 +43,7 @@
       <a href="genres.html">장르</a>
       <a href="magazine.html">읽을거리</a>
       <a href="playlists.html">플레이리스트</a>
+      <a href="ai.html">AI 채널</a>
       <a href="frame.html">액자</a>
       <a href="stats.html">통계</a>
       <a href="#" data-lauth="panel" title="내 활동·알림·설정">마이페이지</a>
@@ -58,6 +59,7 @@
     <a href="genres.html">장르</a>
     <a href="magazine.html">읽을거리</a>
     <a href="playlists.html">플레이리스트</a>
+    <a href="ai.html">AI 채널</a>
     <a href="frame.html">액자</a>
     <a href="stats.html">통계</a>
     <a href="#" data-lauth="panel" title="내 활동·알림·설정">마이페이지</a>
@@ -120,7 +122,7 @@
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="assets/core.js?v=20261207m"></script>
+<script src="assets/core.js?v=20261208c"></script>
 <script src="assets/myplaylists.js?v=20261208a"></script>
 <script>
 (function () {
@@ -138,6 +140,13 @@
   P.use(viz);
 
   function sameShelf(t) {
+    if (t.channel === 'ai') {
+      const mine = (LM.aiCollections || []).find((x) => x.ids.includes(t.id));
+      const ids = mine ? mine.ids.slice() : (LM.ai || []).map((x) => x.id);
+      const at = ids.indexOf(t.id);
+      if (at > 0) ids.splice(at, 1), ids.unshift(t.id);
+      return ids;
+    }
     const hits = (LM.tracks || []).filter((x) => x.genreKo === t.genreKo);
     hits.sort((a, b) => LM.quality(b) - LM.quality(a));
     return hits.slice(0, 24).map((x) => x.id);
@@ -178,6 +187,12 @@
     ].map(([k, v]) => `<div><dt>${k}</dt><dd>${LM.esc(v)}</dd></div>`).join('');
     $('#lic').innerHTML = `<i></i>${LM.esc(t.lic || 'PD')} · ${LM.esc(t.licKo || '퍼블릭 도메인')}`;
     $('#srclink').href = t.page; $('#srcBtn').href = t.page;
+    if (t.channel === 'ai') {
+      $('#srclink').textContent = 'AI 채널 안내 ↗';
+      $('#srcBtn').textContent = 'AI 채널 안내 ↗';
+      $('#srclink').removeAttribute('target');
+      $('#srcBtn').removeAttribute('target');
+    }
     $('#tDur').textContent = LM.fmt(t.dur);
     $('#lyrics').innerHTML = t.lyrics
       ? `<details class="lyrics" open><summary>가사 · ${LM.esc(t.lyrics.lang)}</summary><div class="lyric-body">
@@ -185,8 +200,7 @@
            ${t.lyrics.ko ? `<div class="ko">${t.lyrics.ko.map((l) => `<div>${LM.esc(l)}</div>`).join('')}</div>` : ''}
            ${t.lyrics.credit ? `<p class="credit">${LM.esc(t.lyrics.credit)}</p>` : ''}</div></details>`
       : `<p class="no-lyric">기악곡 — 연결된 가사가 없습니다.</p>`;
-    $('#frameBtn').href = LM.frameHref('track:' + t.id, { theme: 'lp', go: 1, start: t.id });
-    $('#addBtn').textContent = LM.store.has(t.id) ? '✓ 담김' : '＋ 플레이리스트';
+    $('#frameBtn').href = LM.frameHref('track:' + t.id, { theme: 'lp', go: 1, start: t.id });    $('#addBtn').textContent = LM.store.has(t.id) ? '✓ 담김' : '＋ 플레이리스트';
     if (window.LetsAuth) {
       const tr = document.getElementById('trackRe');
       if (tr) tr.innerHTML = LetsAuth.reactionBar(t.id, { cls: 'big' });
@@ -251,6 +265,7 @@
   (async function boot() {
     await LM.loadFeatured();
     await LM.loadAll();
+    if (!LM.ai.length) await LM.loadAiChannel();
     const id = LM.qs('id');
     const t = (id && LM.byId[id]) || LM.tracks.find((x) => x.composer) || LM.tracks[0];
     if (!t) { $('#title').textContent = '카탈로그를 불러오지 못했습니다'; return; }

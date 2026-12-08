@@ -44,6 +44,7 @@
       <a href="genres.html">장르</a>
       <a href="magazine.html">읽을거리</a>
       <a href="playlists.html">플레이리스트</a>
+      <a href="ai.html">AI 채널</a>
       <a href="frame.html">액자</a>
       <a href="stats.html">통계</a>
       <a href="#" data-lauth="panel" title="내 활동·알림·설정">마이페이지</a>
@@ -63,6 +64,7 @@
     <a href="genres.html">장르</a>
     <a href="magazine.html">읽을거리</a>
     <a href="playlists.html">플레이리스트</a>
+    <a href="ai.html">AI 채널</a>
     <a href="frame.html">액자</a>
     <a href="stats.html">통계</a>
     <a href="#" data-lauth="panel" title="내 활동·알림·설정">마이페이지</a>
@@ -180,6 +182,17 @@
     </div>
   </section>
 
+  <section class="band" id="aichannel">
+    <div class="band-head">
+      <div>
+        <h2>AI 채널 · 직접 만든 음악</h2>
+        <p>유튜브 스크래핑 없이 생성한 로파이·앰비언트·재즈 12곡. 기존 카탈로그와 선반을 나눠 두었습니다.</p>
+      </div>
+      <a class="all" href="ai.html">AI 채널 열기</a>
+    </div>
+    <div id="aiRail"><div class="shelf"><div class="shelf-h"><span class="desc">AI 채널 불러오는 중…</span></div></div></div>
+  </section>
+
   <section class="band" id="magazine">
     <div class="band-head">
       <div>
@@ -241,7 +254,7 @@
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="assets/core.js?v=20261207m"></script>
+<script src="assets/core.js?v=20261208c"></script>
 <script src="assets/myplaylists.js?v=20261208a"></script>
 <script>
 (function () {
@@ -449,6 +462,7 @@
     const play = e.target.closest('[data-play]');
     if (play) {
       const id = play.dataset.play;
+      if ((LM.aiById || {})[id]) { P.play(id, (LM.ai || []).map((x) => x.id)); return; }
       const shelf = shelfData.find((s) => s.ids.includes(id));
       P.play(id, shelf ? shelf.ids : P.queue);
       return;
@@ -469,6 +483,7 @@
     const card = e.target.closest('.card');
     if (card && !e.target.closest('button')) {
       const t = LM.byId[card.dataset.id];
+      if (card.dataset.ai === '1') { P.play(t.id, (LM.ai || []).map((x) => x.id)); return; }
       const shelf = shelfData.find((s) => s.id === card.dataset.shelf);
       if (shelf) { currentShelf = shelf.id; P.play(t.id, shelf.ids); } else P.play(t.id, P.queue);
       updateFrameGo();
@@ -545,6 +560,26 @@
     } catch (e) { /* 매거진이 없으면 밴드를 비워 둔다 */ }
   }
 
+  /* ---- AI 채널 선반 (기존 카탈로그와 분리) ---- */
+  function renderAiRail() {
+    const ai = LM.ai || [];
+    if (!ai.length) { $('#aiRail').innerHTML = ''; return; }
+    const pick = ai.slice(0, 6);
+    $('#aiRail').innerHTML = `<div class="shelf">
+      <div class="rail">${pick.map((t) => `
+        <article class="card" data-id="${t.id}" data-ai="1">
+          <div class="art" data-tid="${t.id}">${LM.cover(t)}
+            <button class="play" type="button" data-play="${t.id}" aria-label="${LM.esc(t.titleKo || t.title)} 재생">
+              <svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></button>
+            <button class="add" type="button" data-add="${t.id}">＋ 담기</button>
+          </div>
+          <h4>${LM.esc(t.titleKo || t.title)}</h4>
+          <p>${LM.esc([t.genreKo, t.bpm ? t.bpm + ' BPM' : ''].filter(Boolean).join(' · '))}</p>
+          <span class="dur">${LM.esc((t.moods || [])[0] || '')} ${t.moods && t.moods.length ? '· ' : ''}${LM.fmt(t.dur)}</span>
+        </article>`).join('')}</div>
+    </div>`;
+  }
+
   function updateTicker() {
     const m = LM.meta || {};
     paintWorlds();
@@ -576,6 +611,7 @@
       updateFrameGo();
     }
     const full = await LM.loadAll();
+    renderAiRail();
     if (full.length) {
       updateTicker();
       paintWorlds();

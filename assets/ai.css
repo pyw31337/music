@@ -1,0 +1,149 @@
+/* 렛츠뮤직 — AI 채널 전용 화면 (ai.html)
+   기존 사이트 토큰(--paper/--ink/--serif)만 쓰고, 박스 대신 구분선과 여백으로 나눈다. */
+
+.aiwrap { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+
+/* ---------- 히어로 ---------- */
+.aihero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: clamp(24px, 4vw, 56px); align-items: end; padding: clamp(28px, 4.6vw, 64px) 0 clamp(22px, 3vw, 40px); }
+.aihero-copy { min-width: 0; }
+.aihero .kicker { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.aihero .kicker .lab { font-size: 10px; font-weight: 700; letter-spacing: .22em; color: var(--paper-3); background: var(--teal); padding: 4px 8px 3px; }
+.aihero .kicker .sub { font-size: 11px; letter-spacing: .16em; color: var(--faint); text-transform: uppercase; }
+.aihero h1 { font-family: var(--serif); font-weight: 400; font-size: clamp(34px, 5.6vw, 66px); line-height: 1.04; letter-spacing: -.03em; margin: 18px 0 0; }
+.aihero h1 em { font-style: italic; color: var(--accent); }
+.aihero .lede { margin: 18px 0 0; max-width: 46ch; font-size: 14.5px; line-height: 1.8; color: var(--ink-2); }
+.aihero .acts { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 24px; }
+.aibtn { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: 999px; background: var(--ink); color: var(--paper-3); font-size: 13px; font-weight: 600; letter-spacing: .01em; }
+.aibtn svg { width: 15px; height: 15px; fill: currentColor; }
+.aibtn:hover { background: var(--accent); }
+.aibtn.ghost { background: none; color: var(--ink); box-shadow: inset 0 0 0 1px var(--rule-2); font-weight: 500; }
+.aibtn.ghost:hover { background: var(--paper-2); color: var(--ink); }
+.aihero .facts { display: flex; flex-wrap: wrap; gap: 0 26px; margin-top: 26px; border-top: 1px solid var(--rule); padding-top: 14px; }
+.aihero .facts div { display: flex; align-items: baseline; gap: 7px; padding: 4px 0; }
+.aihero .facts b { font-family: var(--serif); font-weight: 400; font-size: 24px; letter-spacing: -.02em; }
+.aihero .facts span { font-size: 10.5px; letter-spacing: .12em; color: var(--faint); text-transform: uppercase; }
+.aihero .facts div { gap: 5px; }
+
+/* 지금 재생 카드 — 테두리 없이 그림자와 여백만 */
+.nowcard { min-width: 0; }
+.nowcard .cov { position: relative; width: 100%; aspect-ratio: 1; overflow: hidden; background: var(--paper-2); box-shadow: 0 2px 4px rgba(25,23,18,.08), 0 30px 60px -40px rgba(25,23,18,.7); }
+.nowcard .cov img { width: 100%; height: 100%; object-fit: cover; }
+.nowcard .cov .badge-ai { position: absolute; left: 12px; top: 12px; font-size: 9.5px; font-weight: 700; letter-spacing: .2em; color: var(--ink); background: rgba(246,241,230,.9); padding: 4px 8px; }
+.nowcard .meta { padding-top: 14px; }
+.nowcard .meta .t { font-family: var(--serif); font-size: 24px; line-height: 1.2; letter-spacing: -.02em; margin: 0; }
+.nowcard .meta .t a:hover { color: var(--accent); }
+.nowcard .meta .s { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+.nowcard .transport { display: flex; align-items: center; gap: 6px; margin-top: 12px; }
+.nowcard .transport .tp { width: 44px; height: 44px; border-radius: 50%; background: var(--ink); color: var(--paper); display: grid; place-items: center; flex: none; }
+.nowcard .transport .tp svg { width: 15px; height: 15px; fill: currentColor; }
+.nowcard .transport .sk { width: 32px; height: 32px; display: grid; place-items: center; color: var(--ink-2); }
+.nowcard .transport .sk svg { width: 15px; height: 15px; fill: currentColor; }
+.nowcard .transport .tm { margin-left: auto; font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.nowcard .bar { height: 2px; background: var(--rule-2); margin-top: 10px; position: relative; }
+.nowcard .bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--ink); }
+.nowcard .foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+.nowcard .foot .lk { min-height: 32px; display: flex; align-items: center; }
+.nowcard .foot .addrow { font-size: 11.5px; color: var(--muted); border-bottom: 1px solid var(--rule-2); padding-bottom: 1px; }
+.nowcard .foot .addrow:hover { color: var(--ink); border-color: var(--ink); }
+
+/* ---------- 원칙 띠 ---------- */
+.aiprinciples { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule); margin: clamp(20px, 3vw, 34px) 0 clamp(30px, 4.4vw, 56px); }
+.aiprinciples div { min-width: 0; padding: 22px 24px 24px 0; }
+.aiprinciples div + div { border-left: 1px solid var(--rule); padding-left: 24px; }
+.aiprinciples b { display: block; font-family: var(--serif); font-size: 17px; font-weight: 400; letter-spacing: -.01em; }
+.aiprinciples p { margin: 6px 0 0; font-size: 12.5px; line-height: 1.72; color: var(--muted); }
+
+/* ---------- 밴드 ---------- */
+.aiband { margin-bottom: clamp(34px, 5vw, 64px); }
+.aiband > .bh { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; flex-wrap: wrap; margin-bottom: 18px; }
+.aiband > .bh h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(23px, 3vw, 34px); letter-spacing: -.02em; line-height: 1.1; margin: 0; }
+.aiband > .bh p { margin: 6px 0 0; font-size: 12.5px; color: var(--muted); }
+.aiband > .bh .all { font-size: 11.5px; letter-spacing: .1em; color: var(--muted); border-bottom: 1px solid var(--rule-2); padding-bottom: 2px; white-space: nowrap; }
+.aiband .playall { font-size: 11.5px; letter-spacing: .08em; color: var(--ink); display: inline-flex; align-items: center; gap: 6px; }
+.aiband .playall svg { width: 11px; height: 11px; fill: currentColor; }
+.aiband .playall:hover { color: var(--accent); }
+
+.airail { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(14px, 2.2vw, 26px); align-items: start; }
+.airail .card { flex: none; width: 100%; }
+@media (max-width: 860px) { .airail { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 380px) { .airail { gap: 12px; } }
+
+/* ---------- 전체 목록 ---------- */
+.ailist { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
+.airow { display: grid; grid-template-columns: 26px 54px minmax(0, 1fr) 88px 74px auto; gap: 14px; align-items: center; padding: 11px 2px; border-bottom: 1px solid var(--rule); }
+.airow:hover { background: rgba(255,255,255,.45); }
+.airow .n { font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.airow .th { width: 54px; height: 54px; overflow: hidden; background: var(--paper-2); position: relative; }
+.airow .th button { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(25,23,18,.0); transition: background .2s; }
+.airow .th button svg { width: 14px; height: 14px; fill: var(--paper-3); opacity: 0; transition: opacity .2s; filter: drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
+.airow:hover .th button { background: rgba(25,23,18,.32); }
+.airow:hover .th button svg { opacity: 1; }
+.airow .tt { min-width: 0; }
+.airow .tt b { display: block; font-size: 13.5px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.airow .tt b a:hover { color: var(--accent); }
+.airow .tt span { display: block; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.airow .tags { font-size: 10.5px; letter-spacing: .04em; color: var(--faint); font-variant-numeric: tabular-nums; }
+.airow .dur { font-size: 11.5px; color: var(--faint); text-align: right; font-variant-numeric: tabular-nums; }
+.airow .act { display: flex; align-items: center; gap: 4px; justify-content: flex-end; }
+.airow .act .lk { display: flex; align-items: center; min-height: 30px; }
+.airow .act .add { font-size: 10.5px; letter-spacing: .06em; color: var(--muted); padding: 5px 8px; border: 1px solid var(--rule-2); white-space: nowrap; }
+.airow .act .add:hover { color: var(--ink); border-color: var(--ink); }
+.airow.playing { background: rgba(47,94,95,.06); }
+.airow.playing .n { color: var(--teal); }
+
+/* ---------- 제작 방식·라이선스 ---------- */
+.aiabout { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(24px, 4vw, 56px); align-items: start; border-top: 1px solid var(--ink); padding-top: clamp(22px, 3vw, 34px); }
+.aiabout h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(24px, 3.2vw, 38px); letter-spacing: -.025em; line-height: 1.12; margin: 0 0 14px; }
+.aiabout p { font-size: 13.5px; line-height: 1.8; color: var(--ink-2); margin: 0 0 12px; }
+.aiabout .lic { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+.aiabout .lic .cc { display: inline-flex; align-items: center; gap: 8px; border: 1px solid rgba(47,94,95,.5); color: var(--teal); padding: 6px 11px; font-size: 11px; letter-spacing: .06em; }
+.aiabout .lic a { font-size: 11.5px; color: var(--muted); border-bottom: 1px solid var(--rule-2); padding-bottom: 1px; }
+.aipolicy { list-style: none; margin: 4px 0 0; padding: 0; }
+.aipolicy li { position: relative; padding: 9px 0 9px 18px; border-top: 1px solid var(--rule); font-size: 12.5px; line-height: 1.7; color: var(--ink-2); }
+.aipolicy li::before { content: "—"; position: absolute; left: 0; top: 9px; color: var(--faint); }
+.aipolicy li:last-child { border-bottom: 1px solid var(--rule); }
+.aistat { display: flex; gap: 26px; flex-wrap: wrap; margin: 20px 0 0; }
+.aistat div b { display: block; font-family: var(--serif); font-size: 28px; font-weight: 400; letter-spacing: -.02em; line-height: 1; }
+.aistat div span { font-size: 10.5px; letter-spacing: .12em; color: var(--faint); text-transform: uppercase; }
+
+/* 프롬프트 표 */
+.promptbox { margin-top: clamp(30px, 4vw, 52px); }
+.promptbox h3 { font-family: var(--serif); font-weight: 400; font-size: 20px; letter-spacing: -.01em; margin: 0 0 4px; }
+.promptbox .hint { font-size: 11.5px; color: var(--faint); margin: 0 0 12px; }
+.promptbox table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.promptbox th { text-align: left; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); font-weight: 600; padding: 0 12px 8px 0; border-bottom: 1px solid var(--ink); }
+.promptbox td { padding: 11px 12px 11px 0; border-bottom: 1px solid var(--rule); vertical-align: top; font-size: 11.5px; line-height: 1.6; color: var(--muted); }
+.promptbox td.name { color: var(--ink); font-size: 12.5px; font-weight: 600; }
+.promptbox td.name span { display: block; font-weight: 400; font-size: 10.5px; color: var(--faint); letter-spacing: .04em; }
+.promptbox td.p { font-size: 11px; color: var(--muted); word-break: break-word; }
+.promptbox col.c1 { width: 22%; }
+.promptbox col.c2 { width: 14%; }
+.promptbox col.c3 { width: 64%; }
+
+.aifoot { border-top: 1px solid var(--ink); margin-top: clamp(34px, 5vw, 60px); padding: 22px 0 8px; display: flex; gap: 18px; justify-content: space-between; flex-wrap: wrap; font-size: 11.5px; color: var(--faint); }
+.aifoot a { color: var(--muted); border-bottom: 1px solid var(--rule-2); }
+.aifoot a:hover { color: var(--ink); }
+
+/* ---------- 좁은 화면 ---------- */
+@media (max-width: 900px) {
+  .aihero { grid-template-columns: minmax(0, 1fr); align-items: start; }
+  .nowcard { max-width: 420px; }
+  .aiabout { grid-template-columns: minmax(0, 1fr); }
+  .aiprinciples { grid-template-columns: minmax(0, 1fr); }
+  .aiprinciples div { padding: 16px 0 18px; }
+  .aiprinciples div + div { border-left: 0; border-top: 1px solid var(--rule); padding-left: 0; }
+}
+@media (max-width: 680px) {
+  .aiwrap { padding: 0 16px; }
+  .airow { grid-template-columns: 20px 46px minmax(0, 1fr) auto; gap: 10px; }
+  .airow .th { width: 46px; height: 46px; }
+  .airow .tags, .airow .dur { display: none; }
+  .airow .act .add { display: none; }
+  .promptbox table, .promptbox col { table-layout: auto; }
+  .promptbox col.c1, .promptbox col.c2, .promptbox col.c3 { width: auto; }
+  .promptbox thead { display: none; }
+  .promptbox tr { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  .promptbox td { border: 0; padding: 0; }
+  .promptbox td.p { margin-top: 4px; }
+  .aihero .facts { gap: 0 18px; }
+}
