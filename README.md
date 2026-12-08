@@ -22,7 +22,7 @@
 
 ## 데이터
 
-- `data/playable_catalog.json.gz` — 재생 검증된 카탈로그 (2026-12-08 기준 7,174곡·424시간·작곡가 63명, 그중 AI 음원 1,026곡)
+- `data/playable_catalog.json.gz` — 재생 검증된 카탈로그 (2026-12-08 기준 7,174곡·420시간·작곡가 63명, 그중 AI 음원 1,026곡)
 - `data/featured.json` — 첫 화면용 경량 목록
 - `data/curation.json` — 사람이 쓴 한글 제목·작품 해설
 - `data/modern_catalog.json.gz` — 현대음악·국내 앨범(Kevin MacLeod·Musopen·가리온·거리의 시인들·파란노을·Huremic)
