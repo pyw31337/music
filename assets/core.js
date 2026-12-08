@@ -421,9 +421,9 @@
       const n = this.bars, mid = h / 2, step = w / Math.max(1, n - 1);
       const up = [], dn = [];
       for (let i = 0; i < n; i++) {
-        const a = Math.max(0.02, this.levels[i]);
-        up.push([i * step, mid - a * h * 0.44]);
-        dn.push([i * step, mid + a * h * 0.74]);
+        const a = Math.pow(Math.max(0.02, this.levels[i]), 1.12);
+        up.push([i * step, mid - a * h * 0.36]);
+        dn.push([i * step, mid + a * h * 0.42]);
       }
       const g = ctx.createLinearGradient(0, 0, 0, h);
       g.addColorStop(0, hexA(this.color, 0.05));
@@ -448,13 +448,9 @@
       const pts = [], echo = [];
       for (let i = 0; i < n; i++) {
         const a = Math.max(0.015, this.levels[i]);
-        pts.push([i * step, mid - a * h * 0.42]);
-        echo.push([i * step, mid + a * h * 0.2]);
+        pts.push([i * step, mid - a * h * 0.36]);
+        echo.push([i * step, mid + a * h * 0.16]);
       }
-      ctx.setLineDash([1, 6]); ctx.lineWidth = 1;
-      ctx.strokeStyle = hexA(this.color, 0.3);
-      ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(w, mid); ctx.stroke();
-      ctx.setLineDash([]);
       ctx.lineJoin = 'round'; ctx.lineCap = 'round';
       ctx.beginPath(); this._smooth(ctx, echo, true);
       ctx.strokeStyle = hexA(this.color, 0.18); ctx.lineWidth = 1; ctx.stroke();
@@ -478,11 +474,11 @@
         const lv = Math.max(0.02, this.levels[Math.min(n - 1, Math.round((i / Math.max(1, cols - 1)) * (n - 1)))]);
         for (let r = 0; r < rows; r++) {
           const mid = (rows - 1) / 2;
-          const spread = (r - mid) * lv * ch * 0.22;
+          const spread = (r - mid) * lv * ch * 0.3;
           const sway = Math.sin(this.t * 1.5 + i * 0.42 + r * 0.9 + this.seed) * ch * 0.06;
           const x = cw * (i + 0.5);
           const y = ch * (r + 0.5) + spread + sway;
-          const rr = 0.9 + lv * (2.6 - Math.abs(r - mid) * 0.5);
+          const rr = 1 + lv * (3.6 - Math.abs(r - mid) * 0.7);
           this._a(0.12 + 0.85 * lv * (1 - Math.abs(r - mid) * 0.18));
           ctx.beginPath(); ctx.arc(x, y, Math.max(0.7, rr), 0, Math.PI * 2); ctx.fill();
         }
