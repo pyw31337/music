@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0.0",
   "service": "music",
-  "observed_at": "2026-12-07T21:02:20.690977+00:00",
-  "run_id": "music-20261207T210220.690977+0000-56ab4db368",
+  "observed_at": "2026-12-08T21:01:53.502711+00:00",
+  "run_id": "music-20261208T210153.502711+0000-5e89dda39d",
   "note": "Collected and quality-reviewed locally on the iMac; only the compressed public catalog and aggregate telemetry are published. Raw catalog remains on the external LETS data volume.",
   "stages": {
     "collect": {
@@ -17,20 +17,20 @@
     },
     "analyze": {
       "status": "success",
-      "ok": 17941,
+      "ok": 18532,
       "fail": 0
     },
     "quality": {
       "blocking_issue_count": 0,
-      "quality_issue_count": 25186,
+      "quality_issue_count": 25779,
       "status": "degraded",
       "legacy_warning_counts": {
         "mojibake_titles": 3,
         "metadata_only_works_without_recordings": 315,
         "recordings_needing_rights_review": 6973,
-        "spoken_word_hidden_from_music_shelves": 269,
-        "unverified_creator_credits": 17626,
-        "machine_translation_drafts": 40
+        "spoken_word_hidden_from_music_shelves": 271,
+        "unverified_creator_credits": 18217,
+        "machine_translation_drafts": 54
       },
       "catalog_validation": "structural validation passed; quality warnings describe rights and metadata review queues",
       "artifact": true
@@ -41,9 +41,9 @@
     }
   },
   "counts": {
-    "records": 17941,
+    "records": 18532,
     "increment": 0,
-    "recordings": 17626,
-    "compressed_bytes": 1587401
+    "recordings": 18217,
+    "compressed_bytes": 1647169
   }
 }
