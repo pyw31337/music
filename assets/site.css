@@ -656,7 +656,7 @@ body.has-miniplayer{padding-bottom:92px}
 .cover-gen.km .cg-name{display:block;position:relative;z-index:1;font-size:7cqw;letter-spacing:.08em;text-transform:uppercase;opacity:.6;margin-top:2%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* AI · CC0 배지 — 카드·상세에서만 작게 구분한다 */
 .ai-badge{position:absolute;top:9px;left:9px;z-index:2;font-size:9px;font-weight:700;letter-spacing:.1em;
-  text-transform:uppercase;color:var(--ink-2);background:rgba(246,241,230,.92);border:1px solid rgba(25,23,18,.12);
+  text-transform:uppercase;color:var(--ink-2);background:color-mix(in srgb, var(--paper-2, #f6f1e6) 92%, transparent);border:1px solid var(--rule, rgba(25,23,18,.12));
   border-radius:2px;padding:3px 6px;line-height:1;pointer-events:none}
 .ai-badge.inline{position:static;display:inline-block;margin-left:8px;vertical-align:1px;background:none;border-color:var(--rule);color:var(--faint);font-weight:600}
 .cover-gen.ai .cg-imp{letter-spacing:.16em}
@@ -758,3 +758,13 @@ body.has-miniplayer{padding-bottom:92px}
 /* 미니 플레이어에 좋아요 슬롯 추가 */
 .miniplayer.on{grid-template-columns:52px minmax(0,1fr) minmax(120px,1.1fr) auto auto auto}
 @media(max-width:700px){ .miniplayer.on{grid-template-columns:44px minmax(0,1fr) auto auto} .miniplayer .mp-like{display:none} }
+
+/* ---------- 다크 모드 (피클 앱 기준: 바탕 #121212 · 서피스 #1C1C1E · 본문 #F4F4F5) ----------
+   음반 커버의 따뜻한 잉크색은 커버 안(장식)에만 남기고, 화면 UI는 중립 다크로 간다. */
+html[data-theme="dark"]{
+  color-scheme: dark;
+  --cg-ink: #E8E2D2;
+  --sans: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif;
+}
+html[data-theme="dark"] body{ background:#121212; background-image:none; color:#F4F4F5; }
+html[data-theme="dark"] .ai-badge{ color:#C4C4CA; }
