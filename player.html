@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#F6F1E6">
 <title>곡 — 렛츠뮤직</title>
-<link rel="stylesheet" href="assets/base.css?v=20261207m">
-<link rel="stylesheet" href="assets/site.css?v=20261207m">
+<link rel="stylesheet" href="assets/base.css?v=20261208a">
+<link rel="stylesheet" href="assets/site.css?v=20261208a">
 <link rel="stylesheet" href="assets/lets-extras.css?v=sso2">
 <!-- brand:brand-2026-12-07 -->
 <link rel="icon" href="./favicon.ico" sizes="any">
@@ -120,7 +120,7 @@
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="assets/core.js?v=20261207m"></script>
+<script src="assets/core.js?v=20261208a"></script>
 <script src="assets/myplaylists.js?v=20261208a"></script>
 <script>
 (function () {
@@ -166,7 +166,7 @@
     $('#bigcover').innerHTML = LM.cover(t);
     $('#bigcover').dataset.tid = t.id;
     $('#coverNote').textContent = [t.source, t.lic, t.year ? t.year + '년' : ''].filter(Boolean).join(' · ');
-    $('#topMeta').textContent = `${t.genreKo || '음악'} · ${t.era || ''} · ${LM.fmt(t.dur)}`;
+    $('#topMeta').innerHTML = `${LM.esc(t.genreKo || '음악')} · ${LM.esc(t.era || '')} · ${LM.fmt(t.dur)}${LM.aiBadge(t, 'inline')}`;
     $('#title').textContent = t.titleKo || t.title;
     const sameName = t.artist && t.composer && t.artist.trim().toLowerCase() === t.composer.trim().toLowerCase();
     $('#byline').innerHTML = `<b>${LM.esc(t.composerKo || t.composer || t.artist || '연주자 미상')}</b>${t.composer ? ' · ' + LM.esc(t.composer) : ''}${t.artist && t.composer && !sameName ? '<br>' + LM.esc(t.artist) : ''}`;
@@ -175,9 +175,11 @@
       ['작곡', t.composer || '—'], ['연주', t.artist || '—'], ['수록', t.album || t.part || '—'],
       ['연대', t.year ? t.year + '년' : (t.era || '연도 미상')], ['장르', t.genreKo || '—'], ['무드', (t.moods || []).join(' · ') || '—'],
       ['출처', t.source || 'Internet Archive'], ['검증', '재생 가능 확인 (' + (t.added || '—') + ')'],
-    ].map(([k, v]) => `<div><dt>${k}</dt><dd>${LM.esc(v)}</dd></div>`).join('');
+    ].concat(t.source_type === 'ai' ? [['제작', 'AI 생성' + (t.ai_model ? ' · ' + t.ai_model : '') + ' · CC0']] : []).map(([k, v]) => `<div><dt>${k}</dt><dd>${LM.esc(v)}</dd></div>`).join('');
     $('#lic').innerHTML = `<i></i>${LM.esc(t.lic || 'PD')} · ${LM.esc(t.licKo || '퍼블릭 도메인')}`;
     $('#srclink').href = t.page; $('#srcBtn').href = t.page;
+    $('#srclink').textContent = t.source_type === 'ai' ? '출처 · 원본 컬렉션 ↗' : '원본 아카이브 ↗';
+    $('#srcBtn').textContent = t.source_type === 'ai' ? '출처 보기 ↗' : '원본 보기 ↗';
     $('#tDur').textContent = LM.fmt(t.dur);
     $('#lyrics').innerHTML = t.lyrics
       ? `<details class="lyrics" open><summary>가사 · ${LM.esc(t.lyrics.lang)}</summary><div class="lyric-body">

@@ -1,0 +1,1505 @@
+{
+ "name": "Open Lo-Fi",
+ "repo": "https://github.com/btahir/open-lofi",
+ "release": "https://github.com/btahir/open-lofi/releases/latest/download/openlofi.zip",
+ "license": "CC0-1.0",
+ "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+ "model": "Suno v5",
+ "count": 166,
+ "tracks": [
+  {
+   "file": "rain-off-the-neon-signs.mp3",
+   "title": "Rain Off the Neon Signs",
+   "category": "late-night",
+   "dur": 118.0,
+   "kbps": 182,
+   "I": -12.1,
+   "size": 2688870
+  },
+  {
+   "file": "last-train-home.mp3",
+   "title": "Last Train Home",
+   "category": "late-night",
+   "dur": 184.8,
+   "kbps": 177,
+   "I": -13.6,
+   "size": 4083678
+  },
+  {
+   "file": "rooftop-static-dreams.mp3",
+   "title": "Rooftop Static Dreams",
+   "category": "late-night",
+   "dur": 145.0,
+   "kbps": 199,
+   "I": -13.8,
+   "size": 3611670
+  },
+  {
+   "file": "electric-puddles.mp3",
+   "title": "Electric Puddles",
+   "category": "late-night",
+   "dur": 139.9,
+   "kbps": 180,
+   "I": -14.5,
+   "size": 3152310
+  },
+  {
+   "file": "blinds-and-headlights.mp3",
+   "title": "Blinds and Headlights",
+   "category": "late-night",
+   "dur": 138.9,
+   "kbps": 176,
+   "I": -13.2,
+   "size": 3063462
+  },
+  {
+   "file": "antenna-after-midnight.mp3",
+   "title": "Antenna After Midnight",
+   "category": "late-night",
+   "dur": 166.5,
+   "kbps": 171,
+   "I": -13.2,
+   "size": 3562014
+  },
+  {
+   "file": "platform-after-rain.mp3",
+   "title": "Platform After Rain",
+   "category": "late-night",
+   "dur": 173.6,
+   "kbps": 158,
+   "I": -12.6,
+   "size": 3423582
+  },
+  {
+   "file": "3-am-echoes.mp3",
+   "title": "3 AM Echoes",
+   "category": "late-night",
+   "dur": 97.1,
+   "kbps": 170,
+   "I": -14.6,
+   "size": 2058870
+  },
+  {
+   "file": "elevator-to-the-moon.mp3",
+   "title": "Elevator To the Moon",
+   "category": "late-night",
+   "dur": 169.1,
+   "kbps": 186,
+   "I": -15.5,
+   "size": 3935070
+  },
+  {
+   "file": "headlights-on-the-divider.mp3",
+   "title": "Headlights on the Divider",
+   "category": "late-night",
+   "dur": 183.4,
+   "kbps": 169,
+   "I": -13.4,
+   "size": 3880206
+  },
+  {
+   "file": "midnight-window-glow.mp3",
+   "title": "Midnight Window Glow",
+   "category": "late-night",
+   "dur": 135.2,
+   "kbps": 172,
+   "I": -13.9,
+   "size": 2914326
+  },
+  {
+   "file": "midnight-on-my-mind.mp3",
+   "title": "Midnight on My Mind",
+   "category": "late-night",
+   "dur": 133.7,
+   "kbps": 180,
+   "I": -14.7,
+   "size": 3005334
+  },
+  {
+   "file": "high-rise-haze.mp3",
+   "title": "High Rise Haze",
+   "category": "late-night",
+   "dur": 128.2,
+   "kbps": 183,
+   "I": -13.7,
+   "size": 2937654
+  },
+  {
+   "file": "warm-mile-markers.mp3",
+   "title": "Warm Mile Markers",
+   "category": "late-night",
+   "dur": 172.4,
+   "kbps": 173,
+   "I": -13.9,
+   "size": 3727710
+  },
+  {
+   "file": "last-call-at-table-nine.mp3",
+   "title": "Last Call at Table Nine",
+   "category": "late-night",
+   "dur": 198.0,
+   "kbps": 192,
+   "I": -13.5,
+   "size": 4749462
+  },
+  {
+   "file": "half-empty-coupe.mp3",
+   "title": "Half Empty Coupe",
+   "category": "late-night",
+   "dur": 194.8,
+   "kbps": 160,
+   "I": -13.6,
+   "size": 3887286
+  },
+  {
+   "file": "empty-street-static.mp3",
+   "title": "Empty Street Static",
+   "category": "late-night",
+   "dur": 99.7,
+   "kbps": 190,
+   "I": -15.5,
+   "size": 2374038
+  },
+  {
+   "file": "streetlights-in-the-rearview.mp3",
+   "title": "Streetlights in the Rearview",
+   "category": "late-night",
+   "dur": 134.9,
+   "kbps": 165,
+   "I": -14.8,
+   "size": 2786262
+  },
+  {
+   "file": "breezy-afternoon-terrace.mp3",
+   "title": "Breezy Afternoon Terrace",
+   "category": "jazzhop",
+   "dur": 89.8,
+   "kbps": 171,
+   "I": -13.2,
+   "size": 1923870
+  },
+  {
+   "file": "ashes-in-the-coffee-cup.mp3",
+   "title": "Ashes in the Coffee Cup",
+   "category": "jazzhop",
+   "dur": 131.8,
+   "kbps": 169,
+   "I": -14.7,
+   "size": 2789502
+  },
+  {
+   "file": "dust-and-hardcovers.mp3",
+   "title": "Dust and Hardcovers",
+   "category": "jazzhop",
+   "dur": 212.2,
+   "kbps": 186,
+   "I": -12.0,
+   "size": 4943310
+  },
+  {
+   "file": "saxophone-in-the-rain.mp3",
+   "title": "Saxophone in the Rain",
+   "category": "jazzhop",
+   "dur": 98.8,
+   "kbps": 164,
+   "I": -14.2,
+   "size": 2028438
+  },
+  {
+   "file": "last-call-in-c-minor.mp3",
+   "title": "Last Call in C Minor",
+   "category": "jazzhop",
+   "dur": 137.8,
+   "kbps": 195,
+   "I": -13.9,
+   "size": 3359478
+  },
+  {
+   "file": "velvet-cigarette-haze.mp3",
+   "title": "Velvet Cigarette Haze",
+   "category": "jazzhop",
+   "dur": 152.3,
+   "kbps": 180,
+   "I": -14.4,
+   "size": 3430422
+  },
+  {
+   "file": "candlelit-at-70-bpm.mp3",
+   "title": "Candlelit at 70 BPM",
+   "category": "jazzhop",
+   "dur": 121.6,
+   "kbps": 167,
+   "I": -14.4,
+   "size": 2534742
+  },
+  {
+   "file": "midnight-amber-room.mp3",
+   "title": "Midnight Amber Room",
+   "category": "jazzhop",
+   "dur": 145.2,
+   "kbps": 180,
+   "I": -13.1,
+   "size": 3258654
+  },
+  {
+   "file": "stacks-of-quiet-books.mp3",
+   "title": "Stacks of Quiet Books",
+   "category": "jazzhop",
+   "dur": 179.6,
+   "kbps": 179,
+   "I": -11.9,
+   "size": 4011342
+  },
+  {
+   "file": "rain-on-the-boulevard.mp3",
+   "title": "Rain on the Boulevard",
+   "category": "jazzhop",
+   "dur": 89.9,
+   "kbps": 167,
+   "I": -15.3,
+   "size": 1872918
+  },
+  {
+   "file": "harbor-before-words.mp3",
+   "title": "Harbor Before Words",
+   "category": "jazzhop",
+   "dur": 146.0,
+   "kbps": 174,
+   "I": -14.0,
+   "size": 3171990
+  },
+  {
+   "file": "linen-and-limoncello.mp3",
+   "title": "Linen and Limoncello",
+   "category": "jazzhop",
+   "dur": 114.9,
+   "kbps": 187,
+   "I": -13.5,
+   "size": 2684502
+  },
+  {
+   "file": "almost-floating.mp3",
+   "title": "Almost Floating",
+   "category": "ambient-lofi",
+   "dur": 202.2,
+   "kbps": 179,
+   "I": -14.4,
+   "size": 4530654
+  },
+  {
+   "file": "deep-space-loop.mp3",
+   "title": "Deep Space Loop",
+   "category": "ambient-lofi",
+   "dur": 160.0,
+   "kbps": 180,
+   "I": -14.0,
+   "size": 3597270
+  },
+  {
+   "file": "first-light-on-the-ridge.mp3",
+   "title": "First Light on the Ridge",
+   "category": "ambient-lofi",
+   "dur": 157.6,
+   "kbps": 186,
+   "I": -15.9,
+   "size": 3658374
+  },
+  {
+   "file": "warm-constellations.mp3",
+   "title": "Warm Constellations",
+   "category": "ambient-lofi",
+   "dur": 112.0,
+   "kbps": 178,
+   "I": -13.2,
+   "size": 2485302
+  },
+  {
+   "file": "misty-mountain-sunrise.mp3",
+   "title": "Misty Mountain Sunrise",
+   "category": "ambient-lofi",
+   "dur": 140.0,
+   "kbps": 181,
+   "I": -14.2,
+   "size": 3170262
+  },
+  {
+   "file": "tide-pools-at-twilight.mp3",
+   "title": "Tide Pools at Twilight",
+   "category": "ambient-lofi",
+   "dur": 189.6,
+   "kbps": 180,
+   "I": -15.4,
+   "size": 4256598
+  },
+  {
+   "file": "underwater-dreamscape.mp3",
+   "title": "Underwater Dreamscape",
+   "category": "ambient-lofi",
+   "dur": 211.5,
+   "kbps": 177,
+   "I": -13.2,
+   "size": 4687302
+  },
+  {
+   "file": "blue-below-the-surface.mp3",
+   "title": "Blue Below the Surface",
+   "category": "ambient-lofi",
+   "dur": 177.8,
+   "kbps": 184,
+   "I": -14.0,
+   "size": 4079910
+  },
+  {
+   "file": "drifting-through-fog.mp3",
+   "title": "Drifting Through Fog",
+   "category": "ambient-lofi",
+   "dur": 185.0,
+   "kbps": 168,
+   "I": -14.6,
+   "size": 3889158
+  },
+  {
+   "file": "stained-glass-static.mp3",
+   "title": "Stained Glass Static",
+   "category": "ambient-lofi",
+   "dur": 170.7,
+   "kbps": 165,
+   "I": -14.7,
+   "size": 3525990
+  },
+  {
+   "file": "moonlit-moss.mp3",
+   "title": "Moonlit Moss",
+   "category": "ambient-lofi",
+   "dur": 152.6,
+   "kbps": 152,
+   "I": -13.3,
+   "size": 2892102
+  },
+  {
+   "file": "cathedral-hiss.mp3",
+   "title": "Cathedral Hiss",
+   "category": "ambient-lofi",
+   "dur": 207.7,
+   "kbps": 173,
+   "I": -14.9,
+   "size": 4500942
+  },
+  {
+   "file": "ghosts-on-the-hillside.mp3",
+   "title": "Ghosts on the Hillside",
+   "category": "ambient-lofi",
+   "dur": 199.6,
+   "kbps": 173,
+   "I": -14.6,
+   "size": 4307478
+  },
+  {
+   "file": "satellite-lullaby.mp3",
+   "title": "Satellite Lullaby",
+   "category": "ambient-lofi",
+   "dur": 124.5,
+   "kbps": 178,
+   "I": -13.8,
+   "size": 2773974
+  },
+  {
+   "file": "glasshouse-ghosts.mp3",
+   "title": "Glasshouse Ghosts",
+   "category": "ambient-lofi",
+   "dur": 173.5,
+   "kbps": 180,
+   "I": -14.0,
+   "size": 3898446
+  },
+  {
+   "file": "orbiting-in-silence.mp3",
+   "title": "Orbiting in Silence",
+   "category": "ambient-lofi",
+   "dur": 158.7,
+   "kbps": 180,
+   "I": -13.5,
+   "size": 3564054
+  },
+  {
+   "file": "green-after-midnight.mp3",
+   "title": "Green After Midnight",
+   "category": "ambient-lofi",
+   "dur": 184.8,
+   "kbps": 141,
+   "I": -13.9,
+   "size": 3258342
+  },
+  {
+   "file": "sea-glass-evening.mp3",
+   "title": "Sea Glass Evening",
+   "category": "ambient-lofi",
+   "dur": 224.3,
+   "kbps": 178,
+   "I": -14.3,
+   "size": 5000358
+  },
+  {
+   "file": "soft-weightless-hours.mp3",
+   "title": "Soft Weightless Hours",
+   "category": "ambient-lofi",
+   "dur": 222.7,
+   "kbps": 167,
+   "I": -14.6,
+   "size": 4640502
+  },
+  {
+   "file": "aurora-on-mute.mp3",
+   "title": "Aurora on Mute",
+   "category": "ambient-lofi",
+   "dur": 177.7,
+   "kbps": 157,
+   "I": -14.7,
+   "size": 3489414
+  },
+  {
+   "file": "polar-afterglow.mp3",
+   "title": "Polar Afterglow",
+   "category": "ambient-lofi",
+   "dur": 299.4,
+   "kbps": 182,
+   "I": -12.8,
+   "size": 6799710
+  },
+  {
+   "file": "glow-on-the-overpass.mp3",
+   "title": "Glow on the Overpass",
+   "category": "chillhop",
+   "dur": 159.9,
+   "kbps": 153,
+   "I": -14.6,
+   "size": 3066246
+  },
+  {
+   "file": "window-seat-daydream.mp3",
+   "title": "Window Seat Daydream",
+   "category": "chillhop",
+   "dur": 140.0,
+   "kbps": 160,
+   "I": -12.9,
+   "size": 2805030
+  },
+  {
+   "file": "dust-on-the-morning-keys.mp3",
+   "title": "Dust on the Morning Keys",
+   "category": "chillhop",
+   "dur": 152.8,
+   "kbps": 170,
+   "I": -13.2,
+   "size": 3244566
+  },
+  {
+   "file": "sunset-offbeat.mp3",
+   "title": "Sunset Offbeat",
+   "category": "chillhop",
+   "dur": 159.0,
+   "kbps": 183,
+   "I": -13.9,
+   "size": 3627030
+  },
+  {
+   "file": "sidewalk-slow-jam.mp3",
+   "title": "Sidewalk Slow Jam",
+   "category": "chillhop",
+   "dur": 134.6,
+   "kbps": 192,
+   "I": -13.0,
+   "size": 3239286
+  },
+  {
+   "file": "porchlight-golden-hour.mp3",
+   "title": "Porchlight Golden Hour",
+   "category": "chillhop",
+   "dur": 129.9,
+   "kbps": 172,
+   "I": -12.7,
+   "size": 2799942
+  },
+  {
+   "file": "dusk-between-stoops.mp3",
+   "title": "Dusk Between Stoops",
+   "category": "chillhop",
+   "dur": 132.2,
+   "kbps": 163,
+   "I": -13.3,
+   "size": 2687238
+  },
+  {
+   "file": "soft-gold-sky.mp3",
+   "title": "Soft Gold Sky",
+   "category": "chillhop",
+   "dur": 142.9,
+   "kbps": 157,
+   "I": -14.5,
+   "size": 2799846
+  },
+  {
+   "file": "summer-curbside-glow.mp3",
+   "title": "Summer Curbside Glow",
+   "category": "funk-soul",
+   "dur": 144.7,
+   "kbps": 201,
+   "I": -13.1,
+   "size": 3632118
+  },
+  {
+   "file": "dust-on-the-needle.mp3",
+   "title": "Dust on the Needle",
+   "category": "funk-soul",
+   "dur": 168.9,
+   "kbps": 160,
+   "I": -14.3,
+   "size": 3383574
+  },
+  {
+   "file": "burnt-sunset-groove.mp3",
+   "title": "Burnt Sunset Groove",
+   "category": "funk-soul",
+   "dur": 212.5,
+   "kbps": 185,
+   "I": -13.2,
+   "size": 4912662
+  },
+  {
+   "file": "basement-groove-86.mp3",
+   "title": "Basement Groove 86",
+   "category": "funk-soul",
+   "dur": 114.3,
+   "kbps": 167,
+   "I": -14.0,
+   "size": 2383158
+  },
+  {
+   "file": "roller-rink-reverie.mp3",
+   "title": "Roller Rink Reverie",
+   "category": "funk-soul",
+   "dur": 125.0,
+   "kbps": 165,
+   "I": -13.6,
+   "size": 2574342
+  },
+  {
+   "file": "peach-cobbler-static.mp3",
+   "title": "Peach Cobbler Static",
+   "category": "funk-soul",
+   "dur": 193.0,
+   "kbps": 154,
+   "I": -14.3,
+   "size": 3705822
+  },
+  {
+   "file": "smoke-in-the-orange-sky.mp3",
+   "title": "Smoke in the Orange Sky",
+   "category": "funk-soul",
+   "dur": 159.8,
+   "kbps": 184,
+   "I": -14.5,
+   "size": 3679206
+  },
+  {
+   "file": "mirrorball-slow-roll.mp3",
+   "title": "Mirrorball Slow Roll",
+   "category": "funk-soul",
+   "dur": 138.6,
+   "kbps": 186,
+   "I": -14.7,
+   "size": 3215718
+  },
+  {
+   "file": "cassette-basement-bounce.mp3",
+   "title": "Cassette Basement Bounce",
+   "category": "funk-soul",
+   "dur": 183.8,
+   "kbps": 172,
+   "I": -13.8,
+   "size": 3952950
+  },
+  {
+   "file": "dusty-jukebox-heart.mp3",
+   "title": "Dusty Jukebox Heart",
+   "category": "funk-soul",
+   "dur": 156.9,
+   "kbps": 173,
+   "I": -12.7,
+   "size": 3390678
+  },
+  {
+   "file": "grandmas-kitchen-on-sunday.mp3",
+   "title": "Grandmas Kitchen on Sunday",
+   "category": "funk-soul",
+   "dur": 216.3,
+   "kbps": 177,
+   "I": -14.8,
+   "size": 4788294
+  },
+  {
+   "file": "neon-on-the-diner-floor.mp3",
+   "title": "Neon on the Diner Floor",
+   "category": "funk-soul",
+   "dur": 149.8,
+   "kbps": 170,
+   "I": -13.7,
+   "size": 3183894
+  },
+  {
+   "file": "motel-soul-radio.mp3",
+   "title": "Motel Soul Radio",
+   "category": "funk-soul",
+   "dur": 159.9,
+   "kbps": 173,
+   "I": -13.4,
+   "size": 3467382
+  },
+  {
+   "file": "block-party-slow-jam.mp3",
+   "title": "Block Party Slow Jam",
+   "category": "funk-soul",
+   "dur": 148.4,
+   "kbps": 189,
+   "I": -13.3,
+   "size": 3510198
+  },
+  {
+   "file": "mat-and-morning-light.mp3",
+   "title": "Mat and Morning Light",
+   "category": "activities",
+   "dur": 198.7,
+   "kbps": 167,
+   "I": -13.2,
+   "size": 4154622
+  },
+  {
+   "file": "hour-between-clicks.mp3",
+   "title": "Hour Between Clicks",
+   "category": "activities",
+   "dur": 223.7,
+   "kbps": 172,
+   "I": -14.5,
+   "size": 4808142
+  },
+  {
+   "file": "cursor-after-midnight.mp3",
+   "title": "Cursor After Midnight",
+   "category": "activities",
+   "dur": 232.4,
+   "kbps": 159,
+   "I": -14.3,
+   "size": 4627158
+  },
+  {
+   "file": "quiet-lungs-quiet-light.mp3",
+   "title": "Quiet Lungs Quiet Light",
+   "category": "activities",
+   "dur": 151.1,
+   "kbps": 169,
+   "I": -14.8,
+   "size": 3195510
+  },
+  {
+   "file": "first-coffee-thoughts.mp3",
+   "title": "First Coffee Thoughts",
+   "category": "activities",
+   "dur": 94.6,
+   "kbps": 189,
+   "I": -14.7,
+   "size": 2240502
+  },
+  {
+   "file": "dust-in-the-curtains.mp3",
+   "title": "Dust in the Curtains",
+   "category": "activities",
+   "dur": 185.9,
+   "kbps": 167,
+   "I": -14.6,
+   "size": 3888006
+  },
+  {
+   "file": "terminal-rain.mp3",
+   "title": "Terminal Rain",
+   "category": "activities",
+   "dur": 123.8,
+   "kbps": 171,
+   "I": -14.4,
+   "size": 2650566
+  },
+  {
+   "file": "sunrise-stretch-flow.mp3",
+   "title": "Sunrise Stretch Flow",
+   "category": "activities",
+   "dur": 189.0,
+   "kbps": 167,
+   "I": -12.9,
+   "size": 3956166
+  },
+  {
+   "file": "kettle-before-work.mp3",
+   "title": "Kettle Before Work",
+   "category": "activities",
+   "dur": 147.3,
+   "kbps": 185,
+   "I": -14.3,
+   "size": 3408294
+  },
+  {
+   "file": "coffee-ring-notebook.mp3",
+   "title": "Coffee Ring Notebook",
+   "category": "activities",
+   "dur": 130.6,
+   "kbps": 165,
+   "I": -14.4,
+   "size": 2698566
+  },
+  {
+   "file": "continue-screen-dreams.mp3",
+   "title": "Continue Screen Dreams",
+   "category": "activities",
+   "dur": 95.2,
+   "kbps": 158,
+   "I": -13.0,
+   "size": 1873926
+  },
+  {
+   "file": "margin-notes-at-dusk.mp3",
+   "title": "Margin Notes at Dusk",
+   "category": "activities",
+   "dur": 135.0,
+   "kbps": 171,
+   "I": -15.3,
+   "size": 2881686
+  },
+  {
+   "file": "watercolors-by-the-window.mp3",
+   "title": "Watercolors By the Window",
+   "category": "activities",
+   "dur": 116.6,
+   "kbps": 173,
+   "I": -14.4,
+   "size": 2528982
+  },
+  {
+   "file": "graphite-in-the-quiet.mp3",
+   "title": "Graphite in the Quiet",
+   "category": "activities",
+   "dur": 130.8,
+   "kbps": 185,
+   "I": -14.3,
+   "size": 3019518
+  },
+  {
+   "file": "graphite-mornings.mp3",
+   "title": "Graphite Mornings",
+   "category": "activities",
+   "dur": 130.3,
+   "kbps": 176,
+   "I": -14.6,
+   "size": 2866230
+  },
+  {
+   "file": "brushstrokes-and-rain.mp3",
+   "title": "Brushstrokes and Rain",
+   "category": "activities",
+   "dur": 146.3,
+   "kbps": 170,
+   "I": -15.7,
+   "size": 3112494
+  },
+  {
+   "file": "dog-eared-pages.mp3",
+   "title": "Dog Eared Pages",
+   "category": "activities",
+   "dur": 167.8,
+   "kbps": 176,
+   "I": -13.0,
+   "size": 3702726
+  },
+  {
+   "file": "sunday-light-through-lace.mp3",
+   "title": "Sunday Light Through Lace",
+   "category": "activities",
+   "dur": 134.3,
+   "kbps": 160,
+   "I": -14.5,
+   "size": 2689974
+  },
+  {
+   "file": "pancakes-in-the-sun.mp3",
+   "title": "Pancakes in the Sun",
+   "category": "activities",
+   "dur": 107.7,
+   "kbps": 164,
+   "I": -14.6,
+   "size": 2211654
+  },
+  {
+   "file": "morning-pages.mp3",
+   "title": "Morning Pages",
+   "category": "activities",
+   "dur": 133.3,
+   "kbps": 185,
+   "I": -13.3,
+   "size": 3076182
+  },
+  {
+   "file": "butter-and-windowlight.mp3",
+   "title": "Butter and Windowlight",
+   "category": "activities",
+   "dur": 128.0,
+   "kbps": 195,
+   "I": -15.9,
+   "size": 3118854
+  },
+  {
+   "file": "faded-corners-of-the-page.mp3",
+   "title": "Faded Corners of the Page",
+   "category": "activities",
+   "dur": 142.4,
+   "kbps": 179,
+   "I": -14.4,
+   "size": 3184854
+  },
+  {
+   "file": "2-am-debug-loop.mp3",
+   "title": "2 AM Debug Loop",
+   "category": "activities",
+   "dur": 117.8,
+   "kbps": 158,
+   "I": -15.0,
+   "size": 2333286
+  },
+  {
+   "file": "stacks-of-quiet-hours.mp3",
+   "title": "Stacks of Quiet Hours",
+   "category": "activities",
+   "dur": 139.9,
+   "kbps": 192,
+   "I": -14.0,
+   "size": 3356910
+  },
+  {
+   "file": "morning-in-the-hiss.mp3",
+   "title": "Morning in the Hiss",
+   "category": "activities",
+   "dur": 136.8,
+   "kbps": 171,
+   "I": -15.2,
+   "size": 2926470
+  },
+  {
+   "file": "pixel-quest-save-point.mp3",
+   "title": "Pixel Quest Save Point",
+   "category": "activities",
+   "dur": 84.9,
+   "kbps": 159,
+   "I": -13.7,
+   "size": 1690278
+  },
+  {
+   "file": "chapter-by-lamplight.mp3",
+   "title": "Chapter By Lamplight",
+   "category": "activities",
+   "dur": 136.0,
+   "kbps": 185,
+   "I": -15.7,
+   "size": 3141462
+  },
+  {
+   "file": "penciled-sunbeams.mp3",
+   "title": "Penciled Sunbeams",
+   "category": "activities",
+   "dur": 121.4,
+   "kbps": 168,
+   "I": -14.6,
+   "size": 2553366
+  },
+  {
+   "file": "exhale-the-morning.mp3",
+   "title": "Exhale the Morning",
+   "category": "activities",
+   "dur": 199.9,
+   "kbps": 162,
+   "I": -11.9,
+   "size": 4046982
+  },
+  {
+   "file": "candle-wax-heart.mp3",
+   "title": "Candle Wax Heart",
+   "category": "soul-rnb",
+   "dur": 166.0,
+   "kbps": 201,
+   "I": -14.3,
+   "size": 4174230
+  },
+  {
+   "file": "barefoot-in-the-kitchen.mp3",
+   "title": "Barefoot in the Kitchen",
+   "category": "soul-rnb",
+   "dur": 137.1,
+   "kbps": 201,
+   "I": -13.4,
+   "size": 3438486
+  },
+  {
+   "file": "record-player-embrace.mp3",
+   "title": "Record Player Embrace",
+   "category": "soul-rnb",
+   "dur": 117.0,
+   "kbps": 189,
+   "I": -14.0,
+   "size": 2768166
+  },
+  {
+   "file": "envelope-on-the-bed.mp3",
+   "title": "Envelope on the Bed",
+   "category": "soul-rnb",
+   "dur": 176.1,
+   "kbps": 173,
+   "I": -13.6,
+   "size": 3798294
+  },
+  {
+   "file": "skyline-and-satin.mp3",
+   "title": "Skyline and Satin",
+   "category": "soul-rnb",
+   "dur": 119.9,
+   "kbps": 185,
+   "I": -14.3,
+   "size": 2768598
+  },
+  {
+   "file": "slow-dance-in-the-living-room.mp3",
+   "title": "Slow Dance in the Living Room",
+   "category": "soul-rnb",
+   "dur": 96.5,
+   "kbps": 193,
+   "I": -12.9,
+   "size": 2329350
+  },
+  {
+   "file": "polaroids-in-a-shoebox.mp3",
+   "title": "Polaroids in A Shoebox",
+   "category": "soul-rnb",
+   "dur": 163.9,
+   "kbps": 190,
+   "I": -12.7,
+   "size": 3883158
+  },
+  {
+   "file": "slow-dancing-by-the-stove.mp3",
+   "title": "Slow Dancing By the Stove",
+   "category": "soul-rnb",
+   "dur": 181.9,
+   "kbps": 185,
+   "I": -13.0,
+   "size": 4207422
+  },
+  {
+   "file": "golden-afternoon-groove.mp3",
+   "title": "Golden Afternoon Groove",
+   "category": "soul-rnb",
+   "dur": 155.6,
+   "kbps": 193,
+   "I": -13.8,
+   "size": 3762846
+  },
+  {
+   "file": "3am-sink-light.mp3",
+   "title": "3AM Sink Light",
+   "category": "soul-rnb",
+   "dur": 98.6,
+   "kbps": 174,
+   "I": -13.3,
+   "size": 2145366
+  },
+  {
+   "file": "old-photos-new-heart.mp3",
+   "title": "Old Photos New Heart",
+   "category": "soul-rnb",
+   "dur": 146.2,
+   "kbps": 183,
+   "I": -12.8,
+   "size": 3338742
+  },
+  {
+   "file": "velvet-candle-smoke.mp3",
+   "title": "Velvet Candle Smoke",
+   "category": "soul-rnb",
+   "dur": 156.9,
+   "kbps": 194,
+   "I": -13.4,
+   "size": 3798030
+  },
+  {
+   "file": "rooftop-slow-jam.mp3",
+   "title": "Rooftop Slow Jam",
+   "category": "soul-rnb",
+   "dur": 115.9,
+   "kbps": 182,
+   "I": -14.3,
+   "size": 2642934
+  },
+  {
+   "file": "lazy-love-letter-afternoon.mp3",
+   "title": "Lazy Love Letter Afternoon",
+   "category": "soul-rnb",
+   "dur": 291.6,
+   "kbps": 173,
+   "I": -13.8,
+   "size": 6322686
+  },
+  {
+   "file": "kitchen-after-the-party.mp3",
+   "title": "Kitchen After the Party",
+   "category": "soul-rnb",
+   "dur": 179.9,
+   "kbps": 170,
+   "I": -13.5,
+   "size": 3813558
+  },
+  {
+   "file": "porcelain-heartbeat.mp3",
+   "title": "Porcelain Heartbeat",
+   "category": "soul-rnb",
+   "dur": 115.1,
+   "kbps": 178,
+   "I": -14.7,
+   "size": 2558454
+  },
+  {
+   "file": "midnight-table-talk.mp3",
+   "title": "Midnight Table Talk",
+   "category": "soul-rnb",
+   "dur": 181.1,
+   "kbps": 186,
+   "I": -13.6,
+   "size": 4206486
+  },
+  {
+   "file": "scattered-sheet-music.mp3",
+   "title": "Scattered Sheet Music",
+   "category": "soul-rnb",
+   "dur": 179.9,
+   "kbps": 139,
+   "I": -15.2,
+   "size": 3135606
+  },
+  {
+   "file": "midnight-notes-on-the-floor.mp3",
+   "title": "Midnight Notes on the Floor",
+   "category": "soul-rnb",
+   "dur": 212.6,
+   "kbps": 163,
+   "I": -14.9,
+   "size": 4336782
+  },
+  {
+   "file": "honey-on-the-speakers.mp3",
+   "title": "Honey on the Speakers",
+   "category": "soul-rnb",
+   "dur": 180.1,
+   "kbps": 185,
+   "I": -13.0,
+   "size": 4174998
+  },
+  {
+   "file": "rain-on-your-hoodie.mp3",
+   "title": "Rain on Your Hoodie",
+   "category": "soul-rnb",
+   "dur": 160.5,
+   "kbps": 173,
+   "I": -12.8,
+   "size": 3463590
+  },
+  {
+   "file": "cassette-pastel-nights.mp3",
+   "title": "Cassette Pastel Nights",
+   "category": "hybrid",
+   "dur": 223.0,
+   "kbps": 187,
+   "I": -12.1,
+   "size": 5220702
+  },
+  {
+   "file": "cafe-da-tarde.mp3",
+   "title": "Cafe Da Tarde",
+   "category": "hybrid",
+   "dur": 109.5,
+   "kbps": 193,
+   "I": -14.3,
+   "size": 2640078
+  },
+  {
+   "file": "quiet-credits.mp3",
+   "title": "Quiet Credits",
+   "category": "hybrid",
+   "dur": 178.5,
+   "kbps": 176,
+   "I": -12.9,
+   "size": 3921534
+  },
+  {
+   "file": "end-scene-glow.mp3",
+   "title": "End Scene Glow",
+   "category": "hybrid",
+   "dur": 197.8,
+   "kbps": 184,
+   "I": -13.3,
+   "size": 4559094
+  },
+  {
+   "file": "midnight-steam-and-mango-skin.mp3",
+   "title": "Midnight Steam and Mango Skin",
+   "category": "hybrid",
+   "dur": 136.2,
+   "kbps": 185,
+   "I": -13.0,
+   "size": 3147558
+  },
+  {
+   "file": "savanna-slow-glow.mp3",
+   "title": "Savanna Slow Glow",
+   "category": "hybrid",
+   "dur": 174.8,
+   "kbps": 139,
+   "I": -14.0,
+   "size": 3031974
+  },
+  {
+   "file": "dusk-on-red-earth.mp3",
+   "title": "Dusk on Red Earth",
+   "category": "hybrid",
+   "dur": 153.5,
+   "kbps": 183,
+   "I": -15.0,
+   "size": 3514998
+  },
+  {
+   "file": "vhs-heartbeat.mp3",
+   "title": "VHS Heartbeat",
+   "category": "hybrid",
+   "dur": 213.4,
+   "kbps": 177,
+   "I": -11.8,
+   "size": 4726782
+  },
+  {
+   "file": "starlight-in-the-sand.mp3",
+   "title": "Starlight in the Sand",
+   "category": "seasonal-weather",
+   "dur": 134.4,
+   "kbps": 185,
+   "I": -14.5,
+   "size": 3112614
+  },
+  {
+   "file": "a-taste-of-spring.mp3",
+   "title": "A Taste of Spring",
+   "category": "seasonal-weather",
+   "dur": 170.0,
+   "kbps": 196,
+   "I": -13.8,
+   "size": 4167318
+  },
+  {
+   "file": "spring-garden-loops.mp3",
+   "title": "Spring Garden Loops",
+   "category": "seasonal-weather",
+   "dur": 167.1,
+   "kbps": 182,
+   "I": -13.2,
+   "size": 3797094
+  },
+  {
+   "file": "after-school-rain.mp3",
+   "title": "After School Rain",
+   "category": "seasonal-weather",
+   "dur": 97.3,
+   "kbps": 192,
+   "I": -13.5,
+   "size": 2330190
+  },
+  {
+   "file": "sidewalk-puddles.mp3",
+   "title": "Sidewalk Puddles",
+   "category": "seasonal-weather",
+   "dur": 102.1,
+   "kbps": 184,
+   "I": -14.1,
+   "size": 2353974
+  },
+  {
+   "file": "petals-in-the-breeze.mp3",
+   "title": "Petals in the Breeze",
+   "category": "seasonal-weather",
+   "dur": 170.8,
+   "kbps": 171,
+   "I": -13.3,
+   "size": 3657006
+  },
+  {
+   "file": "fallen-leaves-loop.mp3",
+   "title": "Fallen Leaves Loop",
+   "category": "seasonal-weather",
+   "dur": 149.2,
+   "kbps": 171,
+   "I": -13.8,
+   "size": 3190758
+  },
+  {
+   "file": "amber-windowpane.mp3",
+   "title": "Amber Windowpane",
+   "category": "seasonal-weather",
+   "dur": 150.9,
+   "kbps": 165,
+   "I": -15.7,
+   "size": 3116502
+  },
+  {
+   "file": "palm-breeze-nap.mp3",
+   "title": "Palm Breeze Nap",
+   "category": "seasonal-weather",
+   "dur": 122.6,
+   "kbps": 195,
+   "I": -13.9,
+   "size": 2984454
+  },
+  {
+   "file": "lemonade-film-grain.mp3",
+   "title": "Lemonade Film Grain",
+   "category": "seasonal-weather",
+   "dur": 110.0,
+   "kbps": 176,
+   "I": -14.1,
+   "size": 2416566
+  },
+  {
+   "file": "bloom-between-showers.mp3",
+   "title": "Bloom Between Showers",
+   "category": "seasonal-weather",
+   "dur": 157.8,
+   "kbps": 182,
+   "I": -15.0,
+   "size": 3599142
+  },
+  {
+   "file": "picnic-polaroids.mp3",
+   "title": "Picnic Polaroids",
+   "category": "seasonal-weather",
+   "dur": 120.0,
+   "kbps": 176,
+   "I": -13.5,
+   "size": 2638998
+  },
+  {
+   "file": "winter-turntable.mp3",
+   "title": "Winter Turntable",
+   "category": "seasonal-weather",
+   "dur": 108.2,
+   "kbps": 165,
+   "I": -13.2,
+   "size": 2229222
+  },
+  {
+   "file": "snow-on-the-needle.mp3",
+   "title": "Snow on the Needle",
+   "category": "seasonal-weather",
+   "dur": 136.4,
+   "kbps": 163,
+   "I": -13.9,
+   "size": 2773518
+  },
+  {
+   "file": "petals-after-rain.mp3",
+   "title": "Petals After Rain",
+   "category": "seasonal-weather",
+   "dur": 125.4,
+   "kbps": 191,
+   "I": -14.4,
+   "size": 2988390
+  },
+  {
+   "file": "mist-over-green-fields.mp3",
+   "title": "Mist Over Green Fields",
+   "category": "seasonal-weather",
+   "dur": 159.8,
+   "kbps": 172,
+   "I": -13.9,
+   "size": 3443718
+  },
+  {
+   "file": "embers-after-midnight.mp3",
+   "title": "Embers After Midnight",
+   "category": "seasonal-weather",
+   "dur": 133.0,
+   "kbps": 175,
+   "I": -15.6,
+   "size": 2908806
+  },
+  {
+   "file": "fireplace-loop.mp3",
+   "title": "Fireplace Loop",
+   "category": "seasonal-weather",
+   "dur": 93.9,
+   "kbps": 164,
+   "I": -14.3,
+   "size": 1930326
+  },
+  {
+   "file": "moon-over-red-dunes.mp3",
+   "title": "Moon Over Red Dunes",
+   "category": "seasonal-weather",
+   "dur": 138.3,
+   "kbps": 171,
+   "I": -14.3,
+   "size": 2963430
+  },
+  {
+   "file": "storm-over-side-streets.mp3",
+   "title": "Storm Over Side Streets",
+   "category": "seasonal-weather",
+   "dur": 160.7,
+   "kbps": 174,
+   "I": -13.6,
+   "size": 3503478
+  },
+  {
+   "file": "tide-stained-polaroids.mp3",
+   "title": "Tide Stained Polaroids",
+   "category": "seasonal-weather",
+   "dur": 140.3,
+   "kbps": 174,
+   "I": -13.0,
+   "size": 3057990
+  },
+  {
+   "file": "hammock-in-the-shade.mp3",
+   "title": "Hammock in the Shade",
+   "category": "seasonal-weather",
+   "dur": 122.0,
+   "kbps": 174,
+   "I": -15.9,
+   "size": 2650038
+  },
+  {
+   "file": "fieldnotes-at-dawn.mp3",
+   "title": "Fieldnotes at Dawn",
+   "category": "seasonal-weather",
+   "dur": 148.1,
+   "kbps": 170,
+   "I": -12.4,
+   "size": 3144390
+  },
+  {
+   "file": "blossoms-on-the-pavement.mp3",
+   "title": "Blossoms on the Pavement",
+   "category": "seasonal-weather",
+   "dur": 114.2,
+   "kbps": 176,
+   "I": -14.5,
+   "size": 2509974
+  },
+  {
+   "file": "thunder-in-the-dust.mp3",
+   "title": "Thunder in the Dust",
+   "category": "seasonal-weather",
+   "dur": 173.8,
+   "kbps": 181,
+   "I": -13.5,
+   "size": 3929814
+  },
+  {
+   "file": "autumn-on-the-window-glass.mp3",
+   "title": "Autumn on the Window Glass",
+   "category": "seasonal-weather",
+   "dur": 192.3,
+   "kbps": 181,
+   "I": -13.6,
+   "size": 4360038
+  },
+  {
+   "file": "amber-sidewalks.mp3",
+   "title": "Amber Sidewalks",
+   "category": "seasonal-weather",
+   "dur": 111.6,
+   "kbps": 163,
+   "I": -14.6,
+   "size": 2273814
+  },
+  {
+   "file": "misty-steam-quiet-dreams.mp3",
+   "title": "Misty Steam Quiet Dreams",
+   "category": "asian-lofi",
+   "dur": 152.0,
+   "kbps": 160,
+   "I": -15.5,
+   "size": 3034926
+  },
+  {
+   "file": "temple-at-dawn.mp3",
+   "title": "Temple at Dawn",
+   "category": "asian-lofi",
+   "dur": 114.2,
+   "kbps": 191,
+   "I": -15.4,
+   "size": 2728926
+  },
+  {
+   "file": "lanterns-in-slow-motion.mp3",
+   "title": "Lanterns in Slow Motion",
+   "category": "asian-lofi",
+   "dur": 149.1,
+   "kbps": 196,
+   "I": -15.1,
+   "size": 3648150
+  },
+  {
+   "file": "paper-lantern-rain.mp3",
+   "title": "Paper Lantern Rain",
+   "category": "asian-lofi",
+   "dur": 164.8,
+   "kbps": 177,
+   "I": -15.2,
+   "size": 3651606
+  },
+  {
+   "file": "bells-before-sunrise.mp3",
+   "title": "Bells Before Sunrise",
+   "category": "asian-lofi",
+   "dur": 140.0,
+   "kbps": 161,
+   "I": -14.6,
+   "size": 2818662
+  },
+  {
+   "file": "bamboo-shadow-waltz.mp3",
+   "title": "Bamboo Shadow Waltz",
+   "category": "asian-lofi",
+   "dur": 161.6,
+   "kbps": 174,
+   "I": -13.4,
+   "size": 3512406
+  },
+  {
+   "file": "teacup-morning-fog.mp3",
+   "title": "Teacup Morning Fog",
+   "category": "asian-lofi",
+   "dur": 138.6,
+   "kbps": 174,
+   "I": -14.1,
+   "size": 3018414
+  },
+  {
+   "file": "moon-through-bamboo.mp3",
+   "title": "Moon Through Bamboo",
+   "category": "asian-lofi",
+   "dur": 171.1,
+   "kbps": 175,
+   "I": -13.0,
+   "size": 3749958
+  }
+ ]
+}

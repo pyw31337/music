@@ -7,8 +7,8 @@
 <meta name="theme-color" content="#F6F1E6">
 <title>렛츠뮤직 — 턴테이블 라운지</title>
 <meta name="description" content="퍼블릭 도메인과 크리에이티브 커먼즈 음원을 한 자리에서 바로 듣는 음악 서비스. 렛츠뮤직에서 모든 곡을 즉시 재생합니다.">
-<link rel="stylesheet" href="assets/base.css?v=20261207m">
-<link rel="stylesheet" href="assets/site.css?v=20261207m">
+<link rel="stylesheet" href="assets/base.css?v=20261208a">
+<link rel="stylesheet" href="assets/site.css?v=20261208a">
 <link rel="stylesheet" href="assets/lets-extras.css?v=sso2">
 <!-- brand:brand-2026-12-07 -->
 <link rel="icon" href="./favicon.ico" sizes="any">
@@ -241,7 +241,7 @@
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="assets/core.js?v=20261207m"></script>
+<script src="assets/core.js?v=20261208a"></script>
 <script src="assets/myplaylists.js?v=20261208a"></script>
 <script>
 (function () {
@@ -389,7 +389,7 @@
         <div class="rail">
           ${s.ids.map((id) => { const t = LM.byId[id]; if (!t) return ''; return `
             <article class="card" data-id="${t.id}" data-shelf="${s.id}">
-              <div class="art" data-tid="${t.id}">${LM.cover(t)}
+              <div class="art" data-tid="${t.id}">${LM.cover(t)}${LM.aiBadge(t)}
                 <button class="play" type="button" data-play="${t.id}" aria-label="${LM.esc(t.titleKo || t.title)} 재생">
                   <svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>
                 </button>

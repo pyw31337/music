@@ -14,6 +14,9 @@
 | `data/recredit_state.json` | 크레딧·링크 재점검을 마친 아이템 목록 |
 | `data/modern_catalog.json.gz` | 현대음악·국내 앨범 보조 카탈로그 |
 | `data/gugak_catalog.json.gz` | 국립국악원 국악디지털음원 악구 보조 카탈로그 |
+| `data/ai_catalog.json.gz` | 외부 CC0 AI 음원(Open Lo-Fi·Internet Archive AI 컬렉션) 보조 카탈로그 |
+| `data/ai_sources.json` | AI 음원 아이템별 라이선스·수록/제외 근거 |
+| `data/ai_state.json` | AI 음원 재생 검증 이력(증분 확인) |
 | `data/magazine.json` | 읽을거리 원고와 곡 연결 |
 | `data/art_feed.json` | 렛츠아트 공개 피드 캐시(액자 배경) |
 | `data/catalog.json.gz` | 기존 원장(레거시). 화면에 쓰지 않고 백로그·비교용으로 보존 |
@@ -96,6 +99,7 @@ python3 scripts/sync_art_feed.py
 build_playable.py            # Internet Archive 신규분 수집·검증
 collect_modern.py            # 현대음악·국내 앨범
 collect_gugak.py             # 국립국악원 국악 악구
+collect_ai_music.py          # 외부 CC0 AI 음원(새 파일만 확인·검증)
 build_playable.py --skip-collect --merge ...   # 보조 카탈로그 합치기·메타 재계산
 recredit.py --limit 400      # 오래된 곡 순환 점검
 sync_art_feed.py             # 그림 피드 갱신

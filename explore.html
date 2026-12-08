@@ -7,8 +7,8 @@
 <meta name="theme-color" content="#F6F1E6">
 <title>탐색 — 렛츠뮤직</title>
 <meta name="description" content="렛츠뮤직 카탈로그 탐색 — 장르·시대·무드·라이선스로 골라 바로 재생합니다.">
-<link rel="stylesheet" href="assets/base.css?v=20261207m">
-<link rel="stylesheet" href="assets/site.css?v=20261207m">
+<link rel="stylesheet" href="assets/base.css?v=20261208a">
+<link rel="stylesheet" href="assets/site.css?v=20261208a">
 <link rel="stylesheet" href="assets/lets-extras.css?v=sso2">
 <link rel="stylesheet" href="assets/lds-controls.css">
 <!-- brand:brand-2026-12-07 -->
@@ -125,7 +125,7 @@
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="assets/core.js?v=20261207m"></script>
+<script src="assets/core.js?v=20261208a"></script>
 <script src="assets/myplaylists.js?v=20261208a"></script>
 <script>
 (function () {
@@ -225,7 +225,7 @@
 
   function card(t) {
     return `<article class="card" data-id="${t.id}">
-      <div class="art" data-tid="${t.id}">${LM.cover(t)}
+      <div class="art" data-tid="${t.id}">${LM.cover(t)}${LM.aiBadge(t)}
         <button class="play" type="button" data-play="${t.id}" aria-label="${LM.esc(t.titleKo || t.title)} 재생">
           <svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>
         </button>

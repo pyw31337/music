@@ -534,6 +534,15 @@ body.has-miniplayer{padding-bottom:92px}
 .cover-gen.kr .cg-name{display:block;position:relative;z-index:1;font-size:7.5cqw;color:var(--cg-ink);opacity:.65;margin-top:2%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cover-gen.km .cg-ini{font-size:30cqw}
 .cover-gen.km .cg-name{display:block;position:relative;z-index:1;font-size:7cqw;letter-spacing:.08em;text-transform:uppercase;opacity:.6;margin-top:2%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* AI · CC0 배지 — 카드·상세에서만 작게 구분한다 */
+.ai-badge{position:absolute;top:9px;left:9px;z-index:2;font-size:9px;font-weight:700;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--ink-2);background:rgba(246,241,230,.92);border:1px solid rgba(25,23,18,.12);
+  border-radius:2px;padding:3px 6px;line-height:1;pointer-events:none}
+.ai-badge.inline{position:static;display:inline-block;margin-left:8px;vertical-align:1px;background:none;border-color:var(--rule);color:var(--faint);font-weight:600}
+.cover-gen.ai .cg-imp{letter-spacing:.16em}
+.cover-gen.ai .cg-ini{font-family:var(--sans);font-weight:700;font-size:30cqw;line-height:1;letter-spacing:-.06em}
+.cover-gen.ai .cg-name{display:block;position:relative;z-index:1;font-size:7cqw;letter-spacing:.1em;color:var(--cg-ink);opacity:.6;margin-top:2%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mp-art .ai-badge,.plinth .ai-badge{display:none}
 .label .cover-gen.kr .cg-ini{font-size:38px}
 .label .cover-gen.kr .cg-name{display:none}
 .mp-art .cover-gen.kr .cg-ini{font-size:17px}

@@ -49,9 +49,22 @@
     }
     return L.genCover(t, extraClass);
   };
+  L.isAi = (t) => !!(t && t.source_type === 'ai');
+  /* AI가 만든 음악은 카드·상세에서 작은 배지만 — 메뉴나 별도 채널은 두지 않는다 */
+  L.aiBadge = function (t, cls) {
+    if (!L.isAi(t)) return '';
+    return `<span class="ai-badge${cls ? ' ' + cls : ''}" title="AI가 만든 음악 · ${L.esc(t.lic || 'CC0')}">AI · ${L.esc(t.lic || 'CC0')}</span>`;
+  };
   L.genCover = function (t, extraClass) {
     const [bg, ink, paper] = L.paletteOf(t || {});
     const style = `--cg-bg:${bg};--cg-ink:${ink};--cg-paper:${paper}`;
+    if (t && t.source_type === 'ai') {
+      const ini = L.initials(t.title || t.album || 'AI');
+      return `<div class="cover-gen ai ${extraClass || ''}" style="${style}">
+        <span class="cg-imp">AI · ${L.esc(t.lic || 'CC0')}</span>
+        <span class="cg-ini">${L.esc(ini)}</span><span class="cg-rule"></span>
+        <span class="cg-name">${L.esc(t.genreKo || '')}</span></div>`;
+    }
     // 국내 음악은 장르 이름을 크게 — 악기·갈래가 한눈에 보이게
     if (t && t.region === 'KR') {
       const big = (t.genreKo || '국악').slice(0, 2);

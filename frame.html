@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#F6F1E6">
 <title>액자 모드 — 렛츠뮤직</title>
-<link rel="stylesheet" href="assets/base.css?v=20261207k">
-<link rel="stylesheet" href="assets/site.css?v=20261207k">
+<link rel="stylesheet" href="assets/base.css?v=20261208a">
+<link rel="stylesheet" href="assets/site.css?v=20261208a">
 <style>
   html,body{height:100%}
   body{overflow:hidden;background:var(--paper)}
@@ -302,7 +302,7 @@
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="assets/core.js?v=20261207k"></script>
+<script src="assets/core.js?v=20261208a"></script>
 <script>
 (function () {
   const $ = (s) => document.querySelector(s);
@@ -423,7 +423,7 @@
     const nx = P.queue[(P.index + 1) % Math.max(1, P.queue.length)];
     const nt = nx ? LM.byId[nx] : null;
     $('#lpNext').innerHTML = nt ? `다음 · <b>${LM.esc(nt.titleKo || nt.title)}</b> — ${LM.esc(nt.composerKo || nt.artist || '')}` : '';
-    $('#label').innerHTML = LM.cover(t) + `<span class="label-tag"><b>LET'S MUSIC</b>${LM.esc(t.lic || '')} · ${t.year || '—'}</span>`;
+    $('#label').innerHTML = LM.cover(t) + `<span class="label-tag"><b>LET'S MUSIC</b>${t.source_type === 'ai' ? 'AI · ' : ''}${LM.esc(t.lic || '')} · ${t.year || '—'}</span>`;
     $('#label').dataset.tid = t.id;
     // MOOD
     $('#moodTitle').textContent = t.titleKo || t.title;
