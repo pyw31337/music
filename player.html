@@ -2,7 +2,7 @@
 <html lang="ko" data-lets-app="music">
 <head>
 <script>window.LETS_SEARCH={hide:'.searchbtn',more:'explore.html?q={q}'};</script>
-<script src="https://pyw31337.github.io/lets/sdk/lets-auth.js?v=search2"></script>
+<script src="https://pyw31337.github.io/lets/sdk/lets-auth.js?v=search3"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#F6F1E6">
@@ -73,6 +73,7 @@
       <p class="byline" id="byline"></p>
       <div class="actions">
         <button class="btn" id="playBtn" type="button"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>재생</button>
+        <span class="lauth-slot" id="trackLike"></span>
         <span class="lauth-slot" id="trackRe"></span>
         <button class="btn ghost" id="addBtn" type="button">＋ 플레이리스트</button>
         <a class="btn ghost" id="frameBtn" href="#"><svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H7z"/></svg>액자 모드</a>
@@ -197,9 +198,7 @@
     $('#frameBtn').href = LM.frameHref('track:' + t.id, { theme: 'lp', go: 1, start: t.id });
     $('#addBtn').textContent = LM.store.has(t.id) ? '✓ 담김' : '＋ 플레이리스트';
     if (window.LetsAuth) {
-      const tr = document.getElementById('trackRe');
-      if (tr) tr.innerHTML = LetsAuth.reactionBar(t.id, { cls: 'big' });
-      if (window.LetsAuth.repaint) LetsAuth.repaint(tr);
+      paintTrackActs(t);
     }
     $('#footCounts').innerHTML = `카탈로그 <b class="num">${LM.nf(LM.meta.total || 0)}</b>곡 · 모두 즉시 재생`;
     $('#tickerText').innerHTML = `<b>${LM.esc(t.genreKo || '')}</b> · ${LM.nf(LM.meta.total)}곡 중 한 곡`;
@@ -248,11 +247,28 @@
     const go = e.target.closest('[data-goto]');
     if (go) { P.play(go.dataset.goto, list); }
   });
-  document.addEventListener('lets:reactions', () => {
-    if (!window.LetsAuth || !track) return;
+  /* 좋아요(♥)와 취향(👍/👎)을 나란히 — 하트는 마이페이지 모음, 따봉은 취향 학습 */
+  function paintTrackActs(t) {
+    if (!window.LetsAuth || !t) return;
+    const A2 = window.LetsAuth;
+    const tl = document.getElementById('trackLike');
     const tr = document.getElementById('trackRe');
-    if (tr) { tr.innerHTML = LetsAuth.reactionBar(track.id, { cls: 'big' }); LetsAuth.repaint(tr); }
-  });
+    const meta = { title: (t.titleKo || t.title || ''), subtitle: (t.composerKo || t.composer || ''), url: location.origin + location.pathname + '?id=' + encodeURIComponent(t.id) };
+    if (tl) tl.innerHTML = A2.likeButton(t.id, Object.assign({ cls: 'big' }, meta));
+    if (tr) tr.innerHTML = A2.prefBar(t.id, { cls: 'big', title: meta.title, tags: trackTags(t) });
+    A2.repaint(document);
+  }
+  function trackTags(t) {
+    const tags = [];
+    if (!t) return tags;
+    if (t.genreKo) tags.push('장르:' + t.genreKo);
+    (t.moods || []).slice(0, 3).forEach((m) => { if (m) tags.push('무드:' + m); });
+    if (t.era) tags.push('시대:' + t.era);
+    if (t.composerKo || t.composer) tags.push('작곡:' + (t.composerKo || t.composer));
+    return tags;
+  }
+  document.addEventListener('lets:prefs', () => { if (track) paintTrackActs(track); });
+  document.addEventListener('lets:likes', () => { if (track) paintTrackActs(track); });
   document.addEventListener('keydown', (e) => {
     if (e.code === 'Space' && !/INPUT|BUTTON|SUMMARY|A|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); P.toggle(); }
   });
