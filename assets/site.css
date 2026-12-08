@@ -748,9 +748,9 @@ body.has-miniplayer{padding-bottom:92px}
 
 /* 카드 안 좋아요(♥)·취향(👍/👎) — 두 버튼을 한 묶음으로 */
 .lm-acts{display:inline-flex;align-items:center;gap:2px}
-.card .card-acts{position:absolute;left:6px;right:6px;bottom:6px;display:flex;align-items:center;justify-content:space-between;gap:4px;opacity:0;transition:opacity .18s;z-index:3}
-.card:hover .card-acts,.card .card-acts:focus-within{opacity:1}
-@media(hover:none){.card .card-acts{opacity:1}}
+.card .card-acts{position:absolute;left:6px;right:6px;bottom:6px;display:flex;align-items:center;justify-content:space-between;gap:4px;z-index:3}
+/* 카드에서도 늘 보이게 — 하트(모으기)와 따봉(취향)이 한눈에 구분되도록 */
+.card-acts .lauth-like,.card-acts .lauth-re-b{background:color-mix(in srgb,var(--paper) 88%,transparent);color:#5c564b;backdrop-filter:blur(4px);box-shadow:0 1px 4px rgba(20,16,8,.14)}
 .card-acts .lauth-like,.card-acts .lauth-re-b{background:color-mix(in srgb,var(--paper) 84%,transparent);border-radius:999px;width:28px;height:28px}
 .card-acts .lauth-like .lauth-i,.card-acts .lauth-re-b .lauth-i{width:14px;height:14px}
 /* 미니 플레이어에 좋아요 슬롯 추가 */
