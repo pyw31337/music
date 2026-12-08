@@ -111,8 +111,6 @@
     L.tracks = data.tracks;
     L.byId = {};
     L.tracks.forEach((t) => (L.byId[t.id] = t));
-    // AI 채널 곡은 카탈로그(L.tracks)와 분리한 채 조회용 byId에만 얹는다
-    if (L.ai && L.ai.length) L.ai.forEach((t) => (L.byId[t.id] = t));
     L.ready = true;
     window.dispatchEvent(new CustomEvent('lm:data', { detail: { full: true } }));
   }
@@ -139,7 +137,6 @@
       const r = await fetch('data/playable_catalog.json.gz?v=' + (L.cacheKey || '1'), { signal: ctl.signal });
       clearTimeout(timer);
       adopt(await gunzip(r));
-      await L.loadAiChannel();
       return L.tracks;
     } catch (e) {
       L.lastError = 'catalog: ' + (e && e.message);
@@ -148,42 +145,6 @@
       return L.tracks;
     }
   };
-
-  /* ---------------- AI 채널 (렛츠뮤직이 직접 생성한 음악) ----------------
-     data/ai_channel.json — 카탈로그와 선반을 나눠 두고, 재생·좋아요·플레이리스트는 같은 엔진을 쓴다. */
-  L.ai = [];
-  L.aiById = {};
-  L.aiLoaded = false;
-  L.aiMeta = null;
-  L.aiCollections = [];
-  L.aiStats = {};
-  L.loadAiChannel = async function () {
-    if (L.aiLoaded) {
-      L.ai.forEach((t) => (L.byId[t.id] = t));
-      return L.ai;
-    }
-    try {
-      const ctl = new AbortController();
-      const timer = setTimeout(() => ctl.abort(), 10000);
-      const r = await fetch('data/ai_channel.json?v=' + (L.cacheKey || '1'), { signal: ctl.signal });
-      clearTimeout(timer);
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const d = await r.json();
-      L.ai = d.tracks || [];
-      L.aiMeta = d.channel || {};
-      L.aiCollections = d.collections || [];
-      L.aiStats = d.stats || {};
-      L.aiById = {};
-      L.ai.forEach((t) => { t.channel = 'ai'; L.aiById[t.id] = t; L.byId[t.id] = t; });
-      L.aiLoaded = true;
-      window.dispatchEvent(new CustomEvent('lm:ai', { detail: { tracks: L.ai.length } }));
-    } catch (e) {
-      L.lastError = 'ai: ' + (e && e.message);
-      console.warn('AI channel failed', e);
-    }
-    return L.ai;
-  };
-  L.aiCollectionById = (id) => (L.aiCollections || []).find((c) => c.id === id);
 
   /* ---------------- 렛츠아트 피드 (ESSENTIAL 배경) ---------------- */
   const ART_BASE = 'https://pyw31337.github.io/art/data/v2/lists/';

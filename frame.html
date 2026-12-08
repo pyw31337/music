@@ -302,7 +302,7 @@
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="assets/core.js?v=20261208c"></script>
+<script src="assets/core.js?v=20261207k"></script>
 <script>
 (function () {
   const $ = (s) => document.querySelector(s);
@@ -370,11 +370,6 @@
         return true;
       }).slice(0, 60).map((t) => t.id);
       listName = '탐색 결과';
-    }
-    if (kind === 'ai') {
-      const c = arg && arg !== 'all' ? LM.aiCollectionById(arg) : null;
-      if (c) { ids = c.ids.slice(); listName = 'AI 채널 · ' + c.name; }
-      else { ids = (LM.ai || []).map((t) => t.id); listName = 'AI 채널 · 전체'; }
     }
     if (!ids.length) {
       ids = all.filter((t) => t.composer).slice(0, 40).map((t) => t.id);
@@ -636,7 +631,6 @@
     await LM.loadFeatured();
     await LM.loadArt();
     await LM.loadAll();
-    if (!LM.ai.length) await LM.loadAiChannel();
     resolveList();
     paintGate();
     setTheme(theme, false);
