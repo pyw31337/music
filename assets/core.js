@@ -499,7 +499,7 @@
           const band = this.levels[Math.min(n - 1, Math.round(((c / centers.length) * 0.5 + (k / K) * 0.5) * n))];
           const spread = (k + 1) / K;
           const rx = maxR * spread * (0.86 + 0.14 * band);
-          const ry = Math.min(h * 1.12, rx * 0.5) * (0.8 + 0.3 * band);
+          const ry = Math.min(h * 0.86, rx * 0.5) * (0.8 + 0.3 * band);
           this._a((0.1 + 0.55 * (1 - spread * 0.7) * (0.35 + band)) * gain);
           ctx.strokeStyle = this.color;
           ctx.lineWidth = 1 + (1 - spread) * 1.8;
