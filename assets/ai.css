@@ -81,7 +81,6 @@
 .airow .tt { min-width: 0; }
 .airow .tt b { display: block; font-size: 13.5px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .airow .tt b a:hover { color: var(--accent); }
-.airow .mdu { display: none; font-style: normal; font-weight: 400; font-size: 10.5px; color: var(--faint); margin-left: 8px; font-variant-numeric: tabular-nums; }
 .airow .tt span { display: block; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .airow .tags { font-size: 10.5px; letter-spacing: .04em; color: var(--faint); font-variant-numeric: tabular-nums; }
 .airow .dur { font-size: 11.5px; color: var(--faint); text-align: right; font-variant-numeric: tabular-nums; }
@@ -139,7 +138,6 @@
   .airow { grid-template-columns: 20px 46px minmax(0, 1fr) auto; gap: 10px; }
   .airow .th { width: 46px; height: 46px; }
   .airow .tags, .airow .dur { display: none; }
-  .airow .mdu { display: inline; }
   .airow .act .add { display: none; }
   .promptbox table, .promptbox col { table-layout: auto; }
   .promptbox col.c1, .promptbox col.c2, .promptbox col.c3 { width: auto; }
