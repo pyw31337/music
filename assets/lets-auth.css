@@ -112,7 +112,7 @@ html[data-theme="dark"] .lauth-err { color: #F0A192; }
 .lauth-sec h3 { margin: 0 0 10px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--faint, #928872); font-weight: 700; }
 .lauth-sec > .lauth-b2 + .lauth-b2 { margin-left: 8px; }
 .lauth-links { display: flex; gap: 7px; flex-wrap: wrap; }
-.lauth-chip { font-size: 11.5px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--rule-2, #D3CEC3); color: var(--faint, #928872); }
+.lauth-chip { display:inline-flex; align-items:center; justify-content:center; line-height:1; font-size: 11.5px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--rule-2, #D3CEC3); color: var(--faint, #928872); }
 .lauth-chip.on { border-color: var(--accent, #5B9A9B); color: var(--ink, #191712); background: color-mix(in srgb, var(--accent, #5B9A9B) 12%, transparent); }
 
 /* ---------- 세그먼트(테마·글자 크기) ---------- */

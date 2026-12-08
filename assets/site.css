@@ -44,7 +44,7 @@ body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:
 .deck{min-width:0}
 .deck-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:clamp(10px,1.6vw,18px)}
 .now-eyebrow{color:var(--accent);margin-bottom:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.now-eyebrow .badge{font-size:9px;border:1px solid currentColor;border-radius:2px;padding:2px 6px;letter-spacing:.16em}
+.now-eyebrow .badge{ display:inline-flex; align-items:center; justify-content:center; line-height:1; font-size:9px;border:1px solid currentColor;border-radius:2px;padding:2px 6px;letter-spacing:.16em}
 .now-title{font-family:var(--serif);font-size:clamp(30px,3.55vw,50px);font-weight:400;line-height:1.08;letter-spacing:-.02em;margin:0;text-wrap:balance}
 .now-title a:hover{color:var(--accent)}
 .now-sub{margin:12px 0 0;font-size:14px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 14px}
@@ -82,7 +82,7 @@ body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:
 .vizpick{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;container-type:inline-size}
 .vizpick .vz-lbl{flex:none;font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--faint);font-weight:700}
 .vz-chips{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
-.vz-chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px 0 8px;border:1px solid var(--rule);border-radius:999px;
+.vz-chip{ justify-content:center; line-height:1; display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 10px 0 8px;border:1px solid var(--rule);border-radius:999px;
   font-size:11px;font-weight:600;color:var(--muted);background:transparent;white-space:nowrap;
   transition:border-color .18s ease,color .18s ease,background .18s ease}
 .vz-chip .vz-ic{width:19px;height:14px;flex:none;opacity:.72;transition:opacity .18s ease}
@@ -153,7 +153,7 @@ dl.meta div:last-child{border-bottom:1px solid var(--rule)}
 dl.meta dt{color:var(--faint);letter-spacing:.04em}
 dl.meta dd{margin:0;color:var(--ink-2);min-width:0;overflow-wrap:anywhere}
 .lic{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
-.licbadge{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:700;letter-spacing:.08em;
+.licbadge{ justify-content:center; line-height:1; display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:700;letter-spacing:.08em;
   border:1px solid rgba(47,94,95,.5);color:var(--teal);border-radius:2px;padding:4px 9px}
 .licbadge i{width:5px;height:5px;border-radius:50%;background:currentColor}
 .srclink{font-size:11.5px;color:var(--muted);border-bottom:1px solid var(--rule-2);padding-bottom:1px;white-space:nowrap}
@@ -281,7 +281,7 @@ section.band{padding:clamp(34px,5vw,64px) 0;border-top:1px solid var(--rule)}
 .searchfield input{border:0;background:none;outline:0;width:100%;font-size:13.5px}
 .fgroup{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .fgroup > span{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);font-weight:700;margin-right:2px}
-.chip{font-size:11.5px;border:1px solid var(--rule-2);border-radius:999px;padding:4px 10px;color:var(--muted);white-space:nowrap}
+.chip{ display:inline-flex; align-items:center; justify-content:center; line-height:1; font-size:11.5px;border:1px solid var(--rule-2);border-radius:999px;padding:4px 10px;color:var(--muted);white-space:nowrap}
 .chip:hover{border-color:var(--ink-2);color:var(--ink)}
 .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
 .count-line{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0;font-size:12px;color:var(--muted);flex-wrap:wrap}
@@ -294,7 +294,7 @@ section.band{padding:clamp(34px,5vw,64px) 0;border-top:1px solid var(--rule)}
 .rowitem .th{width:54px;height:54px;overflow:hidden;background:var(--paper-2)}
 .rowitem .tt b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rowitem .tt span{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
-.rowitem .badge-g{font-size:10.5px;color:var(--faint);border:1px solid var(--rule);border-radius:2px;padding:2px 6px;white-space:nowrap}
+.rowitem .badge-g{ display:inline-flex; align-items:center; justify-content:center; line-height:1; font-size:10.5px;color:var(--faint);border:1px solid var(--rule);border-radius:2px;padding:2px 6px;white-space:nowrap}
 .rowitem .t{font-size:11.5px;color:var(--faint);font-variant-numeric:tabular-nums}
 .rowitem .mini{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2);border:1px solid var(--rule-2)}
 .rowitem .mini:hover{background:var(--ink);color:var(--paper);border-color:var(--ink)}
@@ -401,7 +401,7 @@ footer a:hover{color:var(--ink)}
 /* 밴드 머리의 날짜 칩 */
 .daily-eyebrow{color:var(--accent);display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:8px}
 .daily-eyebrow .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px rgba(154,75,46,.13)}
-.daily-eyebrow .dchip{font-size:9.5px;letter-spacing:.1em;border:1px solid rgba(154,75,46,.4);border-radius:2px;padding:2px 6px;color:var(--accent)}
+.daily-eyebrow .dchip{ display:inline-flex; align-items:center; justify-content:center; line-height:1; font-size:9.5px;letter-spacing:.1em;border:1px solid rgba(154,75,46,.4);border-radius:2px;padding:2px 6px;color:var(--accent)}
 #today .band-head{align-items:flex-end}
 #today .band-head h2{font-size:clamp(28px,3.6vw,44px)}
 #today .band-head p{max-width:62ch}
@@ -655,7 +655,7 @@ body.has-miniplayer{padding-bottom:92px}
 .cover-gen.km .cg-ini{font-size:30cqw}
 .cover-gen.km .cg-name{display:block;position:relative;z-index:1;font-size:7cqw;letter-spacing:.08em;text-transform:uppercase;opacity:.6;margin-top:2%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* AI · CC0 배지 — 카드·상세에서만 작게 구분한다 */
-.ai-badge{position:absolute;top:9px;left:9px;z-index:2;font-size:9px;font-weight:700;letter-spacing:.1em;
+.ai-badge{ display:inline-flex; align-items:center; justify-content:center; position:absolute;top:9px;left:9px;z-index:2;font-size:9px;font-weight:700;letter-spacing:.1em;
   text-transform:uppercase;color:var(--ink-2);background:color-mix(in srgb, var(--paper-2, #f6f1e6) 92%, transparent);border:1px solid var(--rule, rgba(25,23,18,.12));
   border-radius:2px;padding:3px 6px;line-height:1;pointer-events:none}
 .ai-badge.inline{position:static;display:inline-block;margin-left:8px;vertical-align:1px;background:none;border-color:var(--rule);color:var(--faint);font-weight:600}
@@ -768,3 +768,23 @@ html[data-theme="dark"]{
 }
 html[data-theme="dark"] body{ background:#121212; background-image:none; color:#F4F4F5; }
 html[data-theme="dark"] .ai-badge{ color:#C4C4CA; }
+
+/* ============================================================================
+   LDS §17 — 배지·칩·태그 정렬 (2026-12-08 · 절대 규칙 · docs/DESIGN_SYSTEM.md §17)
+   테두리 안에서 글자는 가로·세로 정중앙에 둔다.
+   · display:inline-flex + align-items:center + justify-content:center + line-height:1
+   · 상하 여백은 상하 같은 값, 좌우 여백은 좌우 같은 값 (예: 4px 10px)
+   · 고정 높이는 height 대신 min-height (글자가 커지거나 줄바꿈해도 잘리지 않는다)
+   · 금지: align-items:baseline, padding-bottom 으로 baseline 보정, 칩마다 margin 으로 간격 내기(컨테이너 gap 만)
+   · 숫자가 붙는 칩은 숫자에 font-variant-numeric:tabular-nums, 위첨자(sup·vertical-align)로 올리지 않는다
+   · 다크모드도 같은 규칙 — 바뀌는 것은 배경·테두리 토큰뿐
+   :where() 로 특이성을 0 으로 둔 기본값이라, 서비스가 이미 정의한 규칙이 있으면 그것이 이긴다.
+   ========================================================================== */
+:where(.lds-chip, .lds-badge, .lds-chipbar__toggle, .chip, .badge, .tag, .pill) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  box-sizing: border-box;
+}
+:where(.lds-chip, .lds-badge, .chip, .badge) { font-variant-numeric: tabular-nums; }
