@@ -1,12 +1,14 @@
 {
- "updated": "2026-12-08T01:37:06Z",
+ "updated": "2026-12-08T01:48:10Z",
  "openlofi": {
   "name": "Open Lo-Fi",
   "license": "CC0-1.0",
   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
   "model": "Suno v5",
   "url": "https://github.com/btahir/open-lofi",
-  "hosting": "https://pub-c78fc56a18944cb08b8470dfb25c68fe.r2.dev/ai/open-lofi/"
+  "hosting": "https://pub-c78fc56a18944cb08b8470dfb25c68fe.r2.dev/ai/open-lofi/",
+  "upstream_trackCount": 166,
+  "new_upstream": []
  },
  "archive_uploader": "jamespetts@yahoo.com",
  "archive_items": [
@@ -23,7 +25,7 @@
    "page": "https://archive.org/details/ai-country-western-music",
    "genreKo": "컨트리",
    "tracks": 7,
-   "verified": 7,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -39,7 +41,7 @@
    "page": "https://archive.org/details/ai-early-romantic",
    "genreKo": "클래식",
    "tracks": 35,
-   "verified": 35,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -55,7 +57,7 @@
    "page": "https://archive.org/details/ai-eurodisco",
    "genreKo": "디스코",
    "tracks": 17,
-   "verified": 17,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -71,7 +73,7 @@
    "page": "https://archive.org/details/ai-bittersweet-adult-contemprary",
    "genreKo": "팝",
    "tracks": 24,
-   "verified": 24,
+   "verified": 0,
    "rejected": 1
   },
   {
@@ -87,7 +89,7 @@
    "page": "https://archive.org/details/ai-christmas-songs",
    "genreKo": "크리스마스",
    "tracks": 10,
-   "verified": 10,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -103,7 +105,7 @@
    "page": "https://archive.org/details/ai-sophistipop-2",
    "genreKo": "사운드트랙",
    "tracks": 41,
-   "verified": 41,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -119,7 +121,7 @@
    "page": "https://archive.org/details/ai-synthwave",
    "genreKo": "신스팝",
    "tracks": 14,
-   "verified": 14,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -135,7 +137,7 @@
    "page": "https://archive.org/details/ai-renaissance-music",
    "genreKo": "클래식",
    "tracks": 10,
-   "verified": 10,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -151,7 +153,7 @@
    "page": "https://archive.org/details/ai-skiffle",
    "genreKo": "포크",
    "tracks": 7,
-   "verified": 7,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -167,7 +169,7 @@
    "page": "https://archive.org/details/ai-welsh-choral",
    "genreKo": "성악",
    "tracks": 7,
-   "verified": 7,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -183,7 +185,7 @@
    "page": "https://archive.org/details/ai-theme-tunes",
    "genreKo": "시네마틱",
    "tracks": 27,
-   "verified": 27,
+   "verified": 0,
    "rejected": 2
   },
   {
@@ -199,7 +201,7 @@
    "page": "https://archive.org/details/ai-danube-rhapsodies",
    "genreKo": "클래식",
    "tracks": 3,
-   "verified": 3,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -215,7 +217,7 @@
    "page": "https://archive.org/details/ai-impressionist-music",
    "genreKo": "클래식",
    "tracks": 5,
-   "verified": 5,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -231,7 +233,7 @@
    "page": "https://archive.org/details/ai-disco",
    "genreKo": "디스코",
    "tracks": 6,
-   "verified": 6,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -247,7 +249,7 @@
    "page": "https://archive.org/details/ai-eurobeat",
    "genreKo": "디스코",
    "tracks": 8,
-   "verified": 8,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -263,7 +265,7 @@
    "page": "https://archive.org/details/ai-background-music-for-supermarkets",
    "genreKo": "대중음악",
    "tracks": 12,
-   "verified": 12,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -279,7 +281,7 @@
    "page": "https://archive.org/details/ai-eastern-european-late-romantic-music",
    "genreKo": "클래식",
    "tracks": 37,
-   "verified": 37,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -295,7 +297,7 @@
    "page": "https://archive.org/details/ai-italo-disco",
    "genreKo": "디스코",
    "tracks": 15,
-   "verified": 15,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -311,7 +313,7 @@
    "page": "https://archive.org/details/ai-ska",
    "genreKo": "록",
    "tracks": 6,
-   "verified": 6,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -327,7 +329,7 @@
    "page": "https://archive.org/details/westminster-rag",
    "genreKo": "래그타임",
    "tracks": 12,
-   "verified": 12,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -343,7 +345,7 @@
    "page": "https://archive.org/details/ai-christmas-carols",
    "genreKo": "크리스마스",
    "tracks": 24,
-   "verified": 24,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -359,7 +361,7 @@
    "page": "https://archive.org/details/ai-rock-music",
    "genreKo": "록",
    "tracks": 13,
-   "verified": 13,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -375,7 +377,7 @@
    "page": "https://archive.org/details/ai-sacred-choral",
    "genreKo": "성악",
    "tracks": 41,
-   "verified": 41,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -391,7 +393,7 @@
    "page": "https://archive.org/details/ai-high-romantic",
    "genreKo": "클래식",
    "tracks": 30,
-   "verified": 30,
+   "verified": 0,
    "rejected": 1
   },
   {
@@ -407,7 +409,7 @@
    "page": "https://archive.org/details/ai-big-band-swing-jazz",
    "genreKo": "재즈",
    "tracks": 5,
-   "verified": 5,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -423,7 +425,7 @@
    "page": "https://archive.org/details/AI-red-army-choir",
    "genreKo": "성악",
    "tracks": 5,
-   "verified": 5,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -439,7 +441,7 @@
    "page": "https://archive.org/details/ai-blues",
    "genreKo": "블루스",
    "tracks": 10,
-   "verified": 10,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -455,7 +457,7 @@
    "page": "https://archive.org/details/ai-traditional-pop",
    "genreKo": "팝",
    "tracks": 4,
-   "verified": 4,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -471,7 +473,7 @@
    "page": "https://archive.org/details/ai-cinematic-orchestral",
    "genreKo": "시네마틱",
    "tracks": 31,
-   "verified": 31,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -487,7 +489,7 @@
    "page": "https://archive.org/details/ai-instrumental-jazz",
    "genreKo": "재즈",
    "tracks": 20,
-   "verified": 20,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -503,7 +505,7 @@
    "page": "https://archive.org/details/ai-sophistipop",
    "genreKo": "팝",
    "tracks": 13,
-   "verified": 13,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -519,7 +521,7 @@
    "page": "https://archive.org/details/ai-classical",
    "genreKo": "클래식",
    "tracks": 57,
-   "verified": 57,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -535,7 +537,7 @@
    "page": "https://archive.org/details/ai-baroque-music",
    "genreKo": "클래식",
    "tracks": 78,
-   "verified": 78,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -551,7 +553,7 @@
    "page": "https://archive.org/details/ai-brass-band",
    "genreKo": "행진곡",
    "tracks": 8,
-   "verified": 8,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -567,7 +569,7 @@
    "page": "https://archive.org/details/ai-new-wave",
    "genreKo": "신스팝",
    "tracks": 11,
-   "verified": 11,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -583,7 +585,7 @@
    "page": "https://archive.org/details/ai-am-pop",
    "genreKo": "팝",
    "tracks": 8,
-   "verified": 8,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -599,7 +601,7 @@
    "page": "https://archive.org/details/ai-jazz-standards",
    "genreKo": "재즈",
    "tracks": 10,
-   "verified": 10,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -615,7 +617,7 @@
    "page": "https://archive.org/details/ai-power-ballads",
    "genreKo": "록",
    "tracks": 7,
-   "verified": 7,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -631,7 +633,7 @@
    "page": "https://archive.org/details/ai-english-pastoral",
    "genreKo": "클래식",
    "tracks": 24,
-   "verified": 24,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -647,7 +649,7 @@
    "page": "https://archive.org/details/ai-hymns",
    "genreKo": "성악",
    "tracks": 4,
-   "verified": 4,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -663,7 +665,7 @@
    "page": "https://archive.org/details/ai-british-light-orchestral",
    "genreKo": "클래식",
    "tracks": 62,
-   "verified": 62,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -679,7 +681,7 @@
    "page": "https://archive.org/details/ai-opera",
    "genreKo": "오페라",
    "tracks": 1,
-   "verified": 1,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -695,7 +697,7 @@
    "page": "https://archive.org/details/ai-synthpop",
    "genreKo": "신스팝",
    "tracks": 32,
-   "verified": 32,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -711,7 +713,7 @@
    "page": "https://archive.org/details/ai-folk",
    "genreKo": "포크",
    "tracks": 7,
-   "verified": 7,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -727,7 +729,7 @@
    "page": "https://archive.org/details/ai-galant",
    "genreKo": "클래식",
    "tracks": 28,
-   "verified": 28,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -743,7 +745,7 @@
    "page": "https://archive.org/details/ai-chiptunes",
    "genreKo": "전자",
    "tracks": 8,
-   "verified": 8,
+   "verified": 0,
    "rejected": 0
   },
   {
@@ -759,7 +761,7 @@
    "page": "https://archive.org/details/ai-european-waltzes",
    "genreKo": "왈츠",
    "tracks": 16,
-   "verified": 16,
+   "verified": 0,
    "rejected": 0
   }
  ],

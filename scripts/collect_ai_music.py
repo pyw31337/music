@@ -391,8 +391,21 @@ def main() -> int:
     source_docs = []
 
     # 1) Open Lo-Fi — R2 공개 주소
+    ol: dict = {}
+    new_upstream: list = []
     if OPENLOFI.exists():
         ol = json.loads(OPENLOFI.read_text(encoding="utf-8"))
+        # 업스트림에 새 곡이 올라왔는지 확인(자동 반영은 하지 않고 알린다 — 음원을 R2에 올려야 한다)
+        try:
+            up = http_json("https://raw.githubusercontent.com/btahir/open-lofi/main/catalog.json")
+            have = {t["file"] for t in ol.get("tracks", [])}
+            new_upstream = [t.get("filename") for t in up.get("tracks", [])
+                            if t.get("filename") and t["filename"] not in have]
+            ol["upstream_trackCount"] = up.get("trackCount")
+            if new_upstream:
+                log(f"[open-lofi] upstream 에 새 곡 {len(new_upstream)}개 — R2 업로드 후 data/ai_openlofi.json 갱신 필요")
+        except Exception as e:  # noqa: BLE001
+            log("[open-lofi] upstream 확인 실패:", e)
         ol_tracks = build_openlofi(ol, prev_tracks)
         if not args.no_verify:
             def v(t):
@@ -411,6 +424,8 @@ def main() -> int:
             "license_url": ol.get("license_url"), "model": ol.get("model"),
             "url": ol.get("repo"), "hosting": R2_BASE + "/ai/open-lofi/",
             "tracks_available": ol.get("count"), "tracks_used": len(ol_tracks),
+            "upstream_trackCount": ol.get("upstream_trackCount"),
+            "new_upstream": new_upstream,
         })
         log(f"[open-lofi] {len(ol_tracks)}/{ol.get('count')} tracks")
 
@@ -489,7 +504,9 @@ def main() -> int:
         "updated": now, "openlofi": {"name": "Open Lo-Fi", "license": "CC0-1.0",
                                      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
                                      "model": "Suno v5", "url": "https://github.com/btahir/open-lofi",
-                                     "hosting": R2_BASE + "/ai/open-lofi/"},
+                                     "hosting": R2_BASE + "/ai/open-lofi/",
+                                     "upstream_trackCount": ol.get("upstream_trackCount"),
+                                     "new_upstream": new_upstream},
         "archive_uploader": UPLOADER,
         "archive_items": [s for s in source_docs if s.get("kind") == "archive-item"],
         "totals": {"tracks": len(ai_tracks), "seconds": meta["seconds"], "genres": per_genre},
