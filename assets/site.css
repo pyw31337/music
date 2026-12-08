@@ -716,9 +716,11 @@ body.has-miniplayer{padding-bottom:92px}
   .ctr-main{order:3;gap:6px}
   .ctr-main .pbtn{width:54px;height:54px}
   .ctr-main .skip{width:36px;height:36px}
-  #trackLike{order:1}
-  #trackDown{order:2}
-  #trackUp{order:4}
+  .ctr-side.left .lauth-slot:first-child{order:1}
+  .ctr-side.left .lauth-slot:last-child{order:2}
+  .ctr-side.right .lauth-slot{order:4}
+  .ctr-side.right .vol{order:6}
+  .ctr-side.right .vizpick{order:5}
   .controls .vizpick{order:5;flex:0 0 100%;justify-content:center;margin-top:2px}
   /* 좁은 화면에서는 플레이바를 화면 아래에 고정 — 어디까지 스크롤해도 재생·좋아요·따봉이 손 닿는 곳에 있다 */
   .ppage{padding-bottom:118px}
