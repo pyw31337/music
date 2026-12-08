@@ -327,7 +327,9 @@
   const params = new URLSearchParams(location.search);
   const listRef = params.get('list') || 'shelf:classic';
   const startId = params.get('start');
+  const THEMES = ['lp', 'mood', 'wave'];
   let theme = params.get('theme') || localStorage.getItem('letsmusic.frameTheme') || 'lp';
+  if (THEMES.indexOf(theme) < 0) theme = 'lp';
   const autoGo = params.get('go') === '1';
 
   let list = [];
@@ -430,6 +432,7 @@
   const KEY_LABEL = { lp: 'LP 턴테이블', mood: '감성 배경', wave: '파동·해설' };
 
   function setTheme(t, announce) {
+    if (THEMES.indexOf(t) < 0) return;
     theme = t;
     localStorage.setItem('letsmusic.frameTheme', t);
     document.querySelectorAll('[data-theme]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.theme === t)));
@@ -607,7 +610,7 @@
     const go = e.target.closest('[data-goto]');
     if (go) { P.play(go.dataset.goto, P.queue); toggleSheet(false); return; }
     const th = e.target.closest('[data-theme]');
-    if (th) { setTheme(th.dataset.theme, true); wake(); }
+    if (th && THEMES.indexOf(th.dataset.theme) >= 0) { setTheme(th.dataset.theme, true); wake(); }
   });
 
   /* ---------------- 키보드 ---------------- */
