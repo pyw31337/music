@@ -138,9 +138,17 @@
   P.use(viz);
 
   function sameShelf(t) {
+    // AI 음원은 같은 컬렉션(앨범) 안에서 다음 곡을 잇는다 — 장르 선반은 78회전·현대음악 중심이라
+    if (t.source_type === 'ai') {
+      const mine = (LM.tracks || []).filter((x) => x.source_type === 'ai' && x.album === t.album);
+      const ids = mine.map((x) => x.id).filter((id) => id !== t.id);
+      return [t.id].concat(ids);
+    }
     const hits = (LM.tracks || []).filter((x) => x.genreKo === t.genreKo);
     hits.sort((a, b) => LM.quality(b) - LM.quality(a));
-    return hits.slice(0, 24).map((x) => x.id);
+    const ids = hits.slice(0, 24).map((x) => x.id);
+    if (!ids.includes(t.id)) ids.unshift(t.id);
+    return ids;
   }
 
   let magPromise = null;
