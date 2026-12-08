@@ -8,7 +8,7 @@
 <title>렛츠뮤직 — 턴테이블 라운지</title>
 <meta name="description" content="퍼블릭 도메인과 크리에이티브 커먼즈 음원을 한 자리에서 바로 듣는 음악 서비스. 매일 새로운 추천으로 오늘의 음악을 골라 드립니다.">
 <link rel="stylesheet" href="assets/base.css?v=20261208b">
-<link rel="stylesheet" href="assets/site.css?v=20261208b">
+<link rel="stylesheet" href="assets/site.css?v=20261209a">
 <link rel="stylesheet" href="assets/lets-extras.css?v=sso2">
 <!-- brand:brand-2026-12-07 -->
 <link rel="icon" href="./favicon.ico" sizes="any">
@@ -100,6 +100,7 @@
       <p class="plinth-note" id="plinthNote">원반을 올리는 중…</p>
 
       <canvas class="spectrum" id="spectrum" aria-hidden="true"></canvas>
+      <div class="vizpick" id="vizPick"></div>
 
       <div class="transport">
         <button class="pbtn" id="playBtn" type="button" aria-label="재생">
@@ -208,7 +209,7 @@
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="assets/core.js?v=20261208b"></script>
+<script src="assets/core.js?v=20261209a"></script>
 <script>
 (function () {
   const $ = (s) => document.querySelector(s);
@@ -248,6 +249,7 @@
   /* ---- 시각화 ---- */
   const viz = new LM.Visualizer($('#spectrum'), { bars: 72, color: getComputedStyle(document.documentElement).getPropertyValue('--teal').trim() || '#2F5E5F' });
   P.use(viz);
+  LM.vizPicker($('#vizPick'));
 
   /* ---- 패널 ---- */
   function panelHTML(t) {

@@ -117,6 +117,16 @@
   .wave .lyric .ko{font-family:var(--sans);font-size:12.5px;color:var(--muted);margin-top:10px;padding-top:10px;border-top:1px solid var(--rule)}
   .wave .none{font-size:12px;color:var(--faint)}
 
+  /* 파형 취향 — 시작 화면과 HUD 팝오버 */
+  .gate-viz{display:flex;justify-content:center;margin:-6px 0 24px}
+  .gate-viz .vizpick{margin-top:0;justify-content:center}
+  .vizpop{top:max(56px,calc(env(safe-area-inset-top) + 50px));right:clamp(12px,3vw,40px);left:auto;bottom:auto;
+    background:color-mix(in srgb,var(--paper) 97%,transparent);border:1px solid var(--rule);border-radius:4px;
+    box-shadow:0 32px 64px -44px rgba(0,0,0,.5);padding:12px;max-width:calc(100vw - 24px);display:none}
+  .vizpop.open{display:block}
+  .vizpop .vizpick{margin-top:0;flex-direction:column;align-items:flex-start;gap:8px}
+  .vizpop .vz-lbl{display:none}
+
   /* 노트 시트 */
   .sheet{position:absolute;right:clamp(12px,3vw,40px);top:64px;bottom:96px;width:min(400px,calc(100vw - 24px));z-index:45;
     background:color-mix(in srgb,var(--paper) 96%,transparent);border:1px solid var(--rule);box-shadow:0 40px 80px -50px rgba(0,0,0,.45);
@@ -192,16 +202,17 @@
     <div class="inner">
       <div class="eyebrow" id="gateList">렛츠뮤직 · 액자 모드</div>
       <h1 id="gateTitle">액자 모드</h1>
-      <p id="gateDesc">선반을 전체화면으로 열고 LP를 돌립니다. 테마를 바꾸면 그림 배경과 파동·해설 화면으로 전환됩니다.</p>
+      <p id="gateDesc">선반을 전체화면으로 열고 LP를 돌립니다. 테마를 바꾸면 그림 배경과 파동·해설 화면으로 전환되고, 아래에서 LP 아래 파형의 모양도 고를 수 있습니다.</p>
       <div class="themes" id="gateThemes">
         <button type="button" data-theme="lp" aria-pressed="true">LP 턴테이블</button>
         <button type="button" data-theme="mood" aria-pressed="false">감성 배경</button>
         <button type="button" data-theme="wave" aria-pressed="false">파동·해설</button>
       </div>
+      <div class="gate-viz" id="gateViz"></div>
       <button class="start" id="startBtn" type="button">
         <svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>액자 시작
       </button>
-      <div class="tip">전체화면 · 화면 꺼짐 방지 · 키보드 Space/←/→/T · 나가기 Esc</div>
+      <div class="tip">전체화면 · 화면 꺼짐 방지 · 키보드 Space/←/→/T/V · 나가기 Esc</div>
     </div>
   </div>
 
@@ -277,6 +288,7 @@
     <button class="tbtn" type="button" data-theme="mood" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 15l5-5 4 4 3-3 4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><span>배경</span></button>
     <button class="tbtn" type="button" data-theme="wave" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 12h3l2-6 3 12 3-9 2 3h5" fill="none" stroke="currentColor" stroke-width="1.7"/></svg><span>파동</span></button>
     <button class="tbtn" type="button" id="btnSheet"><svg viewBox="0 0 24 24"><path d="M5 5h14v14H5z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 9h8M8 13h8" stroke="currentColor" stroke-width="1.6"/></svg><span>해설</span></button>
+    <button class="tbtn" type="button" id="btnViz" aria-pressed="false" aria-label="파형 취향"><svg viewBox="0 0 24 24"><path d="M3 12h3l2-6 3 12 3-9 2 3h5" fill="none" stroke="currentColor" stroke-width="1.7"/></svg><span>파형</span></button>
     <button class="tbtn" type="button" id="btnFs" aria-label="전체화면"><svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z"/></svg></button>
     <button class="tbtn" type="button" id="btnExit" aria-label="나가기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" fill="none"/></svg></button>
   </div>
@@ -290,6 +302,8 @@
     <div class="progress"><i id="progressBar"></i></div>
   </div>
 
+  <div class="hud vizpop" id="vizPop"></div>
+
   <div class="sheet" id="sheet">
     <button class="close" id="sheetClose" type="button" aria-label="닫기">✕</button>
     <h3 id="sheetTitle">—</h3>
@@ -302,7 +316,7 @@
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="assets/core.js?v=20261208a"></script>
+<script src="assets/core.js?v=20261209a"></script>
 <script>
 (function () {
   const $ = (s) => document.querySelector(s);
@@ -396,6 +410,21 @@
   const small = new LM.Visualizer($('#smallwave'), { bars: 84, color: '#2F5E5F' });
   const big = new LM.Visualizer($('#bigwave'), { bars: 120, color: '#2F5E5F' });
   P.use(small); P.use(big);
+
+  LM.vizPicker($('#gateViz'), { label: '' });
+  LM.vizPicker($('#vizPop'), { label: '', onPick: () => toggleVizPop(false) });
+
+  function toggleVizPop(open) {
+    const el = $('#vizPop');
+    const on = open === undefined ? !el.classList.contains('open') : open;
+    el.classList.toggle('open', on);
+    $('#btnViz').setAttribute('aria-pressed', String(on));
+    if (on) wake();
+  }
+  $('#btnViz').addEventListener('click', (e) => { e.stopPropagation(); toggleVizPop(); });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#vizPop') && !e.target.closest('#btnViz')) toggleVizPop(false);
+  });
 
   /* ---------------- 렌더 ---------------- */
   const KEY_LABEL = { lp: 'LP 턴테이블', mood: '감성 배경', wave: '파동·해설' };
@@ -587,6 +616,13 @@
     else if (e.key === 'ArrowRight') { e.preventDefault(); P.next(); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); P.prev(); }
     else if (e.key.toLowerCase() === 't') { const order = ['lp', 'mood', 'wave']; setTheme(order[(order.indexOf(theme) + 1) % 3], true); }
+    else if (e.key.toLowerCase() === 'v') {
+      const ids = LM.vizStyles.map((x) => x.id), cur = LM.vizStore.get();
+      const next = ids[(ids.indexOf(cur) + 1) % ids.length];
+      LM.vizStore.set(next);
+      const st = LM.vizStyles.find((x) => x.id === next);
+      toast('파형 · ' + (st ? st.name : next));
+    }
     else if (e.key.toLowerCase() === 'n') toggleSheet();
     else if (e.key.toLowerCase() === 'f') { document.fullscreenElement ? exitFs() : enterFs(); }
     else if (e.key === 'Escape') { if (sheetOpen) toggleSheet(false); }
@@ -605,6 +641,7 @@
   async function start() {
     started = true;
     $('#gate').style.display = 'none';
+    toggleVizPop(false);
     enterFs();
     keepAwake();
     setTheme(theme, false);

@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#F6F1E6">
 <title>곡 — 렛츠뮤직</title>
 <link rel="stylesheet" href="assets/base.css?v=20261208a">
-<link rel="stylesheet" href="assets/site.css?v=20261208a">
+<link rel="stylesheet" href="assets/site.css?v=20261209a">
 <link rel="stylesheet" href="assets/lets-extras.css?v=sso2">
 <!-- brand:brand-2026-12-07 -->
 <link rel="icon" href="./favicon.ico" sizes="any">
@@ -79,6 +79,7 @@
       </div>
 
       <canvas class="spectrum" id="spectrum" aria-hidden="true"></canvas>
+      <div class="vizpick" id="vizPick"></div>
       <div class="transport">
         <button class="skip" id="prevBtn" type="button" aria-label="이전 곡"><svg viewBox="0 0 24 24"><path d="M7 6h2v12H7zM18 6v12l-9-6z"/></svg></button>
         <button class="skip" id="nextBtn" type="button" aria-label="다음 곡"><svg viewBox="0 0 24 24"><path d="M15 6h2v12h-2zM6 6v12l9-6z"/></svg></button>
@@ -116,7 +117,7 @@
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="assets/core.js?v=20261208a"></script>
+<script src="assets/core.js?v=20261209a"></script>
 <script src="assets/myplaylists.js?v=20261208a"></script>
 <script>
 (function () {
@@ -132,6 +133,7 @@
 
   const viz = new LM.Visualizer($('#spectrum'), { bars: 64, color: getComputedStyle(document.documentElement).getPropertyValue('--teal').trim() });
   P.use(viz);
+  LM.vizPicker($('#vizPick'));
 
   function sameShelf(t) {
     // AI 음원은 같은 컬렉션(앨범) 안에서 다음 곡을 잇는다 — 장르 선반은 78회전·현대음악 중심이라

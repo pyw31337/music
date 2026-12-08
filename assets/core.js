@@ -240,16 +240,65 @@
     clear() { this.write([]); },
   };
 
-  /* ---------------- 시각화 ---------------- */
+  /* ---------------- 시각화 (파형 7종 + 취향 저장) ---------------- */
+  const VIZ_KEY = 'letsmusic.vizStyle';
+  const VIZ_STYLES = [
+    { id: 'bars',   name: '클래식 바',     desc: '둥근 막대로 그리는 주파수 스펙트럼' },
+    { id: 'mirror', name: '대칭 스펙트럼', desc: '가운데 축 위아래로 비추는 스펙트럼' },
+    { id: 'wave',   name: '리본 파형',     desc: '부드럽게 흐르는 사인 리본' },
+    { id: 'line',   name: '웜 라인',       desc: '가는 한 줄의 미니멀 웨이브' },
+    { id: 'dots',   name: '도트 펄스',     desc: '점 격자가 숨쉬듯 밝아지는 파형' },
+    { id: 'arc',    name: '아크 리플',     desc: '수면처럼 겹겹이 번지는 호' },
+    { id: 'orbit',  name: '오비트',        desc: '저음에 맞춰 궤도를 도는 점' },
+  ];
+  const VIZ_IDS = VIZ_STYLES.map((s) => s.id);
+  L.vizStyles = VIZ_STYLES;
+
+  /* 색 문자열(#rgb·#rrggbb·rgb())에 투명도를 입힌다 */
+  function hexA(color, a) {
+    const c = String(color || '#2F5E5F').trim();
+    if (c.charAt(0) === '#') {
+      let h = c.slice(1);
+      if (h.length === 3) h = h.split('').map((x) => x + x).join('');
+      const n = parseInt(h.slice(0, 6), 16);
+      if (isFinite(n)) return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+    }
+    const m = c.match(/(\d+(?:\.\d+)?)\D+(\d+(?:\.\d+)?)\D+(\d+(?:\.\d+)?)/);
+    return m ? `rgba(${m[1]},${m[2]},${m[3]},${a})` : c;
+  }
+
+  /* 파형 취향 — 모든 화면이 같은 키를 읽고 쓴다 */
+  L.vizStore = {
+    get() {
+      try { const v = localStorage.getItem(VIZ_KEY); return VIZ_IDS.indexOf(v) >= 0 ? v : 'bars'; } catch (e) { return 'bars'; }
+    },
+    set(id) {
+      if (VIZ_IDS.indexOf(id) < 0) return;
+      try { localStorage.setItem(VIZ_KEY, id); } catch (e) { /* 사생활 보호 모드 */ }
+      document.dispatchEvent(new CustomEvent('lm:vizstyle', { detail: { style: id } }));
+    },
+  };
+  window.addEventListener('storage', (e) => {
+    if (e.key === VIZ_KEY && VIZ_IDS.indexOf(e.newValue) >= 0) {
+      document.dispatchEvent(new CustomEvent('lm:vizstyle', { detail: { style: e.newValue } }));
+    }
+  });
+
   class Visualizer {
     constructor(canvas, opts = {}) {
       this.c = canvas; this.ctx = canvas.getContext('2d');
-      this.bars = opts.bars || 64; this.style = opts.style || 'bars';
+      this.bars = opts.bars || 64;
+      this.style = VIZ_IDS.indexOf(opts.style) >= 0 ? opts.style : L.vizStore.get();
       this.color = opts.color || '#2F5E5F';
       this.levels = new Float32Array(this.bars);
       this.analyser = null; this.playing = false; this.t = 0; this.seed = Math.random() * 100;
+      this._fade = 1;
       this.resize();
       window.addEventListener('resize', () => this.resize());
+      document.addEventListener('lm:vizstyle', (e) => {
+        const id = e.detail && e.detail.style;
+        if (id && id !== this.style) this.setStyle(id);
+      });
       this.loop = this.loop.bind(this);
       requestAnimationFrame(this.loop);
     }
@@ -265,6 +314,23 @@
     attach(a) { this.analyser = a; }
     setPlaying(p) { this.playing = p; }
     setColor(c) { this.color = c; }
+    setStyle(id) {
+      if (VIZ_IDS.indexOf(id) < 0 || id === this.style) return;
+      this.style = id; this._fade = 0;
+    }
+    /* 투명도 — 스타일을 바꾸면 살짝 흐려졌다가 떠오른다 */
+    _a(v) { this.ctx.globalAlpha = Math.max(0, Math.min(1, v * this._alpha)); }
+    /* 점들을 잇는 부드러운 곡선. move=true면 새 경로를 연다 */
+    _smooth(ctx, pts, move) {
+      const n = pts.length;
+      if (n < 2) return;
+      if (move) ctx.moveTo(pts[0][0], pts[0][1]); else ctx.lineTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < n - 1; i++) {
+        const mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2;
+        ctx.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
+      }
+      ctx.quadraticCurveTo(pts[n - 2][0], pts[n - 2][1], pts[n - 1][0], pts[n - 1][1]);
+    }
     synthetic(i, t) {
       const n = this.bars, x = i / n;
       const env = Math.pow(Math.sin(Math.PI * x), 0.62);
@@ -277,50 +343,242 @@
       const v = env * (0.3 + 0.26 * slow) + shape * 0.44 + pulse * 0.26 + grain * 0.14 + bass * 0.42 + treble;
       return Math.min(1, v * (this.playing ? 1 : 0.68) + 0.04);
     }
+    sample() {
+      if (!this.analyser || !this.playing) return null;
+      const buf = new Uint8Array(this.analyser.frequencyBinCount);
+      this.analyser.getByteFrequencyData(buf);
+      let any = false;
+      const data = new Float32Array(this.bars);
+      for (let i = 0; i < this.bars; i++) {
+        const p = Math.pow(i / this.bars, 1.35) * (buf.length * 0.5);
+        const raw = buf[Math.min(buf.length - 1, Math.round(p))] / 255;
+        if (raw > 0.02) any = true;
+        data[i] = Math.min(1, Math.pow(Math.max(0, (raw - 0.2) / 0.8) * (1 - 0.3 * i / this.bars), 0.85));
+      }
+      if (any) { this._zero = 0; return data; }
+      // 분석기가 계속 0을 내면(교차 출처 등) 절차적 파형으로 바꾼다
+      this._zero = (this._zero || 0) + 1;
+      if (this._zero > 150) this.analyser = null;
+      return null;
+    }
     loop(ts) {
       const dt = Math.min(0.05, (ts - (this._last || ts)) / 1000);
       this._last = ts;
-      this.t += this.playing ? dt : dt * 0.18;
+      this.t += dt * (this.playing ? 1 : 0.22);
       const ctx = this.ctx, w = this.w, h = this.h;
-      if (!ctx || !w) { requestAnimationFrame(this.loop); return; }
+      if (!ctx || !w || !h) { requestAnimationFrame(this.loop); return; }
       ctx.clearRect(0, 0, w, h);
-      let data = null;
-      if (this.analyser && this.playing) {
-        const buf = new Uint8Array(this.analyser.frequencyBinCount);
-        this.analyser.getByteFrequencyData(buf);
-        let any = false;
-        data = new Float32Array(this.bars);
-        for (let i = 0; i < this.bars; i++) {
-          const p = Math.pow(i / this.bars, 1.35) * (buf.length * 0.5);
-          const raw = buf[Math.min(buf.length - 1, Math.round(p))] / 255;
-          if (raw > 0.02) any = true;
-          data[i] = Math.min(1, Math.pow(Math.max(0, (raw - 0.2) / 0.8) * (1 - 0.3 * i / this.bars), 0.85));
-        }
-        if (!any) {
-          data = null;
-          // 분석기가 계속 0을 내면(교차 출처 등) 절차적 파형으로 바꾼다
-          this._zero = (this._zero || 0) + 1;
-          if (this._zero > 150) { this.analyser = null; }
-        } else { this._zero = 0; }
-      }
-      ctx.fillStyle = this.color;
-      const n = this.bars, gap = Math.max(1, (w / n) * 0.28), bw = Math.max(1.5, (w - gap * (n - 1)) / n);
-      for (let i = 0; i < n; i++) {
+      const data = this.sample();
+      for (let i = 0; i < this.bars; i++) {
         const v = data ? data[i] : this.synthetic(i, this.t);
-        this.levels[i] += (v - this.levels[i]) * 0.32;
+        this.levels[i] += (v - this.levels[i]) * (this.playing ? 0.34 : 0.16);
+      }
+      if (this._fade < 1) this._fade = Math.min(1, this._fade + dt * 3.4);
+      this._alpha = 0.3 + 0.7 * this._fade;
+      const fn = this['draw_' + this.style] || this.draw_bars;
+      ctx.save();
+      fn.call(this, ctx, w, h);
+      ctx.restore();
+      ctx.globalAlpha = 1;
+      requestAnimationFrame(this.loop);
+    }
+    /* 1. 클래식 바 — 가운데를 축으로 둥근 막대 */
+    draw_bars(ctx, w, h) {
+      const n = this.bars;
+      const gap = Math.max(1, (w / n) * 0.28), bw = Math.max(1.5, (w - gap * (n - 1)) / n);
+      ctx.fillStyle = this.color;
+      for (let i = 0; i < n; i++) {
         const lv = Math.max(0.035, this.levels[i]);
         const bh = Math.max(2, Math.pow(lv, 0.92) * h * 0.9);
         const x = i * (bw + gap), y = (h - bh) / 2, r = Math.min(bw / 2, 4);
-        ctx.globalAlpha = 0.34 + 0.66 * Math.min(1, lv * 1.35);
+        this._a(0.34 + 0.66 * Math.min(1, lv * 1.35));
         ctx.beginPath();
         if (ctx.roundRect) ctx.roundRect(x, y, bw, bh, r); else ctx.rect(x, y, bw, bh);
         ctx.fill();
       }
-      ctx.globalAlpha = 1;
-      requestAnimationFrame(this.loop);
+    }
+    /* 2. 대칭 스펙트럼 — 지평선 위로 솟고 아래로 비친다 */
+    draw_mirror(ctx, w, h) {
+      const n = this.bars, mid = h / 2;
+      const gap = Math.max(1, (w / n) * 0.22), bw = Math.max(1.5, (w - gap * (n - 1)) / n);
+      const up = ctx.createLinearGradient(0, 0, 0, mid);
+      up.addColorStop(0, hexA(this.color, 0.08)); up.addColorStop(1, hexA(this.color, 0.95));
+      const dn = ctx.createLinearGradient(0, mid, 0, h);
+      dn.addColorStop(0, hexA(this.color, 0.42)); dn.addColorStop(1, hexA(this.color, 0));
+      this._a(1);
+      for (let i = 0; i < n; i++) {
+        const lv = Math.max(0.04, this.levels[i]);
+        const bh = Math.max(1.5, Math.pow(lv, 1.02) * mid * 0.94);
+        const x = i * (bw + gap);
+        ctx.fillStyle = up; ctx.fillRect(x, mid - bh, bw, bh);
+        ctx.fillStyle = dn; ctx.fillRect(x, mid, bw, bh * 0.68);
+      }
+      ctx.fillStyle = hexA(this.color, 0.28);
+      ctx.fillRect(0, mid - 0.5, w, 1);
+    }
+    /* 3. 리본 파형 — 위아래로 부푸는 띠 */
+    draw_wave(ctx, w, h) {
+      const n = this.bars, mid = h / 2, step = w / Math.max(1, n - 1);
+      const up = [], dn = [];
+      for (let i = 0; i < n; i++) {
+        const a = Math.max(0.02, this.levels[i]);
+        up.push([i * step, mid - a * h * 0.44]);
+        dn.push([i * step, mid + a * h * 0.74]);
+      }
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, hexA(this.color, 0.05));
+      g.addColorStop(0.5, hexA(this.color, 0.46));
+      g.addColorStop(1, hexA(this.color, 0.05));
+      this._a(1);
+      ctx.beginPath();
+      this._smooth(ctx, up, true);
+      this._smooth(ctx, dn.slice().reverse(), false);
+      ctx.closePath();
+      ctx.fillStyle = g; ctx.fill();
+      ctx.beginPath(); this._smooth(ctx, up, true);
+      ctx.strokeStyle = hexA(this.color, 0.9); ctx.lineWidth = 1.4; ctx.lineJoin = 'round';
+      ctx.stroke();
+      ctx.beginPath(); this._smooth(ctx, dn, true);
+      ctx.strokeStyle = hexA(this.color, 0.34); ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+    /* 4. 웜 라인 — 가는 한 줄기 */
+    draw_line(ctx, w, h) {
+      const n = this.bars, mid = h / 2, step = w / Math.max(1, n - 1);
+      const pts = [], echo = [];
+      for (let i = 0; i < n; i++) {
+        const a = Math.max(0.015, this.levels[i]);
+        pts.push([i * step, mid - a * h * 0.42]);
+        echo.push([i * step, mid + a * h * 0.2]);
+      }
+      ctx.setLineDash([1, 6]); ctx.lineWidth = 1;
+      ctx.strokeStyle = hexA(this.color, 0.3);
+      ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(w, mid); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      ctx.beginPath(); this._smooth(ctx, echo, true);
+      ctx.strokeStyle = hexA(this.color, 0.18); ctx.lineWidth = 1; ctx.stroke();
+      this._a(1);
+      ctx.shadowColor = hexA(this.color, 0.35); ctx.shadowBlur = 9;
+      ctx.beginPath(); this._smooth(ctx, pts, true);
+      ctx.strokeStyle = hexA(this.color, 0.92); ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.shadowBlur = 0;
+      const last = pts[pts.length - 1], first = pts[0];
+      ctx.fillStyle = hexA(this.color, 0.9);
+      [first, last].forEach((p) => { ctx.beginPath(); ctx.arc(p[0], p[1], 1.8, 0, Math.PI * 2); ctx.fill(); });
+    }
+    /* 5. 도트 펄스 — 점 격자 */
+    draw_dots(ctx, w, h) {
+      const n = this.bars;
+      const cols = Math.max(10, Math.min(n, Math.floor(w / 13)));
+      const rows = h < 70 ? 3 : 4;
+      const cw = w / cols, ch = h / rows;
+      ctx.fillStyle = this.color;
+      for (let i = 0; i < cols; i++) {
+        const lv = Math.max(0.02, this.levels[Math.min(n - 1, Math.round((i / Math.max(1, cols - 1)) * (n - 1)))]);
+        for (let r = 0; r < rows; r++) {
+          const mid = (rows - 1) / 2;
+          const spread = (r - mid) * lv * ch * 0.22;
+          const sway = Math.sin(this.t * 1.5 + i * 0.42 + r * 0.9 + this.seed) * ch * 0.06;
+          const x = cw * (i + 0.5);
+          const y = ch * (r + 0.5) + spread + sway;
+          const rr = 0.9 + lv * (2.6 - Math.abs(r - mid) * 0.5);
+          this._a(0.12 + 0.85 * lv * (1 - Math.abs(r - mid) * 0.18));
+          ctx.beginPath(); ctx.arc(x, y, Math.max(0.7, rr), 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+    /* 6. 아크 리플 — 바닥에서 겹겹이 번지는 호 */
+    draw_arc(ctx, w, h) {
+      const n = this.bars, K = 5;
+      const cx = w / 2, cy = h * 0.98;
+      for (let k = 0; k < K; k++) {
+        const band = this.levels[Math.min(n - 1, Math.round((k / K) * n * 0.65))];
+        const spread = (k + 1) / K;
+        const rx = w * (0.1 + 0.62 * spread) * (0.86 + 0.14 * band);
+        const ry = Math.min(h * 1.15, rx * 0.44) * (0.8 + 0.3 * band);
+        this._a(0.1 + 0.55 * (1 - spread * 0.7) * (0.35 + band));
+        ctx.strokeStyle = this.color;
+        ctx.lineWidth = 1 + (1 - spread) * 1.8;
+        ctx.beginPath(); ctx.ellipse(cx, cy, Math.max(1, rx), Math.max(1, ry), 0, Math.PI, Math.PI * 2); ctx.stroke();
+      }
+      const bass = this.levels[0];
+      this._a(0.25 + 0.6 * bass);
+      ctx.fillStyle = this.color;
+      ctx.beginPath(); ctx.arc(cx, cy - 2, 1.6 + bass * 2.4, 0, Math.PI * 2); ctx.fill();
+    }
+    /* 7. 오비트 — 궤도를 도는 점들 */
+    draw_orbit(ctx, w, h) {
+      const n = this.bars;
+      let bass = 0, treble = 0, c = 0;
+      for (let i = 0; i < n; i++) { const lv = this.levels[i]; if (i < n * 0.25) bass += lv; else if (i > n * 0.65) { treble += lv; c++; } }
+      bass /= Math.max(1, n * 0.25); treble /= Math.max(1, c);
+      const cx = w / 2, cy = h / 2;
+      const rx = w * (0.26 + 0.1 * bass), ry = h * (0.28 + 0.2 * bass);
+      ctx.strokeStyle = hexA(this.color, 0.14); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.ellipse(cx, cy, Math.max(1, rx), Math.max(1, ry), 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = hexA(this.color, 0.08);
+      ctx.beginPath(); ctx.ellipse(cx, cy, Math.max(1, rx * 0.62), Math.max(1, ry * 0.62), 0, 0, Math.PI * 2); ctx.stroke();
+      const count = 16;
+      for (let i = 0; i < count; i++) {
+        const lv = this.levels[Math.min(n - 1, Math.round((i / count) * n))];
+        const ang = this.t * (0.35 + 0.5 * bass) + (i / count) * Math.PI * 2;
+        const wob = 1 + 0.08 * Math.sin(this.t * 1.3 + i * 1.7);
+        const x = cx + Math.cos(ang) * rx * wob, y = cy + Math.sin(ang) * ry * wob;
+        this._a(0.18 + 0.8 * lv);
+        ctx.fillStyle = this.color;
+        ctx.beginPath(); ctx.arc(x, y, 1 + lv * (2.2 + treble * 1.6), 0, Math.PI * 2); ctx.fill();
+      }
+      this._a(0.3 + 0.6 * bass);
+      ctx.beginPath(); ctx.arc(cx, cy, 1.4 + bass * 2, 0, Math.PI * 2); ctx.fill();
     }
   }
   L.Visualizer = Visualizer;
+
+  /* 파형 아이콘 — 스타일을 한눈에 알아보는 작은 그림 */
+  const VIZ_ICON = {
+    bars: '<path d="M4 12.5V6M8 15V4M12 16V3M16 13.5V5M20 12V7"/>',
+    mirror: '<path d="M2 9h20"/><path d="M5 9V5M9 9V2.5M13 9V6M17 9V3.5M21 9V7"/><path d="M5 9v2.5M9 9v4.5M13 9v2M17 9v3.5M21 9v1.5"/>',
+    wave: '<path d="M2 9c2-5 4-5 6 0s4 5 6 0 4-5.6 8-1.6"/>',
+    line: '<path d="M2 10.8c3-.4 4-3.4 6.6-3.4s4 5.4 6.6 5.4 2.8-2.6 6.8-2.6"/>',
+    dots: '<circle cx="4" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="8" cy="9" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="6.5" r="1.7" fill="currentColor" stroke="none"/><circle cx="16" cy="9.6" r="1.5" fill="currentColor" stroke="none"/><circle cx="20" cy="12.4" r="1.3" fill="currentColor" stroke="none"/>',
+    arc: '<path d="M2 16c2.6-9 17.4-9 20 0"/><path d="M5.6 16c1.8-5.6 11-5.6 12.8 0"/><path d="M9.2 16c1-2.6 4.6-2.6 5.6 0"/>',
+    orbit: '<ellipse cx="12" cy="9" rx="9" ry="4.4"/><ellipse cx="12" cy="9" rx="5" ry="2.5"/><circle cx="21" cy="9" r="1.7" fill="currentColor" stroke="none"/>',
+  };
+
+  /* 파형 취향 선택 — 어느 화면에나 같은 칩 줄을 붙인다 */
+  L.vizPicker = function (el, opts = {}) {
+    if (!el) return null;
+    const label = opts.label === undefined ? '파형' : opts.label;
+    el.classList.add('vizpick');
+    if (opts.className) el.classList.add(opts.className);
+    el.innerHTML =
+      (label ? `<span class="vz-lbl">${L.esc(label)}</span>` : '') +
+      '<div class="vz-chips" role="group" aria-label="파형 스타일">' +
+      VIZ_STYLES.map((s) => `<button type="button" class="vz-chip" data-vz="${s.id}" aria-pressed="false" title="${L.esc(s.name)} · ${L.esc(s.desc)}">` +
+        `<svg class="vz-ic" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${VIZ_ICON[s.id] || ''}</svg>` +
+        `<span class="vz-tx">${L.esc(s.name)}</span></button>`).join('') +
+      '</div>';
+    const paint = () => {
+      const cur = L.vizStore.get();
+      el.querySelectorAll('[data-vz]').forEach((b) => {
+        const on = b.dataset.vz === cur;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+      const nm = el.querySelector('.vz-now');
+      if (nm) nm.textContent = (VIZ_STYLES.find((x) => x.id === cur) || VIZ_STYLES[0]).name;
+    };
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-vz]');
+      if (!b) return;
+      L.vizStore.set(b.dataset.vz);
+      if (opts.onPick) opts.onPick(b.dataset.vz);
+    });
+    document.addEventListener('lm:vizstyle', paint);
+    paint();
+    return el;
+  };
 
   /* ---------------- 재생 엔진 ---------------- */
   class Player {
