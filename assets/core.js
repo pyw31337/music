@@ -489,7 +489,7 @@
       const n = this.bars, K = 5;
       const ratio = w / Math.max(1, h);
       // 넓고 낮은 캔버스에서는 호가 거의 직선이 되므로 물결을 여러 개 놓는다
-      const centers = ratio > 9 ? [0.2, 0.5, 0.8] : (ratio > 6 ? [0.3, 0.7] : [0.5]);
+      const centers = ratio > 20 ? [0.2, 0.5, 0.8] : (ratio > 12 ? [0.3, 0.7] : [0.5]);
       const maxR = centers.length > 1 ? Math.min(w * 0.42, h * 3.6) : Math.min(w * 0.62, h * 6.5);
       const cy = h * 0.98;
       for (let c = 0; c < centers.length; c++) {
