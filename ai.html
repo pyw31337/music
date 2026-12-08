@@ -9,7 +9,7 @@
 <meta name="description" content="렛츠뮤직이 직접 생성한 로파이·앰비언트·재즈·포커스 BGM 12곡. 유튜브 스크래핑 없이 만든 CC0 음원을 자체 플레이어로 바로 듣습니다.">
 <link rel="stylesheet" href="assets/base.css?v=20261207m">
 <link rel="stylesheet" href="assets/site.css?v=20261207m">
-<link rel="stylesheet" href="assets/ai.css?v=20261208a">
+<link rel="stylesheet" href="assets/ai.css?v=20261208b">
 <link rel="stylesheet" href="assets/lets-extras.css?v=sso2">
 <link rel="icon" href="./favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
@@ -256,7 +256,7 @@
         <span class="th" data-tid="${t.id}">${LM.cover(t)}
           <button type="button" data-play="${t.id}" aria-label="${LM.esc(t.titleKo || t.title)} 재생"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></button>
         </span>
-        <span class="tt"><b><a href="${LM.trackHref(t)}">${LM.esc(t.titleKo || t.title)}</a></b>
+        <span class="tt"><b><a href="${LM.trackHref(t)}">${LM.esc(t.titleKo || t.title)}</a><em class="mdu">${LM.fmt(t.dur)}</em></b>
           <span>${LM.esc([t.genreKo, (t.moods || []).join(' · '), t.instrument].filter(Boolean).join(' · '))}</span></span>
         <span class="tags">${t.bpm ? t.bpm + ' BPM' : '—'}<br>${LM.esc(t.lic || 'CC0')}</span>
         <span class="dur">${LM.fmt(t.dur)}</span>
