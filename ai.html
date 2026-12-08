@@ -242,8 +242,6 @@
         <div class="airail">${items.map(card).join('')}</div>
       </section>`;
     }).join('');
-    // 12장뿐이라 컬렉션 표지는 바로 불러온다 — 스크롤 중 빈 칸이 보이지 않게
-    document.querySelectorAll('#collections img').forEach((img) => { img.loading = 'eager'; });
   }
 
   /* ---------- 전체 목록 ---------- */
