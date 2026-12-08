@@ -40,13 +40,11 @@
   <div class="top-in">
     <a class="brand" href="index.html"><b>렛츠뮤직</b><span>VINYL ROOM</span></a>
     <nav aria-label="주요">
-      <a href="explore.html">탐색</a>
+      <a href="explore.html" aria-current="page">탐색</a>
       <a href="genres.html">장르</a>
-      <a href="magazine.html" aria-current="page">읽을거리</a>
       <a href="playlists.html">플레이리스트</a>
       <a href="frame.html">액자</a>
-      <a href="stats.html">통계</a>
-      <a href="#" data-lauth="panel" title="내 활동·알림·설정">마이페이지</a>
+      <a href="#" data-lauth="panel" title="내 활동·취향·설정">마이페이지</a>
     </nav>
     <span class="grow"></span>
     <span class="ticker"><i></i><span id="tickerText">카탈로그 불러오는 중</span></span>
@@ -59,18 +57,16 @@
     </button>
   </div>
   <div class="mobilenav" id="mobileNav">
-    <a href="explore.html">탐색</a>
-    <a href="genres.html">장르</a>
-    <a href="magazine.html" aria-current="page">읽을거리</a>
-    <a href="playlists.html">플레이리스트</a>
-    <a href="frame.html">액자</a>
-    <a href="stats.html">통계</a>
-    <a href="#" data-lauth="panel" title="내 활동·알림·설정">마이페이지</a>
+      <a href="explore.html" aria-current="page">탐색</a>
+      <a href="genres.html">장르</a>
+      <a href="playlists.html">플레이리스트</a>
+      <a href="frame.html">액자</a>
+      <a href="#" data-lauth="panel" title="내 활동·취향·설정">마이페이지</a>
   </div>
 </header>
 
 <main class="wrap" id="app">
-  <div class="pagehead"><div class="eyebrow">MAGAZINE</div><h1>읽을거리</h1><p>불러오는 중…</p></div>
+  <div class="pagehead"><a class="crumb" href="explore.html">← 탐색</a><div class="eyebrow">MAGAZINE · 탐색</div><h1>읽을거리</h1><p>불러오는 중…</p></div>
 </main>
 
 <footer>
@@ -115,7 +111,7 @@
     app.innerHTML = `
       <div class="pagehead split">
         <div>
-          <div class="eyebrow">MAGAZINE · ${MAG.count}편</div>
+          <a class="crumb" href="explore.html">← 탐색</a><div class="eyebrow">MAGAZINE · ${MAG.count}편</div>
           <h1>읽을거리</h1>
           <p>음악을 조금 더 깊이 듣기 위한 글. 모든 글은 실제 카탈로그 곡과 연결되어, 읽다가 바로 재생할 수 있습니다.</p>
         </div>
@@ -182,7 +178,7 @@
           <div class="lh"><b>이 글의 선반 · ${list.length}곡</b><button type="button" id="listenPlay">전체 재생</button></div>
           ${rows || '<p class="no-lyric">연결된 곡이 없습니다.</p>'}
         </div>
-        <p class="endnote">이 글의 곡은 모두 렛츠뮤직 카탈로그에서 바로 재생됩니다. 곡을 누르면 상세 화면에서 출처·라이선스·원본 아카이브를 확인할 수 있습니다. 라이선스: PD · CC0 · CC BY · 공공누리 제1유형.</p>
+        <details class="fineprint endnote"><summary>이 글의 곡과 라이선스</summary><div class="body"><p>이 글의 곡은 모두 렛츠뮤직 카탈로그에서 바로 재생됩니다. 곡을 누르면 상세 화면에서 출처·라이선스·원본 아카이브를 확인할 수 있습니다. 라이선스: PD · CC0 · CC BY · 공공누리 제1유형.</p></div></details>
         ${related.length ? `<div class="related"><h2>이어 읽기</h2>${related.map((r) => `<a href="magazine.html?id=${r.id}">${LM.esc(r.title)}<span>${LM.esc(r.cat)} · ${r.minutes}분</span></a>`).join('')}</div>` : ''}
       </article>`;
     document.title = a.title + ' — 렛츠뮤직';

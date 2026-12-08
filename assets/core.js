@@ -568,6 +568,178 @@
     if (list.length) L.player.play(list[0].id, list.map((t) => t.id));
   };
 
+  /* ---------------- 데일리 로테이션 (한국 날짜 시드) --------------
+     렛츠캠핑과 같은 방식이다. 오늘 날짜(한국 시각)로 만든 해시로 목록을 섞어서
+       · 같은 날 새로고침해도 같은 목록
+       · 날짜가 바뀌면 새 조합
+     이 되게 한다. 로그인했다면 좋아요·싫어요 취향을 점수에 더해, 내가 좋아하는 결이
+     앞줄에 오도록 한다. 서버를 부르지 않고 브라우저에서 계산한다(무료 한도 보호). */
+  const KST = 9 * 3600e3;
+  const p2 = (n) => String(n).padStart(2, '0');
+  L.dayKey = function () { return new Date(Date.now() + KST).toISOString().slice(0, 10); };
+  L.dayLabel = function () {
+    const d = new Date(Date.now() + KST);
+    return `${d.getUTCFullYear()}.${p2(d.getUTCMonth() + 1)}.${p2(d.getUTCDate())} (${'일월화수목금토'[d.getUTCDay()]})`;
+  };
+  /* 오늘 날짜 + 문자열 → 0~1 사이의 고정된 수 */
+  L.dayHash = function (salt) {
+    const s = L.dayKey() + ':' + String(salt == null ? '' : salt);
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return (h >>> 0) / 4294967296;
+  };
+  L.dayShuffle = function (list, salt) {
+    return (list || []).map((x, i) => ({ x, k: L.dayHash((salt || 's') + ':' + (x && x.id ? x.id : x) + ':' + i) }))
+      .sort((a, b) => a.k - b.k).map((o) => o.x);
+  };
+  L.dayPick = function (list, n, salt) { return L.dayShuffle(list, salt).slice(0, n || 10); };
+  /* 한국 날짜의 일련번호 — 날마다 정확히 한 칸씩 움직여야 하는 자리에 쓴다 */
+  L.dayIndex = function () { return Math.floor((Date.now() + KST) / 86400000); };
+
+  /* 취향 가중치 — 로그인해 좋아요·싫어요를 누른 곡의 장르·작곡가·연주자·지역 */
+  L.tasteProfile = function () {
+    const A = window.LetsAuth;
+    const r = (A && A.reactions) || {};
+    const prof = { genres: {}, composers: {}, artists: {}, regions: {}, likes: 0, dislikes: 0, n: 0 };
+    Object.keys(r).forEach((id) => {
+      const t = L.byId[id];
+      const v = Number(r[id]);
+      if (!t || (v !== 1 && v !== -1)) return;
+      if (v === 1) prof.likes++; else prof.dislikes++;
+      prof.n++;
+      const w = v === 1 ? 1 : -0.7;
+      const bump = (map, k) => { if (k) map[k] = (map[k] || 0) + w; };
+      bump(prof.genres, t.genreKo);
+      bump(prof.composers, t.composer);
+      bump(prof.artists, t.artist);
+      bump(prof.regions, t.region);
+    });
+    return prof;
+  };
+  L.tasteBoost = function (t, prof) {
+    if (!t || !prof || !prof.n) return 0;
+    const raw = (prof.genres[t.genreKo] || 0) * 0.6 + (prof.composers[t.composer] || 0) * 1.0
+      + (prof.artists[t.artist] || 0) * 0.8 + (prof.regions[t.region] || 0) * 0.15;
+    // 좋아요가 쌓일수록 부드럽게 눌러 -1~1 사이로
+    return Math.max(-1, Math.min(1, raw / Math.max(2, prof.n * 0.6)));
+  };
+
+  /* 날짜 시드 + 품질 + 취향으로 n곡 고르기 (같은 곡의 다른 녹음은 한 번만)
+     한 연주자·한 장르가 목록을 다 채우지 않게 상한을 두고, 모자라면 상한을 풀어 채운다. */
+  L.daySelect = function (pool, n, salt, opts) {
+    const o = opts || {};
+    const w = Object.assign({ h: 0.60, t: 0.28, q: 0.12 }, o.w || {});
+    const want = n || 12;
+    const prof = L.tasteProfile();
+    const scored = (pool || []).map((t) => {
+      const h = L.dayHash((salt || 'sel') + ':' + t.id);
+      const tb = (L.tasteBoost(t, prof) + 1) / 2;
+      const q = Math.max(0, Math.min(1, L.quality(t) / 9));
+      return { t, s: h * w.h + tb * w.t + q * w.q };
+    }).sort((a, b) => b.s - a.s);
+    const out = []; const seen = new Set(); const byG = {}; const byA = {};
+    const keyOf = (t) => o.byAlbum
+      ? (t.album || t.title || t.id).toLowerCase().replace(/\s+/g, '')
+      : (t.titleKo || t.title || t.id).toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+    const artistOf = (t) => t.artist || t.composer || t.album || '';
+    const walk = (perGenre, perArtist) => {
+      for (const { t } of scored) {
+        if (out.length >= want) return;
+        const k = keyOf(t);
+        if (seen.has(k)) continue;
+        const g = t.genreKo || '—';
+        const a = artistOf(t);
+        if (perGenre && (byG[g] || 0) >= perGenre) continue;
+        if (perArtist && a && (byA[a] || 0) >= perArtist) continue;
+        seen.add(k); byG[g] = (byG[g] || 0) + 1; if (a) byA[a] = (byA[a] || 0) + 1;
+        out.push(t);
+      }
+    };
+    walk(o.perGenre == null ? 2 : o.perGenre, o.perArtist == null ? 1 : o.perArtist);
+    if (out.length < want) walk(o.perGenre == null ? 4 : o.perGenre + 2, 0);
+    if (out.length < want) walk(0, 0);
+    return out;
+  };
+
+  /* 오늘의 선반에 올릴 수 있는 곡 — 재생되고, 길이가 무난하고, 품질 점수가 낮지 않은 곡 */
+  L.dailyPool = function () {
+    return (L.tracks || []).filter((t) => t.stream && (t.dur || 0) >= 30 && (t.dur || 0) <= 1500 && L.quality(t) >= 2);
+  };
+  L.dailyTracks = function (n) { return L.daySelect(L.dailyPool(), n || 12, 'daily'); };
+
+  /* 오늘의 작곡가 — 곡이 여러 개 있는 작곡가 중 날짜 시드로 한 명 */
+  L.dailyComposer = function (n) {
+    const pool = L.dailyPool().filter((t) => t.composer && !/^(traditional|작곡가 미상|unknown)$/i.test(t.composer));
+    const counts = new Map();
+    pool.forEach((t) => counts.set(t.composer, (counts.get(t.composer) || 0) + 1));
+    const prof = L.tasteProfile();
+    const ranked = [];
+    counts.forEach((c, name) => {
+      if (c < 3) return;
+      const tb = (L.tasteBoost({ composer: name }, prof) + 1) / 2;
+      ranked.push({ name, c, s: tb * 0.55 + Math.min(1, c / 80) * 0.45 });
+    });
+    if (!ranked.length) return null;
+    ranked.sort((a, b) => b.s - a.s || (a.name < b.name ? -1 : 1));
+    // 날마다 정확히 한 칸씩 — 작게 시작한 작곡가도 순서를 돌아가며 주인공이 된다
+    const pool24 = ranked.slice(0, 24);
+    const best = pool24[L.dayIndex() % pool24.length];
+    const mine = pool.filter((t) => t.composer === best.name);
+    const tracks = L.daySelect(mine, n || 4, 'composer-tracks:' + best.name, { w: { h: 0.3, t: 0.15, q: 0.55 }, perGenre: 4, perArtist: 1 });
+    const sample = mine[0] || {};
+    return { name: best.name, nameKo: sample.composerKo || best.name, life: sample.life || '', count: best.c, tracks };
+  };
+
+  /* 오늘의 플레이리스트 — 열두 테마 중 하나가 오늘의 주인공 */
+  L.dailyPlaylist = function () {
+    const list = L.playlists || [];
+    if (!list.length) return null;
+    const i = L.dayIndex() % list.length;
+    const p = list[i];
+    return Object.assign({}, p, { items: L.playlistDay(p) });
+  };
+
+  /* 플레이리스트도 날짜 시드로 매일 조금씩 다른 조합이 된다 */
+  L.playlistDay = function (p) {
+    const hits = (L.tracks || []).filter((t) => p.match(t) && t.stream);
+    return L.daySelect(hits, p.n, 'pl:' + p.id, { byAlbum: p.byAlbum, perGenre: 4, perArtist: 2 });
+  };
+
+  /* 오늘의 테마 선반 — 열 개 중 셋, 각 선반은 날마다 곡 구성이 바뀐다 */
+  L.dailyShelves = function (n) {
+    const all = L.buildShelves(60);
+    return L.dayShuffle(all, 'shelves').slice(0, n || 3).map((s) => {
+      const hits = (L.tracks || []).filter((t) => s.match(t) && t.stream);
+      const ids = L.daySelect(hits, 12, 'shelf:' + s.id, { w: { h: 0.42, t: 0.18, q: 0.40 }, perGenre: 3, perArtist: 1 }).map((t) => t.id);
+      return Object.assign({}, s, { ids });
+    });
+  };
+
+  /* 오늘의 그림 — 렛츠아트 피드에서 날짜 시드로 한 장 */
+  L.dailyArt = function () {
+    const lists = (L.art && L.art.lists) || {};
+    const pools = [lists.highlights, lists.calm, lists.warm, lists.night].filter((x) => x && x.length);
+    if (!pools.length) return null;
+    const pool = pools[Math.min(pools.length - 1, Math.floor(L.dayHash('artpool') * pools.length))];
+    return pool[Math.min(pool.length - 1, Math.floor(L.dayHash('art') * pool.length))];
+  };
+
+  /* 오늘의 묶음 — 화면 하나가 쓰는 데일리 셋트 (하루 동안 그대로) */
+  L.daily = function () {
+    const key = L.dayKey();
+    if (L._daily && L._daily.key === key) return L._daily;
+    const tracks = L.dailyTracks(12);
+    // 첫 곡은 오늘의 한 장 — 너무 짧은 곡(국악 악구 등)보다 한 곡으로 들을 만한 길이를 앞세운다
+    const hi = tracks.findIndex((t) => (t.dur || 0) >= 90);
+    if (hi > 0) tracks.unshift(tracks.splice(hi, 1)[0]);
+    L._daily = {
+      key, label: L.dayLabel(), tracks, hero: tracks[0] || null,
+      composer: L.dailyComposer(4), playlist: L.dailyPlaylist(), shelves: L.dailyShelves(3),
+    };
+    return L._daily;
+  };
+  L.dailyReset = function () { L._daily = null; };
+
   /* ---------------- 하단 미니 플레이어 (모든 화면 공용) ---------------- */
   L.miniPlayer = function () {
     if (document.querySelector('.miniplayer')) return;

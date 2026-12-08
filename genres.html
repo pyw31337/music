@@ -42,11 +42,9 @@
     <nav aria-label="주요">
       <a href="explore.html">탐색</a>
       <a href="genres.html" aria-current="page">장르</a>
-      <a href="magazine.html">읽을거리</a>
       <a href="playlists.html">플레이리스트</a>
       <a href="frame.html">액자</a>
-      <a href="stats.html">통계</a>
-      <a href="#" data-lauth="panel" title="내 활동·알림·설정">마이페이지</a>
+      <a href="#" data-lauth="panel" title="내 활동·취향·설정">마이페이지</a>
     </nav>
     <span class="grow"></span>
     <span class="ticker"><i></i><span id="tickerText">카탈로그 불러오는 중</span></span>
@@ -59,13 +57,11 @@
     </button>
   </div>
   <div class="mobilenav" id="mobileNav">
-    <a href="explore.html">탐색</a>
-    <a href="genres.html" aria-current="page">장르</a>
-    <a href="magazine.html">읽을거리</a>
-    <a href="playlists.html">플레이리스트</a>
-    <a href="frame.html">액자</a>
-    <a href="stats.html">통계</a>
-    <a href="#" data-lauth="panel" title="내 활동·알림·설정">마이페이지</a>
+      <a href="explore.html">탐색</a>
+      <a href="genres.html" aria-current="page">장르</a>
+      <a href="playlists.html">플레이리스트</a>
+      <a href="frame.html">액자</a>
+      <a href="#" data-lauth="panel" title="내 활동·취향·설정">마이페이지</a>
   </div>
 </header>
 
@@ -117,9 +113,9 @@
     <div class="genre-grid" id="mdGrid"></div>
   </section>
 
-  <section class="band">
+  <section class="band" id="shelves">
     <div class="band-head">
-      <div><h2>추천 선반</h2><p>장르를 고르기 전에, 이 네 선반부터 들어 보세요.</p></div>
+      <div><h2>테마 선반</h2><p>장르와 시대, 무드로 고른 열 개의 선반. 곡 구성은 날마다 조금씩 달라집니다.</p></div>
       <a class="all" href="playlists.html">테마 플레이리스트</a>
     </div>
     <div id="shelfHolder"></div>
@@ -215,12 +211,15 @@
   }
 
   function renderShelves() {
-    const want = ['gugak', 'korea', 'ambient', 'cinematic'];
-    shelves = LM.buildShelves(12).filter((s) => want.includes(s.id));
+    // 테마 선반 열 개 전부 — 메인에 오늘 올라온 세 선반도 여기서 함께 본다
+    const all = LM.shelves.map((s) => s.id);
+    shelves = LM.dailyShelves(all.length).sort((a, b) => all.indexOf(a.id) - all.indexOf(b.id));
+    const onHome = new Set(LM.dayShuffle(LM.buildShelves(60), 'shelves').slice(0, 3).map((s) => s.id));
     $('#shelfHolder').innerHTML = shelves.map((s) => `
       <div class="shelf" id="shelf-${s.id}">
         <div class="shelf-h">
           <h3>${LM.esc(s.name)}</h3><span class="desc">${LM.esc(s.desc)}</span>
+          ${onHome.has(s.id) ? '<span class="homepick">오늘 메인에</span>' : ''}
           <span class="count">${LM.nf(s.total)}곡 중 ${s.ids.length}곡</span>
           <a class="all" href="${LM.frameHref('shelf:' + s.id, { theme: 'lp', go: 1 })}" style="margin-left:12px;font-size:11px;border-bottom:1px solid var(--rule-2)">액자로</a>
         </div>

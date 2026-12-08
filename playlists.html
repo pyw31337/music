@@ -42,11 +42,9 @@
     <nav aria-label="주요">
       <a href="explore.html">탐색</a>
       <a href="genres.html">장르</a>
-      <a href="magazine.html">읽을거리</a>
       <a href="playlists.html" aria-current="page">플레이리스트</a>
       <a href="frame.html">액자</a>
-      <a href="stats.html">통계</a>
-      <a href="#" data-lauth="panel" title="내 활동·알림·설정">마이페이지</a>
+      <a href="#" data-lauth="panel" title="내 활동·취향·설정">마이페이지</a>
     </nav>
     <span class="grow"></span>
     <span class="ticker"><i></i><span id="tickerText">카탈로그 불러오는 중</span></span>
@@ -59,13 +57,11 @@
     </button>
   </div>
   <div class="mobilenav" id="mobileNav">
-    <a href="explore.html">탐색</a>
-    <a href="genres.html">장르</a>
-    <a href="magazine.html">읽을거리</a>
-    <a href="playlists.html" aria-current="page">플레이리스트</a>
-    <a href="frame.html">액자</a>
-    <a href="stats.html">통계</a>
-    <a href="#" data-lauth="panel" title="내 활동·알림·설정">마이페이지</a>
+      <a href="explore.html">탐색</a>
+      <a href="genres.html">장르</a>
+      <a href="playlists.html" aria-current="page">플레이리스트</a>
+      <a href="frame.html">액자</a>
+      <a href="#" data-lauth="panel" title="내 활동·취향·설정">마이페이지</a>
   </div>
 </header>
 
@@ -88,14 +84,44 @@
 
   <section class="mypl-sec" id="mypl"></section>
 
+  <div class="subhead">
+    <div>
+      <div class="eyebrow daily-eyebrow"><i class="dot"></i><span id="plDate">오늘의 조합</span><span class="dchip">매일 새로</span></div>
+      <h2 class="subhead-h">테마 플레이리스트 12</h2>
+      <p>장르·시대·라이선스 규칙으로 매일 다시 고릅니다. 날짜가 바뀌면 같은 선반도 다른 곡 조합으로 열립니다.</p>
+    </div>
+  </div>
+
   <div class="plgrid" id="plgrid"></div>
 
-  <section class="band">
+  <section class="band" id="queue">
     <div class="band-head">
-      <div><h2>이 플레이리스트는 어떻게 만들었나</h2><p>사람이 고른 곡이 아니라, 카탈로그의 장르·무드·라이선스 규칙으로 매일 다시 고릅니다.</p></div>
-      <a class="all" href="stats.html">수집 현황</a>
+      <div><h2>지금 내 목록</h2><p>카드의 <b>＋</b> 또는 곡 상세에서 담습니다. 끌어서 순서를 바꾸고, 이 브라우저에 저장됩니다.</p></div>
+      <a class="all" href="explore.html">내 목록에 곡 담기 →</a>
     </div>
-    <p class="prose">플레이리스트는 <b>장르·지역·시대·라이선스</b> 조건으로 카탈로그에서 곡을 고르고, 녹음 상태와 길이를 점수로 매겨 정렬합니다. 그래서 카탈로그에 새 곡이 들어오면 같은 플레이리스트도 조금씩 달라집니다. 모든 곡은 렛츠뮤직 플레이어에서 바로 재생되며, 곡을 누르면 상세 화면에서 출처와 라이선스를 확인할 수 있습니다.</p>
+    <div class="queue-band">
+      <div>
+        <div class="queue-head">
+          <span class="queue-meta" id="queueMeta"></span>
+        </div>
+        <ul class="qlist" id="qlist"></ul>
+      </div>
+      <div class="queue-side">
+        <div class="eyebrow">MY LIST</div>
+        <h3>담은 순서대로</h3>
+        <p class="sub">손잡이를 끌어 순서를 바꾸거나, 액자 모드로 열어 두세요.</p>
+        <div class="stack" id="stack"></div>
+        <div class="side-actions">
+          <button class="btn" type="button" id="playAll">
+            <svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>내 목록 재생
+          </button>
+          <button class="btn ghost" type="button" id="frameMine">
+            <svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z"/></svg>액자로 보기
+          </button>
+          <button class="btn ghost" type="button" id="clearAll">비우기</button>
+        </div>
+      </div>
+    </div>
   </section>
 </main>
 
@@ -104,6 +130,15 @@
     <span>렛츠뮤직 — 테마 플레이리스트</span>
     <span id="footCounts">—</span>
     <a href="https://archive.org" target="_blank" rel="noopener">음원 원본: Internet Archive · 국립국악원 · Musopen</a>
+  </div>
+  <div class="wrap">
+    <details class="fineprint">
+      <summary>근거와 한계</summary>
+      <div class="body">
+        <p>플레이리스트는 사람이 곡을 하나씩 고른 목록이 아니라, <b>장르·지역·시대·라이선스</b> 조건으로 카탈로그에서 곡을 고르고 녹음 상태와 길이를 점수로 매겨 정리하는 선반입니다. 그래서 카탈로그에 새 곡이 들어오면 같은 플레이리스트도 조금씩 달라집니다.</p>
+        <p>모든 곡은 렛츠뮤직 자체 플레이어에서 재생됩니다. 첫 곡은 브라우저 정책상 재생 버튼을 한 번 눌러 주세요. 음원 원본은 Internet Archive·국립국악원·Musopen이며, 라이선스는 곡 상세에 표시됩니다. 수집 집계는 <a href="stats.html">수집 현황</a>에서 봅니다.</p>
+      </div>
+    </details>
   </div>
 </footer>
 
@@ -125,8 +160,9 @@
   let data = [];
 
   function render() {
+    $('#plDate').textContent = `오늘의 조합 · ${LM.dayLabel()}`;
     data = LM.playlists.map((p) => {
-      const list = LM.playlistTracks(p);
+      const list = LM.playlistDay(p);
       return { ...p, list, secs: list.reduce((a, t) => a + (t.dur || 0), 0) };
     });
     $('#plgrid').innerHTML = data.map((p, i) => `
@@ -178,12 +214,90 @@
   async function boot() {
     LM.miniPlayer();
     await LM.loadFeatured();
-    render();
+    render(); renderQueue();
     const full = await LM.loadAll();
-    if (full.length) render();
+    if (full.length) { render(); renderQueue(); }
     $('#tickerText').innerHTML = `카탈로그 <b class="num">${LM.nf(LM.meta.total)}</b>곡 · 테마 ${LM.playlists.length}개`;
     $('#footCounts').innerHTML = `플레이리스트 <b class="num">${LM.playlists.length}</b>개 · 카탈로그 <b class="num">${LM.nf(LM.meta.total)}</b>곡`;
+    P.on('track', renderQueue);
+    P.on('state', () => {
+      document.querySelectorAll('.qrow').forEach((r) => r.classList.toggle('playing', P.playing && P.current && r.dataset.id === P.current.id));
+    });
   }
+
+  /* ---- 지금 내 목록 (브라우저 저장 큐) ---- */
+  function renderQueue() {
+    const ids = P.queue.length ? P.queue : LM.store.read();
+    const q = ids.map((id) => LM.byId[id]).filter(Boolean);
+    $('#qlist').innerHTML = q.length ? q.map((t, i) => `
+      <li class="qrow ${P.current && P.current.id === t.id ? 'playing' : ''}" data-id="${t.id}" data-i="${i}" draggable="true">
+        <span class="idx">${String(i + 1).padStart(2, '0')}</span>
+        <span class="thumb" data-tid="${t.id}">${LM.cover(t)}</span>
+        <span class="tt"><b>${LM.esc(t.titleKo || t.title)}</b><span>${LM.esc(t.composerKo || t.composer || t.artist || '—')}</span></span>
+        <span class="t">${LM.fmt(t.dur)}</span>
+        <button class="rm" type="button" data-rm="${t.id}" aria-label="큐에서 빼기">✕</button>
+      </li>`).join('') : `<li class="empty" style="border:0">아직 담은 곡이 없습니다. 플레이리스트의 <b>내 목록에</b>나 곡 상세의 <b>＋</b>로 담아 보세요.</li>`;
+    $('#queueMeta').textContent = q.length ? `${q.length}곡 · ${LM.fmtLong(q.reduce((a, t) => a + (t.dur || 0), 0))}` : '';
+    $('#queue').classList.toggle('is-empty', !q.length);
+    $('#stack').innerHTML = q.slice(0, 3).map((t) => `<div class="art" data-tid="${t.id}">${LM.cover(t)}</div>`).join('') || '<div class="art"></div>';
+  }
+
+  document.addEventListener('click', (e) => {
+    const rm = e.target.closest('[data-rm]');
+    if (rm) {
+      LM.store.remove(rm.dataset.rm);
+      P.queue = P.queue.filter((id) => id !== rm.dataset.rm);
+      if (P.index >= P.queue.length) P.index = P.queue.length - 1;
+      renderQueue(); return;
+    }
+    const row = e.target.closest('.qrow');
+    if (row && !e.target.closest('[data-rm]')) {
+      const list = P.queue.length ? P.queue : LM.store.read();
+      P.play(row.dataset.id, list); return;
+    }
+  });
+
+  let dragId = null;
+  document.addEventListener('dragstart', (e) => {
+    const r = e.target.closest('.qrow'); if (!r) return;
+    dragId = r.dataset.id;
+    r.classList.add('drag'); e.dataTransfer.effectAllowed = 'move';
+  });
+  document.addEventListener('dragend', () => document.querySelectorAll('.qrow').forEach((r) => r.classList.remove('drag', 'over')));
+  document.addEventListener('dragover', (e) => {
+    const r = e.target.closest('.qrow'); if (!r) return;
+    e.preventDefault();
+    document.querySelectorAll('.qrow').forEach((x) => x.classList.remove('over'));
+    r.classList.add('over');
+  });
+  document.addEventListener('drop', (e) => {
+    const r = e.target.closest('.qrow'); if (!r || !dragId) return;
+    e.preventDefault();
+    const list = P.queue.length ? P.queue : LM.store.read();
+    const from = list.indexOf(dragId), to = list.indexOf(r.dataset.id);
+    if (from > -1 && to > -1) {
+      list.splice(to, 0, list.splice(from, 1)[0]);
+      if (P.queue.length) { P.queue = list; P.index = Math.max(0, P.queue.indexOf(P.current && P.current.id)); }
+      else LM.store.write(list);
+      renderQueue();
+    }
+    dragId = null;
+  });
+
+  $('#playAll').addEventListener('click', () => {
+    const ids = LM.store.read().filter((id) => LM.byId[id]);
+    if (!ids.length) { toast('담긴 곡이 없습니다'); return; }
+    P.play(ids[0], ids);
+  });
+  $('#frameMine').addEventListener('click', () => {
+    const ids = LM.store.read();
+    if (!ids.length) { toast('먼저 담을 곡을 골라 주세요'); return; }
+    location.href = LM.frameHref('mine', { theme: localStorage.getItem('letsmusic.frameTheme') || 'lp', go: 1 });
+  });
+  $('#clearAll').addEventListener('click', () => {
+    LM.store.clear(); P.queue = []; P.index = -1; renderQueue(); toast('목록을 비웠습니다');
+  });
+
   boot();
 })();
 </script>

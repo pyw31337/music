@@ -338,6 +338,10 @@
       hits.sort((a, b) => LM.quality(b) - LM.quality(a));
       ids = hits.slice(0, 60).map((t) => t.id);
       listName = s ? s.name : '테마 선반';
+    } else if (kind === 'daily') {
+      const d = LM.daily();
+      ids = (d.tracks || []).map((t) => t.id);
+      listName = '오늘의 추천 · ' + d.label;
     } else if (kind === 'pl') {
       const p = LM.playlistById(arg);
       ids = p ? LM.playlistTracks(p).map((t) => t.id) : [];

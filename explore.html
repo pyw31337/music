@@ -43,11 +43,9 @@
     <nav aria-label="주요">
       <a href="explore.html" aria-current="page">탐색</a>
       <a href="genres.html">장르</a>
-      <a href="magazine.html">읽을거리</a>
       <a href="playlists.html">플레이리스트</a>
       <a href="frame.html">액자</a>
-      <a href="stats.html">통계</a>
-      <a href="#" data-lauth="panel" title="내 활동·알림·설정">마이페이지</a>
+      <a href="#" data-lauth="panel" title="내 활동·취향·설정">마이페이지</a>
     </nav>
     <span class="grow"></span>
     <span class="ticker"><i></i><span id="tickerText">카탈로그 불러오는 중</span></span>
@@ -56,13 +54,11 @@
     </button>
   </div>
   <div class="mobilenav" id="mobileNav">
-    <a href="explore.html" aria-current="page">탐색</a>
-    <a href="genres.html">장르</a>
-    <a href="magazine.html">읽을거리</a>
-    <a href="playlists.html">플레이리스트</a>
-    <a href="frame.html">액자</a>
-    <a href="stats.html">통계</a>
-    <a href="#" data-lauth="panel" title="내 활동·알림·설정">마이페이지</a>
+      <a href="explore.html" aria-current="page">탐색</a>
+      <a href="genres.html">장르</a>
+      <a href="playlists.html">플레이리스트</a>
+      <a href="frame.html">액자</a>
+      <a href="#" data-lauth="panel" title="내 활동·취향·설정">마이페이지</a>
   </div>
 </header>
 
@@ -106,12 +102,16 @@
   <button class="more" id="more" type="button">더 보기</button>
   <div class="empty" id="empty" hidden>조건에 맞는 곡이 없습니다. 필터를 풀어 보세요.</div>
 
-  <section class="band">
+  <section class="band" id="reading">
     <div class="band-head">
-      <div><h2>이 카탈로그에 대하여</h2><p>렛츠뮤직은 매일 새 음원을 검증해 더합니다.</p></div>
-      <a class="all" href="magazine.html">읽을거리에서 더 듣기</a>
+      <div>
+        <div class="eyebrow" style="color:var(--accent)">MAGAZINE · 읽을거리</div>
+        <h2>읽다가, 듣다가</h2>
+        <p>음악을 조금 더 깊이 듣기 위한 글. 문장 안에서 곡을 바로 재생할 수 있습니다.</p>
+      </div>
+      <a class="all" href="magazine.html">읽을거리 전체 보기</a>
     </div>
-    <p class="prose">곡은 Internet Archive의 퍼블릭 도메인·크리에이티브 커먼즈 자료, 국립국악원의 국악디지털음원(공공누리 제1유형), Musopen의 퍼블릭 도메인 녹음, 케빈 맥클라우드의 로열티프리 음악에서 모읍니다. 수집할 때마다 실제 파일을 확인한 뒤에만 목록에 올리고, 비음악(설교·라디오·인터뷰)과 라이선스가 불명확한 자료는 제외합니다. <b>모든 곡은 렛츠뮤직 화면에서 바로 재생</b>되며, 원본 아카이브 주소와 라이선스는 곡마다 함께 표시합니다.</p>
+    <div class="maggrid" id="magTease"></div>
   </section>
 </main>
 
@@ -120,6 +120,15 @@
     <span>렛츠뮤직 — 탐색</span>
     <span id="footCounts">—</span>
     <a href="https://archive.org" target="_blank" rel="noopener">음원 원본: Internet Archive</a>
+  </div>
+  <div class="wrap">
+    <details class="fineprint">
+      <summary>근거와 한계</summary>
+      <div class="body">
+        <p>곡은 Internet Archive의 퍼블릭 도메인·크리에이티브 커먼즈 자료, 국립국악원의 국악디지털음원(공공누리 제1유형), Musopen의 퍼블릭 도메인 녹음, 케빈 맥클라우드의 로열티프리 음악에서 모읍니다. 수집할 때마다 실제 파일을 확인한 뒤에만 목록에 올리고, 비음악(설교·라디오·인터뷰)과 라이선스가 불명확한 자료는 제외합니다.</p>
+        <p>모든 곡은 렛츠뮤직 화면에서 바로 재생되며, 원본 아카이브 주소와 라이선스는 곡마다 함께 표시합니다. 수집·재생 검증 집계는 <a href="stats.html">수집 현황</a>에서 봅니다.</p>
+      </div>
+    </details>
   </div>
 </footer>
 
@@ -278,8 +287,25 @@
     document.querySelectorAll('.card').forEach((c) => c.classList.toggle('playing', s === 'playing' && P.current && c.dataset.id === P.current.id));
   });
 
+  async function paintMagazine() {
+    try {
+      const r = await fetch('data/magazine.json?v=' + Date.now());
+      const d = await r.json();
+      const picks = ['arirang', 'ambient', 'jazz78', 'korean-now'].map((id) => d.articles.find((a) => a.id === id)).filter(Boolean);
+      $('#magTease').innerHTML = picks.map((a) => `
+        <a class="magcard" href="magazine.html?id=${a.id}">
+          <span class="letter">${LM.esc(a.letter)}</span>
+          <span class="cat">${LM.esc(a.cat)}</span>
+          <h3>${LM.esc(a.title)}</h3>
+          <p>${LM.esc(a.dek)}</p>
+          <div class="bottom"><span>약 ${a.minutes}분 · 곡 ${a.tracks.length}개</span><span class="playmini">읽기 →</span></div>
+        </a>`).join('');
+    } catch (e) { /* 매거진이 없으면 밴드를 비워 둔다 */ }
+  }
+
   (async function boot() {
     LM.miniPlayer();
+    paintMagazine();
     $('#q').value = state.q;
     if (LM.fr) {}
     const f = await LM.loadFeatured();

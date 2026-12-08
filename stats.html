@@ -39,13 +39,11 @@
   <div class="top-in">
     <a class="brand" href="index.html"><b>렛츠뮤직</b><span>VINYL ROOM</span></a>
     <nav aria-label="주요">
-      <a href="explore.html">탐색</a>
+      <a href="explore.html" aria-current="page">탐색</a>
       <a href="genres.html">장르</a>
-      <a href="magazine.html">읽을거리</a>
       <a href="playlists.html">플레이리스트</a>
       <a href="frame.html">액자</a>
-      <a href="stats.html" aria-current="page">통계</a>
-      <a href="#" data-lauth="panel" title="내 활동·알림·설정">마이페이지</a>
+      <a href="#" data-lauth="panel" title="내 활동·취향·설정">마이페이지</a>
     </nav>
     <span class="grow"></span>
     <span class="ticker"><i></i><span id="tickerText">—</span></span>
@@ -54,18 +52,17 @@
     </button>
   </div>
   <div class="mobilenav" id="mobileNav">
-    <a href="explore.html">탐색</a>
-    <a href="genres.html">장르</a>
-    <a href="magazine.html">읽을거리</a>
-    <a href="playlists.html">플레이리스트</a>
-    <a href="frame.html">액자</a>
-    <a href="stats.html" aria-current="page">통계</a>
-    <a href="#" data-lauth="panel" title="내 활동·알림·설정">마이페이지</a>
+      <a href="explore.html" aria-current="page">탐색</a>
+      <a href="genres.html">장르</a>
+      <a href="playlists.html">플레이리스트</a>
+      <a href="frame.html">액자</a>
+      <a href="#" data-lauth="panel" title="내 활동·취향·설정">마이페이지</a>
   </div>
 </header>
 
 <main class="wrap">
   <div class="pagehead">
+    <a class="crumb" href="explore.html">← 탐색</a>
     <h1>수집 현황</h1>
     <p id="updatedLine">카탈로그를 불러오는 중…</p>
   </div>
@@ -97,30 +94,6 @@
       <a class="all" href="explore.html">탐색으로</a>
     </div>
     <div id="playableChart"></div>
-    <p class="prose" style="margin-top:16px">
-      렛츠뮤직 카탈로그는 <b>재생이 확인된 곡만</b> 싣습니다. 수집기가 Internet Archive 아이템의 실제 파일 목록에서 음원을 찾아 URL을 확정하고,
-      HTTP Range 요청으로 오디오 응답(200/206)을 받은 곡만 남깁니다. 실패한 항목은 다음 수집 회차에서 다시 시도합니다.
-      비음악(설교·라디오·인터뷰·팟캐스트)과 라이선스가 불명확하거나 비상업·변경금지인 자료는 목록에 넣지 않습니다.
-    </p>
-  </section>
-
-  <section class="band">
-    <div class="band-head">
-      <div><h2>매일 좋아지는 구조</h2><p>처음에 넓게 모으고, 이후에는 새로 생긴 것과 달라진 것만 더합니다.</p></div>
-    </div>
-    <div class="duo">
-      <div class="prose">
-        <p><b>1. 초기 백필</b> — 소스별로 페이지를 깊게 넘겨 최대한 많은 음원을 한 번에 채웁니다.</p>
-        <p><b>2. 매일 증분</b> — 이미 본 아이템 ID는 건너뛰고, 새로 올라온 항목만 확인합니다. 링크가 죽은 곡은 다시 찾아 복구합니다.</p>
-        <p><b>3. 분석 누적</b> — 곡마다 작곡가·장르·연대·무드·라이선스를 채우고, 해설과 가사를 붙여 갑니다.</p>
-        <p><b>4. 품질 기록</b> — 수집 결과를 이 화면의 숫자로 남깁니다. 줄어들면 바로 알 수 있습니다.</p>
-      </div>
-      <div class="prose">
-        <p><b>이미지</b> — ESSENTIAL 배경과 액자 모드의 그림은 <a href="https://pyw31337.github.io/art/" target="_blank" rel="noopener" style="border-bottom:1px solid var(--rule-2)">렛츠아트</a>가 수집·관리하는 작품 피드를 그대로 씁니다. 렛츠아트가 매일 새 그림을 더하면 렛츠뮤직 액자도 함께 새로워집니다.</p>
-        <p><b>음원</b> — Internet Archive의 퍼블릭 도메인·크리에이티브 커먼즈 음원, 국립국악원 국악디지털음원(공공누리 제1유형), Musopen 녹음, 케빈 맥클라우드의 로열티프리 음악을 모읍니다. 국내 음악과 현대음악은 별도 수집기가 담당합니다.</p>
-        <p><b>표지</b> — 곡 카드의 표지는 원본 음반 레이블 스캔과 앨범 아트입니다. 이미지가 없으면 화면에서 타이포 표지로 대체되어 깨진 이미지가 남지 않습니다.</p>
-      </div>
-    </div>
   </section>
 </main>
 
@@ -129,6 +102,17 @@
     <span>렛츠뮤직 — 수집 현황</span>
     <span id="footCounts">—</span>
     <a href="https://archive.org" target="_blank" rel="noopener">음원 원본: Internet Archive</a>
+  </div>
+  <div class="wrap">
+    <details class="fineprint">
+      <summary>수집 근거와 한계</summary>
+      <div class="body">
+        <p><b>재생 검증</b> — 렛츠뮤직 카탈로그는 재생이 확인된 곡만 싣습니다. 수집기가 Internet Archive 아이템의 실제 파일 목록에서 음원을 찾아 URL을 확정하고, HTTP Range 요청으로 오디오 응답(200/206)을 받은 곡만 남깁니다. 실패한 항목은 다음 수집 회차에서 다시 시도합니다. 비음악(설교·라디오·인터뷰·팟캐스트)과 라이선스가 불명확하거나 비상업·변경금지인 자료는 목록에 넣지 않습니다.</p>
+        <p><b>매일 좋아지는 구조</b> — ① 초기 백필: 소스별로 페이지를 깊게 넘겨 최대한 많은 음원을 한 번에 채웁니다. ② 매일 증분: 이미 본 아이템 ID는 건너뛰고 새로 올라온 항목만 확인하며, 링크가 죽은 곡은 다시 찾아 복구합니다. ③ 분석 누적: 곡마다 작곡가·장르·연대·무드·라이선스를 채우고 해설과 가사를 붙여 갑니다. ④ 품질 기록: 수집 결과를 이 화면의 숫자로 남겨 줄어들면 바로 알 수 있게 합니다.</p>
+        <p><b>이미지</b> — 액자 모드의 그림은 <a href="https://pyw31337.github.io/art/" target="_blank" rel="noopener">렛츠아트</a>가 수집·관리하는 작품 피드를 그대로 씁니다. <b>표지</b>는 원본 음반 레이블 스캔과 앨범 아트이고, 이미지가 없으면 화면에서 타이포 표지로 대체되어 깨진 이미지가 남지 않습니다.</p>
+        <p><b>음원</b> — Internet Archive의 퍼블릭 도메인·크리에이티브 커먼즈 음원, 국립국악원 국악디지털음원(공공누리 제1유형), Musopen 녹음, 케빈 맥클라우드의 로열티프리 음악을 모읍니다. 국내 음악과 현대음악은 별도 수집기가 담당합니다.</p>
+      </div>
+    </details>
   </div>
 </footer>
 

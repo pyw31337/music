@@ -162,7 +162,7 @@ section.band{padding:clamp(34px,5vw,64px) 0;border-top:1px solid var(--rule)}
 .shelf-h .count{margin-left:auto;font-size:10.5px;letter-spacing:.14em;color:var(--faint);text-transform:uppercase;white-space:nowrap}
 .rail{display:flex;gap:18px;overflow-x:auto;padding:2px 2px 14px;scroll-snap-type:x proximity;scrollbar-width:none}
 .rail::-webkit-scrollbar{display:none}
-.card{flex:0 0 clamp(150px,17vw,206px);scroll-snap-align:start;text-align:left;position:relative}
+.card{flex:0 0 clamp(150px,17vw,206px);scroll-snap-align:start;text-align:left;position:relative;min-width:0}
 .card .art{position:relative;width:100%;aspect-ratio:1;overflow:hidden;background:var(--paper-2);
   box-shadow:0 1px 2px rgba(25,23,18,.08), 0 14px 28px -22px rgba(25,23,18,.55);transition:transform .35s ease, box-shadow .35s ease}
 .card:hover .art{transform:translateY(-4px);box-shadow:0 20px 34px -20px rgba(25,23,18,.5)}
@@ -367,6 +367,97 @@ footer a:hover{color:var(--ink)}
 }
 
 /* ============================================================
+   v3.0 — 메인 다이어트 · 오늘의 추천(데일리 로테이션)
+   ============================================================ */
+/* 밴드 머리의 날짜 칩 */
+.daily-eyebrow{color:var(--accent);display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:8px}
+.daily-eyebrow .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px rgba(154,75,46,.13)}
+.daily-eyebrow .dchip{font-size:9.5px;letter-spacing:.1em;border:1px solid rgba(154,75,46,.4);border-radius:2px;padding:2px 6px;color:var(--accent)}
+#today .band-head{align-items:flex-end}
+#today .band-head h2{font-size:clamp(28px,3.6vw,44px)}
+#today .band-head p{max-width:62ch}
+
+/* 오늘의 12곡 레일 */
+#todayRail{padding-bottom:6px}
+.card .pickmark{position:absolute;top:9px;right:9px;z-index:2;font-size:9px;font-weight:700;letter-spacing:.06em;
+  color:var(--paper-3);background:rgba(154,75,46,.94);border-radius:2px;padding:3px 7px;line-height:1}
+.card.playing .art{outline:2px solid var(--accent);outline-offset:2px}
+
+/* 오늘의 카드 3장 — 상자 대신 괘선과 여백으로 나눈다 */
+.today-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,2.4vw,34px);margin-top:clamp(26px,3.2vw,40px);border-top:1px solid var(--ink);padding-top:clamp(18px,2vw,26px)}
+.tcard{display:flex;flex-direction:column;min-width:0;background:none;border:0;text-align:left}
+.tcard-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px}
+.tcard-h .eyebrow{color:var(--faint);font-size:9.5px}
+.tcard-h .tcard-n{font-size:10px;color:var(--faint);letter-spacing:.1em;text-transform:uppercase}
+.tcard h3{font-family:var(--serif);font-weight:400;font-size:clamp(22px,2.4vw,30px);line-height:1.15;letter-spacing:-.02em;margin:0 0 6px}
+.tcard .tsub{margin:0 0 14px;font-size:12.5px;line-height:1.7;color:var(--muted)}
+.tcard .tlist{list-style:none;margin:0 0 14px;padding:0}
+.tcard .tlist li{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--rule);cursor:pointer}
+.tcard .tlist li:last-child{border-bottom:1px solid var(--rule)}
+.tcard .tlist li:hover b{color:var(--accent)}
+.tcard .tlist .th{width:38px;height:38px;overflow:hidden;background:var(--paper-2);display:block}
+.tcard .tlist .tt{min-width:0}
+.tcard .tlist b{display:block;font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tcard .tlist .tt span{display:block;font-size:10.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tcard .tlist .t{font-size:11px;color:var(--faint)}
+.tcard .tstack{display:flex;gap:8px;margin-bottom:16px}
+.tcard .tstack .th{width:62px;height:62px;display:block;overflow:hidden;background:var(--paper-2);box-shadow:0 8px 18px -14px rgba(25,23,18,.7)}
+.tcard .tstack .th:nth-child(1){transform:rotate(-2deg)}
+.tcard .tstack .th:nth-child(2){transform:rotate(1.5deg)}
+.tcard .tstack .th:nth-child(3){transform:rotate(3deg)}
+.tcard .tactions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+.tbtn{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 15px;border-radius:999px;background:var(--ink);color:var(--paper);
+  font-size:12px;font-weight:600;transition:.2s;border:1px solid var(--ink)}
+.tbtn:hover{background:#2B251A}
+.tbtn.ghost{background:transparent;color:var(--ink-2);border-color:var(--rule-2)}
+.tbtn.ghost:hover{background:rgba(0,0,0,.04)}
+.tbtn svg{width:12px;height:12px;fill:currentColor}
+.tcard .tmore{margin-top:14px;font-size:11px;color:var(--faint);letter-spacing:.02em}
+.tcard .tmore a{border-bottom:1px solid var(--rule-2);color:var(--muted)}
+.tcard.artcard{color:inherit}
+.tcard .tart{position:relative;overflow:hidden;aspect-ratio:16/10;background:var(--paper-2);margin-bottom:12px}
+.tcard .tart img{width:100%;height:100%;object-fit:cover;transition:transform .8s ease;filter:saturate(.95)}
+.tcard.artcard:hover .tart img{transform:scale(1.03)}
+.tcard .tart-empty{display:grid;place-items:center;height:100%;font-size:11px;letter-spacing:.16em;color:var(--faint);text-transform:uppercase}
+.tcard.artcard .tmore{color:var(--accent)}
+
+/* 더 둘러보기 — 장르·플레이리스트·읽을거리 */
+.moreband{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(22px,3.4vw,52px)}
+.moretile{display:flex;flex-direction:column;border-top:1px solid var(--ink);padding-top:16px;min-width:0}
+.moretile .eyebrow{color:var(--faint);font-size:9.5px;margin-bottom:10px}
+.moretile h3{font-family:var(--serif);font-weight:400;font-size:clamp(20px,2.1vw,26px);line-height:1.2;letter-spacing:-.02em;margin:0 0 8px;text-wrap:balance}
+.moretile p{margin:0 0 14px;font-size:12.5px;line-height:1.7;color:var(--muted)}
+.moretile p b{color:var(--ink);font-variant-numeric:tabular-nums}
+.moretile .go{margin-top:auto;font-size:11.5px;font-weight:700;letter-spacing:.06em;color:var(--ink)}
+.moretile:hover h3{color:var(--accent)}
+
+/* 플레이리스트 페이지의 오늘 날짜 머리 · 선반의 '오늘 메인에' 표시 */
+.plhead{padding:clamp(20px,2.6vw,32px) 0 clamp(10px,1.4vw,16px);border-bottom:1px solid var(--rule)}
+.plhead-h{font-family:var(--serif);font-weight:400;font-size:clamp(24px,3vw,34px);letter-spacing:-.02em;margin:0 0 6px;line-height:1.1}
+.plhead p{margin:0;font-size:13px;color:var(--muted)}
+#queue .queue-head .qh{font-family:var(--serif);font-weight:400;font-size:clamp(20px,2.4vw,26px);margin:0;letter-spacing:-.01em}
+.homepick{font-size:9.5px;font-weight:700;letter-spacing:.08em;color:var(--paper-3);background:var(--accent);border-radius:2px;padding:3px 7px;line-height:1}
+
+@media (max-width:1080px){
+  .today-cards{grid-template-columns:1fr 1fr}
+  .today-cards .artcard{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 clamp(18px,3vw,28px);align-items:center}
+  .today-cards .artcard .tart{grid-row:1/span 4;margin-bottom:0}
+  .today-cards .artcard .tcard-h{grid-column:2}
+  .today-cards .artcard h3{grid-column:2}
+  .today-cards .artcard .tsub{grid-column:2}
+  .today-cards .artcard .tmore{grid-column:2;margin-top:6px}
+  .moreband{grid-template-columns:1fr}
+}
+@media (max-width:640px){
+  .today-cards{grid-template-columns:1fr}
+  .today-cards .artcard{grid-template-columns:1fr}
+  .today-cards .artcard .tart{grid-row:auto}
+  .today-cards .artcard .tcard-h,.today-cards .artcard h3,.today-cards .artcard .tsub,.today-cards .artcard .tmore{grid-column:1}
+  #today .band-head{flex-direction:column;align-items:flex-start;gap:14px}
+  .moreband{gap:18px}
+}
+
+/* ============================================================
    v2.1 — 새 메뉴(장르·읽을거리·플레이리스트)와 미니 플레이어
    ============================================================ */
 :root{--accent-2:#2F5E5F;--kr:#6B3A28;--modern:#2F5E5F}
@@ -547,3 +638,24 @@ body.has-miniplayer{padding-bottom:92px}
 .label .cover-gen.kr .cg-name{display:none}
 .mp-art .cover-gen.kr .cg-ini{font-size:17px}
 .mp-art .cover-gen.kr .cg-name{display:none}
+
+
+/* 하단 접이식 각주 — 근거·한계는 화면 맨 아래에서만, 작게 */
+.pagehead .crumb{display:inline-block;font-size:11.5px;color:var(--muted);letter-spacing:.04em;margin-bottom:10px;border-bottom:1px solid var(--rule-2);padding-bottom:1px}
+.pagehead .crumb:hover{color:var(--ink);border-color:var(--ink)}
+.fineprint{margin-top:22px;padding-top:10px;border-top:1px solid var(--rule)}
+.fineprint summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:6px;font-size:10.5px;letter-spacing:.08em;color:var(--faint);text-transform:uppercase}
+.fineprint summary::-webkit-details-marker{display:none}
+.fineprint summary::after{content:"＋";font-size:11px;letter-spacing:0}
+.fineprint[open] summary::after{content:"－"}
+.fineprint summary:hover{color:var(--muted)}
+.fineprint .body{margin-top:10px;font-size:11.5px;line-height:1.85;color:var(--faint);max-width:82ch}
+.fineprint .body p{margin:0 0 8px}
+.fineprint .body p:last-child{margin-bottom:0}
+.fineprint .body b{color:var(--muted);font-weight:600}
+.fineprint .body a{border-bottom:1px solid var(--rule-2);color:var(--muted)}
+.subhead{padding:clamp(20px,2.8vw,34px) 0 clamp(4px,0.8vw,8px)}
+.subhead-h{font-family:var(--serif);font-weight:400;font-size:clamp(24px,3vw,34px);letter-spacing:-.02em;margin:0 0 6px;line-height:1.1}
+.subhead p{margin:0;font-size:13px;color:var(--muted);max-width:66ch}
+#queue.is-empty .stack{display:none}
+#queue.is-empty .qlist .empty{padding:20px 0;text-align:left;line-height:1.8}
