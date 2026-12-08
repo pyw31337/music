@@ -1,5 +1,6 @@
 /* 렛츠뮤직 — 내 취향 분석과 취향 맞춤 추천 (taste.js)
-   - 좋아요·싫어요(D1)와 곡별 분석(data/analysis.json.gz)을 겹쳐 취향 프로필을 만든다.
+   - 취향 표시(👍 추천해요 · 👎 별로예요, D1 /me/preferences)와 곡별 분석(data/analysis.json.gz)을 겹쳐 프로필을 만든다.
+     ♥ 좋아요는 마이페이지에 모으는 목록(/me/likes)이라 취향 계산과 섞지 않는다.
    - 프로필: 장르·국가·언어·보컬·음색·악기·무드·비트·키워드별 가중치
    - 추천: 프로필 가중치로 카탈로그를 점수화하고, 왜 추천하는지(사유 키워드)를 함께 보여준다.
    - 계산은 브라우저에서 한다 (서버는 반응만 저장) → D1 읽기·쓰기를 아껴 무료 한도 안에서 돈다. */
@@ -58,12 +59,28 @@
     return analysis;
   }
 
+  /* 곡 하나의 취향 태그 — 취향 표시(👍/👎)에 함께 저장해 서버에서도 축을 만들 수 있게 */
+  function trackTags(t) {
+    if (!t) return [];
+    const a = analysis[t.id] || {};
+    const tags = [];
+    if (t.genreKo || a.g) tags.push('장르:' + (t.genreKo || a.g));
+    if (a.co) tags.push('국가:' + a.co);
+    if (a.la) tags.push('언어:' + a.la);
+    (t.moods || []).slice(0, 3).forEach((m) => { if (m) tags.push('무드:' + m); });
+    if (t.era) tags.push('시대:' + t.era);
+    if (t.composerKo || t.composer) tags.push('작곡:' + (t.composerKo || t.composer));
+    return tags;
+  }
+
   /* ------------------------------------------------------------ 취향 계산 */
   function computeTaste(reactions) {
     const likes = [], dislikes = [];
-    Object.entries(reactions).forEach(([id, v]) => {
+    Object.entries(reactions).forEach(([k, r]) => {
+      const id = k.indexOf('music:') === 0 ? k.slice(6) : k;
+      const v = (r && typeof r === 'object') ? r.value : r;
       if (!analysis[id]) return;
-      (v === 1 ? likes : dislikes).push(id);
+      if (v === 1) likes.push(id); else if (v === -1) dislikes.push(id);
     });
     const counts = new Map();      // facet -> {like, dislike}
     const bump = (f, k) => {
@@ -88,7 +105,7 @@
       .map((x) => ({ label: labels(x.f), w: x.w, share: x.lr }));
 
     // 추천
-    const candidates = (L.tracks || []).filter((t) => analysis[t.id] && !reactions[t.id]
+    const candidates = (L.tracks || []).filter((t) => analysis[t.id] && !reactions['music:' + t.id] && !reactions[t.id]
       && (!L.quality || L.quality(t) > -2));
     const scored = candidates.map((t) => {
       const fs = facetsOf(analysis[t.id]);
@@ -137,15 +154,15 @@
     const { weights, common, recs, likes, dislikes } = taste;
     if (!likes.length && !dislikes.length) {
       box.innerHTML = `<div class="tempty">
-        <h2>아직 좋아요를 누른 곡이 없습니다</h2>
-        <p>탐색·장르·플레이리스트에서 곡의 👍를 누르면, 그 곡들의 공통점(장르·국가·언어·보컬·비트·음색·악기)을 모아 취향 지도를 만듭니다. 👎는 반대로 빼 줍니다.</p>
+        <h2>아직 취향을 알려 준 곡이 없습니다</h2>
+        <p>곡 화면에서 <b>👍 추천해요 · 👎 별로예요</b>를 누르면 그 곡들의 공통점(장르·국가·언어·보컬·비트·음색·악기)을 모아 취향 지도를 만듭니다. <b>♥ 좋아요</b>는 마이페이지에 모으는 목록이라 취향 계산과 따로 쌓입니다.</p>
         <a class="tbtn" href="explore.html">곡 둘러보기</a></div>`;
       return;
     }
     if (likes.length < 3) {
       box.innerHTML = `<div class="tempty">
         <h2>조금만 더 들려주세요</h2>
-        <p>좋아요 ${likes.length}곡 · 싫어요 ${dislikes.length}곡. <b>3곡만 더</b> 좋아요를 누르면 취향 지도가 열립니다. 지금도 좋아요한 곡의 공통점은 아래에서 볼 수 있습니다.</p>
+        <p>추천해요 ${likes.length}곡 · 별로예요 ${dislikes.length}곡. <b>3곡만 더</b> 표시하면 취향 지도가 열립니다. 지금도 추천해요한 곡의 공통점은 아래에서 볼 수 있습니다.</p>
         ${profileBlock(weights, common, likes.length, dislikes.length, true)}
         <a class="tbtn" href="explore.html">곡 둘러보기</a></div>`;
       return;
@@ -161,10 +178,10 @@
         <section class="tcard"><h3>악기</h3>${barList(group('in', 6)) || '<p class="tmut">—</p>'}</section>
         <section class="tcard"><h3>음색 · 무드</h3>${barList(group('ti', 3).concat(group('mo', 3))) || '<p class="tmut">—</p>'}</section>
         <section class="tcard"><h3>비트</h3>${barList(group('bpm', 5)) || '<p class="tmut">—</p>'}</section>
-        <section class="tcard"><h3>덜 좋아하는 것</h3>${barList(weights.filter((x) => x.w < -0.02).sort((a, b) => a.w - b.w).slice(0, 5)) || '<p class="tmut">아직 없습니다</p>'}</section>
+        <section class="tcard"><h3>덜 보여 줄 결</h3>${barList(weights.filter((x) => x.w < -0.02).sort((a, b) => a.w - b.w).slice(0, 5)) || '<p class="tmut">아직 없습니다</p>'}</section>
       </div>
       <section class="trec">
-        <div class="thd"><h2>취향 맞춤 추천</h2><p>좋아요한 곡의 공통 요소로 고른 ${recs.length}곡입니다. 곡마다 왜 골랐는지 이유를 붙였습니다.</p></div>
+        <div class="thd"><h2>취향 맞춤 추천</h2><p>추천해요한 곡의 공통 요소로 고른 ${recs.length}곡입니다. 곡마다 왜 골랐는지 이유를 붙였습니다.</p></div>
         <div class="rlist">${recs.map(recRow).join('') || '<p class="tmut">추천할 곡을 찾지 못했습니다.</p>'}</div>
       </section>`;
     A.repaint(box);
@@ -176,7 +193,7 @@
     return `<section class="tprof">
       <div class="thd">
         <h2>${small ? '지금까지의 취향' : '내 취향 지도'}</h2>
-        <p>좋아요 <b>${nLike}</b>곡 · 싫어요 <b>${nDis}</b>곡의 공통 요소에서 뽑았습니다.${sentence ? ' 지금은 <b>' + A.esc(sentence) + '</b> 쪽을 좋아합니다.' : ''}</p>
+        <p>추천해요 <b>${nLike}</b>곡 · 별로예요 <b>${nDis}</b>곡의 공통 요소에서 뽑았습니다.${sentence ? ' 지금은 <b>' + A.esc(sentence) + '</b> 쪽을 좋아합니다.' : ''}</p>
       </div>
       <div class="tcloud">${common.length ? common.map((c) => `<span class="tkw" style="font-size:${(12 + c.w * 16).toFixed(0)}px;opacity:${(0.62 + Math.min(.38, c.w * 2)).toFixed(2)}">${A.esc(c.label)}</span>`).join('') : '<span class="tmut">좋아요가 쌓이면 공통 키워드가 나타납니다</span>'}</div>
     </section>`;
@@ -195,25 +212,25 @@
         <span class="rsub">${A.esc(t.composerKo || t.composer || t.artist || '—')} · ${A.esc(t.genreKo || '')}${t.year ? ' · ' + t.year : ''}</span>
         <span class="rwhy">${why}</span>
       </div>
-      <div class="ract">${A.reactionBar(t.id)}<span class="rdur num">${L.fmt(t.dur)}</span></div>
+      <div class="ract">${A.likeButton(t.id, { cls: 'sm', title: (t.titleKo || t.title), subtitle: (t.composerKo || t.composer || ''), url: L.trackHref(t) })}${A.prefBar(t.id, { title: (t.titleKo || t.title), tags: trackTags(t) })}<span class="rdur num">${L.fmt(t.dur)}</span></div>
     </article>`;
   }
 
   function guest() {
     return `<div class="tempty">
       <h2>로그인하면 취향 지도가 열립니다</h2>
-      <p>좋아요·싫어요를 서버에 저장하고, 그 곡들의 공통 요소로 취향 분석과 맞춤 추천을 만듭니다. 비로그인으로도 감상은 그대로 됩니다.</p>
+      <p>♥ 좋아요(마이페이지 모음)와 👍👎 취향 표시를 서버에 저장하고, 취향 표시의 공통 요소로 분석과 맞춤 추천을 만듭니다. 비로그인으로도 감상은 그대로 됩니다.</p>
       <button type="button" class="tbtn" data-lauth="login">로그인 · 회원가입</button></div>`;
   }
 
   function summary() {
     const tk = $('#tickerText');
-    if (tk) tk.innerHTML = '내 취향 · 좋아요와 싫어요로 만든 지도';
+    if (tk) tk.innerHTML = '내 취향 · 추천해요와 별로예요로 만든 지도';
     const el = $('#tasteSummary');
     if (!el) return;
     if (!A.token) { el.textContent = '로그인 전'; return; }
     if (!taste) { el.textContent = '계산 중'; return; }
-    el.innerHTML = `좋아요 <b class="num">${taste.likes.length}</b> · 싫어요 <b class="num">${taste.dislikes.length}</b>`;
+    el.innerHTML = `♥ 좋아요 <b class="num">${A.likeCount ? A.likeCount() : 0}</b> · 취향 👍<b class="num">${taste.likes.length}</b> 👎<b class="num">${taste.dislikes.length}</b>`;
   }
 
   async function boot() {
@@ -223,17 +240,17 @@
     await loadAnalysis();
     await L.loadAll();
     // 반응이 늦게 도착할 수 있어 조금 기다린다
-    if (A.token && !A.reactionsLoaded()) { await new Promise((r) => setTimeout(r, 700)); }
-    taste = A.token ? computeTaste(A.reactions || {}) : null;
+    if (A.token && !A.prefsLoaded()) { await new Promise((r) => setTimeout(r, 700)); }
+    taste = A.token ? computeTaste(A.prefs || {}) : null;
     render(); summary();
     A.on('auth', async (u) => {
       if (!u) { taste = null; render(); summary(); return; }
       await new Promise((r) => setTimeout(r, 400));
-      taste = computeTaste(A.reactions || {}); render(); summary();
+      taste = computeTaste(A.prefs || {}); render(); summary();
     });
-    A.on('reactions', () => {
+    A.on('prefs', () => {
       if (!A.token) return;
-      taste = computeTaste(A.reactions || {});
+      taste = computeTaste(A.prefs || {});
       render(); summary();
     });
     document.addEventListener('click', (e) => {
@@ -247,5 +264,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
   else boot();
-  window.LMTaste = { recompute: () => { taste = A.token ? computeTaste(A.reactions || {}) : null; render(); summary(); } };
+  window.LMTaste = { recompute: () => { taste = A.token ? computeTaste(A.prefs || {}) : null; render(); summary(); } };
 })();
