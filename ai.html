@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="ko" data-lets-app="music">
+<head>
+<script src="https://pyw31337.github.io/lets/sdk/lets-auth.js?v=sso4"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#F6F1E6">
+<title>AI 채널 — 렛츠뮤직</title>
+<meta name="description" content="렛츠뮤직이 직접 생성한 로파이·앰비언트·재즈·포커스 BGM 12곡. 유튜브 스크래핑 없이 만든 CC0 음원을 자체 플레이어로 바로 듣습니다.">
+<link rel="stylesheet" href="assets/base.css?v=20261207m">
+<link rel="stylesheet" href="assets/site.css?v=20261207m">
+<link rel="stylesheet" href="assets/ai.css?v=20261208c">
+<link rel="stylesheet" href="assets/lets-extras.css?v=sso2">
+<link rel="icon" href="./favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon-180.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="렛츠뮤직">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="AI 채널 — 렛츠뮤직이 직접 만든 음악">
+<meta property="og:description" content="로파이·앰비언트·재즈·포커스 BGM 12곡, 전곡 CC0. 렛츠뮤직 자체 플레이어로 바로 재생.">
+<meta property="og:url" content="https://pyw31337.github.io/music/ai.html">
+<meta property="og:image" content="https://pyw31337.github.io/music/og-1200x630.png">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="index.html"><b>렛츠뮤직</b><span>VINYL ROOM</span></a>
+    <nav aria-label="주요">
+      <a href="explore.html">탐색</a>
+      <a href="genres.html">장르</a>
+      <a href="magazine.html">읽을거리</a>
+      <a href="playlists.html">플레이리스트</a>
+      <a href="ai.html" aria-current="page">AI 채널</a>
+      <a href="frame.html">액자</a>
+      <a href="stats.html">통계</a>
+      <a href="#" data-lauth="panel" title="내 활동·알림·설정">마이페이지</a>
+    </nav>
+    <span class="grow"></span>
+    <span class="ticker"><i></i><span id="tickerText">AI 채널 불러오는 중</span></span>
+    <a class="searchbtn" href="explore.html">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="6"/><path d="M13.5 13.5L18 18"/></svg>
+      곡·작곡가 검색
+    </a>
+    <button class="menubtn" id="menuBtn" type="button" aria-label="메뉴" aria-expanded="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+  </div>
+  <div class="mobilenav" id="mobileNav">
+    <a href="explore.html">탐색</a>
+    <a href="genres.html">장르</a>
+    <a href="magazine.html">읽을거리</a>
+    <a href="playlists.html">플레이리스트</a>
+    <a href="ai.html" aria-current="page">AI 채널</a>
+    <a href="frame.html">액자</a>
+    <a href="stats.html">통계</a>
+    <a href="#" data-lauth="panel" title="내 활동·알림·설정">마이페이지</a>
+  </div>
+</header>
+
+<main class="aiwrap">
+
+  <section class="aihero">
+    <div class="aihero-copy">
+      <div class="kicker"><span class="lab">AI CHANNEL</span><span class="sub">LET'S MUSIC LAB · VOL.1</span></div>
+      <h1>렛츠뮤직이<br><em>직접 만든</em> 음악</h1>
+      <p class="lede">유튜브의 AI 음원을 긁어오는 대신, 장르·악기·BPM을 지정해 새로 생성한 로파이·앰비언트·재즈·포커스 BGM을 모았습니다. 전곡 렛츠뮤직 플레이어에서 바로 재생되고, 기존 클래식·무저작권 카탈로그와는 선반을 나눠 두었습니다.</p>
+      <div class="acts">
+        <button class="aibtn" type="button" id="playAll"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>AI 채널 전체 재생</button>
+        <a class="aibtn ghost" href="frame.html?list=ai:all&amp;theme=lp&amp;go=1">액자 모드로 듣기</a>
+        <a class="aibtn ghost" href="#about">제작 방식·라이선스</a>
+      </div>
+      <div class="facts" id="aiFacts">
+        <div><b id="factTracks">—</b><span>곡</span></div>
+        <div><b id="factTime">—</b><span>재생 시간</span></div>
+        <div><b id="factLicense">CC0</b><span>라이선스</span></div>
+        <div><b id="factExternal">0</b><span>외부 스크래핑</span></div>
+      </div>
+    </div>
+
+    <aside class="nowcard" aria-live="polite">
+      <div class="cov" id="nowCover"><span class="badge-ai">AI · CC0</span></div>
+      <div class="meta">
+        <h2 class="t" id="nowTitle"><a href="ai.html">—</a></h2>
+        <p class="s" id="nowSub"></p>
+      </div>
+      <div class="transport">
+        <button class="tp" id="nowPlay" type="button" aria-label="재생"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></button>
+        <button class="sk" id="nowPrev" type="button" aria-label="이전 곡"><svg viewBox="0 0 24 24"><path d="M7 6h2v12H7zM18 6v12l-9-6z"/></svg></button>
+        <button class="sk" id="nowNext" type="button" aria-label="다음 곡"><svg viewBox="0 0 24 24"><path d="M15 6h2v12h-2zM6 6v12l9-6z"/></svg></button>
+        <span class="tm" id="nowTime">0:00 / 0:00</span>
+      </div>
+      <div class="bar" aria-hidden="true"><i id="nowBar"></i></div>
+      <div class="foot">
+        <span class="lk" id="nowLike"></span>
+        <a class="addrow" href="#" id="nowAdd">＋ 플레이리스트</a>
+      </div>
+    </aside>
+  </section>
+
+  <section class="aiprinciples">
+    <div><b>유튜브 스크래핑 없음</b><p>AI 음원을 긁어오면 약관과 저작권이 불확실합니다. 렛츠뮤직은 직접 생성한 음원만 AI 채널에 올립니다.</p></div>
+    <div><b>카탈로그와 분리</b><p>AI 곡은 기존 6,148곡의 선반·취향 분석·통계 모수를 바꾸지 않습니다. 재생·좋아요·플레이리스트는 같은 엔진을 씁니다.</p></div>
+    <div><b>CC0로 공개</b><p>생성 결과의 권리를 포기하고 크리에이티브 커먼즈 0으로 공개합니다. 출처 표기 없이 자유롭게 쓸 수 있습니다.</p></div>
+  </section>
+
+  <div id="collections"></div>
+
+  <section class="aiband" id="list">
+    <div class="bh">
+      <div>
+        <h2>AI 채널 전체 12곡</h2>
+        <p>표지를 누르면 이 자리에서 재생됩니다. 좋아요는 취향 지도에 쌓입니다.</p>
+      </div>
+      <span class="playall" id="listCount">—</span>
+    </div>
+    <ol class="ailist" id="aiList"></ol>
+  </section>
+
+  <section class="aiabout" id="about">
+    <div>
+      <h2>어떻게 만들었나</h2>
+      <p id="methodText">—</p>
+      <div class="lic">
+        <span class="cc" id="licBadge">CC0 · 크리에이티브 커먼즈 0</span>
+        <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">라이선스 원문 ↗</a>
+      </div>
+      <div class="aistat">
+        <div><b id="statTracks">—</b><span>생성 곡</span></div>
+        <div><b id="statTime">—</b><span>총 길이</span></div>
+        <div><b id="statDate">—</b><span>생성일</span></div>
+      </div>
+    </div>
+    <div>
+      <h2>AI 채널 운영 원칙</h2>
+      <ul class="aipolicy" id="policyList"></ul>
+    </div>
+  </section>
+
+  <section class="promptbox">
+    <h3>곡별 생성 프롬프트</h3>
+    <p class="hint">어떤 지시로 만들었는지 그대로 남깁니다. 같은 프롬프트로 다시 만들면 다른 곡이 나옵니다.</p>
+    <table>
+      <colgroup><col class="c1"><col class="c2"><col class="c3"></colgroup>
+      <thead><tr><th>곡</th><th>장르 · BPM</th><th>프롬프트 (원문)</th></tr></thead>
+      <tbody id="promptRows"></tbody>
+    </table>
+  </section>
+
+  <div class="aifoot">
+    <span>렛츠뮤직 AI 채널 · <span id="footStamp">2026-12-08</span> · 전곡 CC0 · <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0 1.0</a></span>
+    <span><a href="index.html">렛츠뮤직 홈</a> · <a href="explore.html">기존 카탈로그 6,148곡</a> · <a href="frame.html?list=ai:all&amp;theme=lp&amp;go=1">액자 모드</a></span>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap cols">
+    <span>렛츠뮤직 — 퍼블릭 도메인 · 크리에이티브 커먼즈 음악관</span>
+    <span id="footCounts">—</span>
+    <a href="https://archive.org" target="_blank" rel="noopener">음원 원본: Internet Archive</a>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="assets/core.js?v=20261208c"></script>
+<script src="assets/myplaylists.js?v=20261208a"></script>
+<script>
+(function () {
+  const $ = (s) => document.querySelector(s);
+  const P = LM.player;
+  const toast = LM.toast;
+  const A = window.LetsAuth;
+  let tracks = [], cols = [], channel = {};
+
+  $('#menuBtn').addEventListener('click', () => {
+    const n = $('#mobileNav');
+    n.classList.toggle('open');
+    $('#menuBtn').setAttribute('aria-expanded', n.classList.contains('open'));
+  });
+
+  function play(ids, at) {
+    if (!ids || !ids.length) return;
+    P.play(ids[at || 0], ids);
+  }
+  function collectionOf(id) {
+    const c = cols.find((x) => x.ids.includes(id));
+    return c || cols.find((x) => x.ids.length) || null;
+  }
+
+  /* ---------- 히어로 ---------- */
+  function renderNow(t) {
+    if (!t) return;
+    $('#nowCover').innerHTML = `<span class="badge-ai">AI · ${LM.esc(t.lic || 'CC0')}</span>${LM.cover(t)}`;
+    $('#nowTitle').innerHTML = `<a href="${LM.trackHref(t)}">${LM.esc(t.titleKo || t.title)}</a>`;
+    $('#nowSub').textContent = [t.genreKo, t.bpm ? t.bpm + ' BPM' : '', (t.moods || []).join(' · '), LM.esc(t.instrument)].filter(Boolean).join(' · ');
+    $('#nowTime').textContent = '0:00 / ' + LM.fmt(t.dur);
+    $('#nowLike').innerHTML = A ? A.reactionBar(t.id) : '';
+    if (A) A.repaint($('#nowLike'));
+    document.title = `${t.titleKo || t.title} — 렛츠뮤직 AI 채널`;
+  }
+  function paintPlayState(on) {
+    $('#nowPlay').innerHTML = on ? '<svg viewBox="0 0 24 24"><path d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>';
+    document.querySelectorAll('.airow').forEach((r) => r.classList.toggle('playing', on && P.current && r.dataset.id === P.current.id));
+  }
+  P.on('track', (t) => { if (t && t.channel === 'ai') renderNow(t); });
+  P.on('state', paintPlayState);
+  P.on('time', (cur) => {
+    const d = P.audio.duration || (P.current && P.current.dur) || 0;
+    $('#nowBar').style.width = (d ? (cur / d) * 100 : 0) + '%';
+    if (P.current && P.current.channel === 'ai') $('#nowTime').textContent = LM.fmt(cur) + ' / ' + LM.fmt(d);
+  });
+  P.on('error', () => toast('이 음원을 불러오지 못했습니다 — 잠시 뒤 다시 시도해 주세요.'));
+
+  /* ---------- 컬렉션 선반 ---------- */
+  function card(t) {
+    return `<article class="card" data-id="${t.id}" data-col="${(collectionOf(t.id) || {}).id || ''}">
+      <div class="art" data-tid="${t.id}">${LM.cover(t)}
+        <button class="play" type="button" data-play="${t.id}" aria-label="${LM.esc(t.titleKo || t.title)} 재생">
+          <svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></button>
+        <button class="add" type="button" data-add="${t.id}">＋ 담기</button>
+      </div>
+      <h4>${LM.esc(t.titleKo || t.title)}</h4>
+      <p>${LM.esc([t.genreKo, t.bpm ? t.bpm + ' BPM' : ''].filter(Boolean).join(' · '))}</p>
+      <span class="dur">${LM.esc((t.moods || [])[0] || '')} ${t.moods && t.moods.length ? '· ' : ''}${LM.fmt(t.dur)}</span>
+    </article>`;
+  }
+  function renderCollections() {
+    $('#collections').innerHTML = cols.map((c) => {
+      const items = c.ids.map((id) => LM.aiById[id]).filter(Boolean);
+      if (!items.length) return '';
+      return `<section class="aiband">
+        <div class="bh">
+          <div><h2>${LM.esc(c.name)}</h2><p>${LM.esc(c.desc)}</p></div>
+          <span style="display:flex;gap:18px;align-items:center">
+            <button class="playall" type="button" data-col-play="${c.id}"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>이 선반 재생</button>
+            <a class="all" href="frame.html?list=ai:${encodeURIComponent(c.id)}&amp;theme=lp&amp;go=1">액자로</a>
+          </span>
+        </div>
+        <div class="airail">${items.map(card).join('')}</div>
+      </section>`;
+    }).join('');
+    // 12장뿐이라 컬렉션 표지는 바로 불러온다 — 스크롤 중 빈 칸이 보이지 않게
+    document.querySelectorAll('#collections img').forEach((img) => { img.loading = 'eager'; });
+  }
+
+  /* ---------- 전체 목록 ---------- */
+  function renderList() {
+    const total = tracks.reduce((a, t) => a + (t.dur || 0), 0);
+    $('#listCount').textContent = `${tracks.length}곡 · ${LM.fmtLong(total)}`;
+    $('#aiList').innerHTML = tracks.map((t, i) => `
+      <li class="airow" data-id="${t.id}">
+        <span class="n">${String(i + 1).padStart(2, '0')}</span>
+        <span class="th" data-tid="${t.id}">${LM.cover(t)}
+          <button type="button" data-play="${t.id}" aria-label="${LM.esc(t.titleKo || t.title)} 재생"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></button>
+        </span>
+        <span class="tt"><b><a href="${LM.trackHref(t)}">${LM.esc(t.titleKo || t.title)}</a><em class="mdu">${LM.fmt(t.dur)}</em></b>
+          <span>${LM.esc([t.genreKo, (t.moods || []).join(' · '), t.instrument].filter(Boolean).join(' · '))}</span></span>
+        <span class="tags">${t.bpm ? t.bpm + ' BPM' : '—'}<br>${LM.esc(t.lic || 'CC0')}</span>
+        <span class="dur">${LM.fmt(t.dur)}</span>
+        <span class="act">
+          <span class="lk">${A ? A.reactionBar(t.id) : ''}</span>
+          <button type="button" class="add" data-add="${t.id}">＋ 담기</button>
+        </span>
+      </li>`).join('');
+    if (A) A.repaint($('#aiList'));
+  }
+
+  /* ---------- 제작 방식 ---------- */
+  function renderAbout() {
+    channel = LM.aiMeta || {};
+    const stats = LM.aiStats || {};
+    $('#factTracks').textContent = stats.tracks || tracks.length;
+    $('#factTime').textContent = LM.fmtLong((stats.tracks ? stats.seconds : 0) || tracks.reduce((a, t) => a + (t.dur || 0), 0));
+    $('#factLicense').textContent = (channel.license && channel.license.code) || 'CC0';
+    $('#methodText').textContent = channel.method || '';
+    $('#licBadge').textContent = `${(channel.license && channel.license.code) || 'CC0'} · ${(channel.license && channel.license.name) || '퍼블릭 도메인 기증'}`;
+    $('#statTracks').textContent = stats.tracks || tracks.length;
+    $('#statTime').textContent = LM.fmtLong((stats.tracks ? stats.seconds : 0) || 0);
+    $('#statDate').textContent = (channel.updated || '2026-12-08').replace(/-/g, '.');
+    $('#footStamp').textContent = channel.updated || '2026-12-08';
+    $('#policyList').innerHTML = (channel.policy || []).map((p) => `<li>${LM.esc(p)}</li>`).join('');
+    $('#tickerText').innerHTML = `<b>AI 채널</b> · ${stats.tracks || tracks.length}곡 · 전곡 CC0`;
+    $('#footCounts').innerHTML = `AI 채널 <b class="num">${stats.tracks || tracks.length}</b>곡 · 기존 카탈로그 <b class="num">${LM.nf(LM.meta.total || 6148)}</b>곡`;
+    $('#promptRows').innerHTML = tracks.map((t) => `
+      <tr>
+        <td class="name">${LM.esc(t.titleKo || t.title)}<span>${LM.esc(t.title || '')}</span></td>
+        <td>${LM.esc(t.genreKo || '')}<br>${t.bpm ? t.bpm + ' BPM' : '—'}<br>${LM.fmt(t.dur)}</td>
+        <td class="p">${LM.esc(t.prompt || '')}</td>
+      </tr>`).join('');
+  }
+
+  /* ---------- 상호작용 ---------- */
+  document.addEventListener('click', (e) => {
+    const colBtn = e.target.closest('[data-col-play]');
+    if (colBtn) {
+      const c = cols.find((x) => x.id === colBtn.dataset.colPlay);
+      if (c) play(c.ids);
+      return;
+    }
+    const p = e.target.closest('[data-play]');
+    if (p) {
+      const c = collectionOf(p.dataset.play);
+      play(c ? c.ids : tracks.map((t) => t.id), Math.max(0, (c ? c.ids : []).indexOf(p.dataset.play)));
+      return;
+    }
+    const add = e.target.closest('[data-add]');
+    if (add) {
+      const id = add.dataset.add;
+      if (window.LetsAuth && LetsAuth.token && window.LetsPlaylists) { window.LetsPlaylists.picker(id); return; }
+      LM.store.add(id);
+      toast('내 플레이리스트에 담았습니다');
+      add.textContent = '✓ 담김';
+      return;
+    }
+    const row = e.target.closest('.airow, .card');
+    if (row && !e.target.closest('button') && !e.target.closest('a')) {
+      const c = collectionOf(row.dataset.id);
+      play(c ? c.ids : tracks.map((t) => t.id), Math.max(0, (c ? c.ids : tracks.map((t) => t.id)).indexOf(row.dataset.id)));
+    }
+  });
+
+  $('#playAll').addEventListener('click', () => play(tracks.map((t) => t.id), 0));
+  $('#nowPlay').addEventListener('click', () => P.toggle(P.current && P.current.channel === 'ai' ? P.current.id : tracks[0] && tracks[0].id, tracks.map((t) => t.id)));
+  $('#nowPrev').addEventListener('click', () => P.prev());
+  $('#nowNext').addEventListener('click', () => P.next());
+  $('#nowAdd').addEventListener('click', (e) => {
+    e.preventDefault();
+    const t = P.current && P.current.channel === 'ai' ? P.current : tracks[0];
+    if (!t) return;
+    if (window.LetsAuth && LetsAuth.token && window.LetsPlaylists) { window.LetsPlaylists.picker(t.id); return; }
+    LM.store.add(t.id); toast('내 플레이리스트에 담았습니다');
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' && !/INPUT|BUTTON|SUMMARY|A|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); P.toggle(); }
+  });
+
+  (async function boot() {
+    await LM.loadAll();
+    if (!LM.ai.length) await LM.loadAiChannel();
+    tracks = LM.ai || [];
+    cols = LM.aiCollections || [];
+    if (!tracks.length) {
+      $('#nowTitle').textContent = 'AI 채널을 불러오지 못했습니다';
+      $('#aiList').innerHTML = '<li class="airow" style="display:block;color:var(--muted)">잠시 뒤 새로고침해 주세요.</li>';
+      return;
+    }
+    renderCollections();
+    renderList();
+    renderAbout();
+    const first = tracks[0];
+    renderNow(P.current && P.current.channel === 'ai' ? P.current : first);
+    paintPlayState(P.playing);
+  })();
+})();
+</script>
+</body>
+</html>
