@@ -731,7 +731,7 @@ body.has-miniplayer{padding-bottom:92px}
 }
 
 /* 파형 선택 — 버튼 하나(현재 모양 + 이름)를 누르면 7종 패널이 열린다 */
-.vizpick{position:relative;display:inline-flex;align-items:center;margin-top:0}
+.vizpick{position:relative;display:inline-flex;align-items:center;margin-top:0;flex:none;container-type:normal}
 .vz-toggle{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 10px 0 9px;border:1px solid var(--rule);border-radius:999px;background:transparent;color:var(--ink-2);font:inherit;font-size:11.5px;font-weight:650;cursor:pointer;white-space:nowrap}
 .vz-toggle .vz-now{max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vz-toggle:hover{border-color:var(--rule-2);color:var(--ink)}
