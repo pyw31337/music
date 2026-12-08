@@ -720,6 +720,13 @@ body.has-miniplayer{padding-bottom:92px}
   #trackDown{order:2}
   #trackUp{order:4}
   .controls .vizpick{order:5;flex:0 0 100%;justify-content:center;margin-top:2px}
+  /* 좁은 화면에서는 플레이바를 화면 아래에 고정 — 어디까지 스크롤해도 재생·좋아요·따봉이 손 닿는 곳에 있다 */
+  .ppage{padding-bottom:118px}
+  .ppage .pbar{position:fixed;left:0;right:0;bottom:0;z-index:45;margin:0;padding:10px clamp(14px,4vw,22px) calc(10px + env(safe-area-inset-bottom));
+    background:color-mix(in srgb,var(--paper) 94%,transparent);backdrop-filter:blur(14px);border-top:1px solid var(--rule)}
+  .ppage .pbar .seekline{gap:10px}
+  .ppage .pbar .controls{margin-top:8px}
+  .ppage .vz-menu{bottom:calc(100% + 10px)}
   .lauth-slot .lauth-like.big,.lauth-re.big .lauth-re-b{width:34px;height:34px}
   .vz-toggle{height:30px;padding:0 8px}
   .vz-toggle .vz-lbl{display:none}
