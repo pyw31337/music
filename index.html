@@ -103,25 +103,38 @@
       <canvas class="spectrum" id="spectrum" aria-hidden="true"></canvas>
       <div class="vizpick" id="vizPick"></div>
 
-      <div class="transport">
-        <button class="pbtn" id="playBtn" type="button" aria-label="재생">
-          <svg id="playIcon" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>
-        </button>
-        <button class="skip" id="prevBtn" type="button" aria-label="이전 곡">
-          <svg viewBox="0 0 24 24"><path d="M7 6h2v12H7zM18 6v12l-9-6z"/></svg>
-        </button>
-        <button class="skip" id="nextBtn" type="button" aria-label="다음 곡">
-          <svg viewBox="0 0 24 24"><path d="M15 6h2v12h-2zM6 6v12l9-6z"/></svg>
-        </button>
-        <div class="timeline">
+      <!-- 일반 음원 사이트 순서 — 진행 바가 위, 그 아래 가운데에 재생 컨트롤.
+           가운데: ♥ 좋아요 · 👎 별로예요 · 이전 · 재생 · 다음 · 👍 추천해요 -->
+      <div class="pbar">
+        <div class="seekline">
           <span class="time" id="tNow">0:00</span>
           <input class="seek" id="seek" type="range" min="0" max="1000" value="0" aria-label="재생 위치">
           <span class="time end" id="tDur">0:00</span>
         </div>
-        <label class="vol">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 9h3l4-3v12l-4-3H4z"/><path d="M15.5 8.5a5 5 0 010 7"/></svg>
-          <input type="range" id="vol" min="0" max="100" value="90" aria-label="음량">
-        </label>
+        <div class="controls">
+          <div class="ctr-side left">
+            <span class="lauth-slot" id="heroLike"></span>
+            <span class="lauth-slot" id="heroDown"></span>
+          </div>
+          <div class="ctr-main">
+            <button class="skip" id="prevBtn" type="button" aria-label="이전 곡">
+              <svg viewBox="0 0 24 24"><path d="M7 6h2v12H7zM18 6v12l-9-6z"/></svg>
+            </button>
+            <button class="pbtn" id="playBtn" type="button" aria-label="재생">
+              <svg id="playIcon" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>
+            </button>
+            <button class="skip" id="nextBtn" type="button" aria-label="다음 곡">
+              <svg viewBox="0 0 24 24"><path d="M15 6h2v12h-2zM6 6v12l9-6z"/></svg>
+            </button>
+          </div>
+          <div class="ctr-side right">
+            <span class="lauth-slot" id="heroUp"></span>
+            <label class="vol">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 9h3l4-3v12l-4-3H4z"/><path d="M15.5 8.5a5 5 0 010 7"/></svg>
+              <input type="range" id="vol" min="0" max="100" value="90" aria-label="음량">
+            </label>
+          </div>
+        </div>
       </div>
 
       <div class="frame-row">
@@ -311,8 +324,33 @@
     $('#plinthNote').textContent = `${t.genreKo || '음악'} · ${LM.fmt(t.dur)} · 원본 아카이브 스트리밍`;
     $('#panel').innerHTML = panelHTML(t);
     document.title = `${t.titleKo || t.title} — 렛츠뮤직`;
+    paintHeroActs(t);
     updateFrameGo();
   }
+
+  /* 히어로(오늘의 레코드) 곡에도 ♥ 좋아요 · 👍👎 취향 표시 — 카드·플레이어와 같은 표에 저장된다 */
+  function paintHeroActs(t) {
+    if (!window.LetsAuth || !t) return;
+    const A = window.LetsAuth;
+    const meta = { title: t.titleKo || t.title, subtitle: t.composerKo || t.composer || t.artist || '', url: location.origin + '/music/' + LM.trackHref(t) };
+    const like = document.getElementById('heroLike');
+    const down = document.getElementById('heroDown');
+    const up = document.getElementById('heroUp');
+    if (like) like.innerHTML = A.likeButton(t.id, meta);
+    if (down) down.innerHTML = singleThumb(t, -1);
+    if (up) up.innerHTML = singleThumb(t, 1);
+    A.repaint(document);
+  }
+  function singleThumb(t, val) {
+    const up = val === 1;
+    return '<span class="lauth-re" data-re="' + LM.esc(t.id) + '" data-lets-title="' + LM.esc(t.titleKo || t.title) + '" data-lets-tags="' + LM.esc(LM.trackTags(t).join(',')) + '" role="group" aria-label="취향 표시">'
+      + '<button type="button" class="lauth-re-b ' + (up ? 'up' : 'down') + '" data-re-val="' + val + '" aria-pressed="false" aria-label="' + (up ? '추천해요' : '별로예요') + '" title="' + (up ? '추천해요 — 내 취향으로 배워 맞춤 추천에 씁니다' : '별로예요 — 맞춤 추천에서 줄입니다') + '">'
+      + (up ? '<svg class="lauth-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 21V9l4.2-6 1.3 1a3 3 0 0 1 1 2.3V9h4.2a2 2 0 0 1 2 2.4l-1.2 7A2.2 2.2 0 0 1 16.3 20H7Z"/><path d="M3 9h4v12H3z"/></svg>'
+        : '<svg class="lauth-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3v12l-4.2 6-1.3-1a3 3 0 0 1-1-2.3V15H6.3a2 2 0 0 1-2-2.4l1.2-7A2.2 2.2 0 0 1 7.7 4H17Z"/><path d="M21 15h-4V3h4z"/></svg>')
+      + '</button></span>';
+  }
+  document.addEventListener('lets:prefs', () => { if (heroTrack) paintHeroActs(heroTrack); });
+  document.addEventListener('lets:likes', () => { if (heroTrack) paintHeroActs(heroTrack); });
 
   function setPlayingUI(on) {
     $('#disc').classList.toggle('on', on);
