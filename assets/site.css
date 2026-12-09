@@ -810,3 +810,8 @@ html[data-theme="dark"] .ai-badge{ color:#C4C4CA; }
   .vz-toggle{padding:0 4px;gap:0}
   .vz-toggle .vz-caret{display:none}
 }
+
+/* 2단계: 이전·다음 곡 버튼은 보이는 크기를 유지하고 누를 수 있는 영역만 넓힌다 */
+.ctr-main .skip{position:relative}
+@media (pointer:coarse){.ctr-main .skip::before{content:"";position:absolute;inset:-6px}}
+.now-eyebrow .badge{letter-spacing:.04em;font-size:10px}
