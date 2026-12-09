@@ -815,3 +815,6 @@ html[data-theme="dark"] .ai-badge{ color:#C4C4CA; }
 .ctr-main .skip{position:relative}
 @media (pointer:coarse){.ctr-main .skip::before{content:"";position:absolute;inset:-6px}}
 .now-eyebrow .badge{letter-spacing:.04em;font-size:10px}
+
+/* 2단계: 좋아요·추천해요·별로예요 차이 안내 (터치에서도 보이도록 화면에 표시) */
+.re-help{margin:14px 0 0;font-size:12.5px;line-height:1.6;color:var(--muted);text-align:center;word-break:keep-all;overflow-wrap:anywhere}
