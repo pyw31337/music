@@ -130,8 +130,13 @@
 
   L.loadFeatured = async function () {
     try {
-      const r = await fetch('data/featured.json?v=' + (L.cacheKey || '1'));
+      const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+      const timer = ctl ? setTimeout(() => ctl.abort(), 12000) : 0;
+      const r = await fetch('data/featured.json?v=' + (L.cacheKey || '1'), ctl ? { signal: ctl.signal } : undefined);
+      clearTimeout(timer);
+      if (!r.ok) throw new Error('featured ' + r.status);
       const d = await r.json();
+      try { const at = (d.meta && (d.meta.updated_at || d.meta.generated_at || d.meta.built_at)) || ''; if (at) localStorage.setItem('lm.lastData', at); } catch (_) { /* ignore */ }
       L.featured = d.tracks || [];
       if (!L.ready) {
         L.meta = d.meta || {};

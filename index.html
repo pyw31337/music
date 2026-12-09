@@ -14,7 +14,7 @@ const srcName = (v) => { const name = v || 'Internet Archive'; const hit = SRC_S
 <title>렛츠뮤직 — 턴테이블 라운지</title>
 <meta name="description" content="퍼블릭 도메인과 크리에이티브 커먼즈 음원을 한 자리에서 바로 듣는 음악 서비스. 매일 새로운 추천으로 오늘의 음악을 골라 드립니다.">
 <link rel="stylesheet" href="assets/base.css?v=20261208b">
-<link rel="stylesheet" href="assets/site.css?v=20261209e">
+<link rel="stylesheet" href="assets/site.css?v=20261209m">
 <link rel="stylesheet" href="assets/lets-extras.css?v=sso2">
 <!-- brand:brand-2026-12-07 -->
 <link rel="icon" href="./favicon.ico" sizes="any">
@@ -227,7 +227,7 @@ const srcName = (v) => { const name = v || 'Internet Archive'; const hit = SRC_S
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="assets/core.js?v=20261209c"></script>
+<script src="assets/core.js?v=20261209m"></script>
 <script>
 (function () {
   const $ = (s) => document.querySelector(s);
@@ -541,6 +541,22 @@ const srcName = (v) => { const name = v || 'Internet Archive'; const hit = SRC_S
     updateFrameGo();
   }
 
+  /* 1단계: 음악 목록을 하나도 받지 못하면 '원반을 올리는 중…'에 멈추지 않고 이유와 다시 시도를 보여 준다. */
+  function showLoadError() {
+    const note = $('#plinthNote');
+    if (!note || document.getElementById('lmLoadError')) return;
+    note.textContent = '음악 목록을 불러오지 못했습니다';
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    let last = '';
+    try { const v = localStorage.getItem('lm.lastData'); const d = v ? new Date(v) : null; if (d && !isNaN(d)) last = ` 마지막으로 확인된 목록은 ${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')} 기준입니다.`; } catch (_) { /* ignore */ }
+    const box = document.createElement('div');
+    box.id = 'lmLoadError';
+    box.className = 'lm-load-error';
+    box.setAttribute('role', 'alert');
+    box.innerHTML = `<p>${offline ? '인터넷 연결이 끊겨 있습니다. 연결을 확인한 뒤 다시 시도해 주세요.' : '일시적인 네트워크 문제일 수 있습니다. 잠시 후 다시 시도해 주세요.'}${last}</p><button type="button" onclick="location.reload()">다시 시도</button>`;
+    note.after(box);
+  }
+
   async function boot() {
     paintThemePick();
     LM.loadArt().then(() => {
@@ -558,6 +574,7 @@ const srcName = (v) => { const name = v || 'Internet Archive'; const hit = SRC_S
     updateTicker();
     paintDaily();
     const full = await LM.loadAll();
+    if (!LM.tracks || !LM.tracks.length) { showLoadError(); return; }
     if (full.length) {
       updateTicker();
       LM.dailyReset();
