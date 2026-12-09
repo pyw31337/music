@@ -62,3 +62,9 @@ a { color: inherit; text-decoration: none; }
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
 }
+
+/* ── LDS §18 외부 서비스는 [심볼 + 텍스트] ──────────────────────────────
+   음원 출처(Internet Archive 등)처럼 남의 서비스 이름을 쓰는 자리에 14px 심볼을 붙인다. */
+.srcbrand { display: inline-flex; align-items: center; gap: 6px; min-width: 0; line-height: 1.2; }
+.srcbrand img { width: 14px; height: 14px; flex: none; object-fit: contain; border-radius: 3px; }
+.srcbrand span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }

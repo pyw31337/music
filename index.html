@@ -1,6 +1,11 @@
 <!DOCTYPE html>
 <html lang="ko" data-lets-app="music">
 <head>
+<script>
+/* LDS §18 — 외부 출처 이름 앞에 그 서비스의 심볼(자산이 있는 곳만) */
+const SRC_SYMBOL = [['Internet Archive', 'assets/brands/archive-org/symbol.png'], ['archive.org', 'assets/brands/archive-org/symbol.png']];
+const srcName = (v) => { const name = v || 'Internet Archive'; const hit = SRC_SYMBOL.find(([k]) => name.startsWith(k)); return hit ? `<span class="srcbrand"><img src="${hit[1]}" alt="" width="14" height="14" loading="lazy" onerror="this.remove()"><span>${LM.esc(name)}</span></span>` : LM.esc(name); };
+</script>
 <script>window.LETS_SEARCH={hide:'.searchbtn',more:'explore.html?q={q}'};</script>
 <script src="https://pyw31337.github.io/lets/sdk/lets-auth.js?v=dark1"></script>
 <meta charset="UTF-8">
@@ -298,7 +303,7 @@
         <div><dt>연주</dt><dd>${LM.esc(t.artist || '—')}</dd></div>
         <div><dt>수록</dt><dd>${LM.esc(t.album || t.part || '—')}</dd></div>
         <div><dt>녹음</dt><dd>${LM.esc(t.year ? t.year + '년' : t.date || '연도 미상')}${t.era ? ' · ' + LM.esc(t.era) : ''}</dd></div>
-        <div><dt>출처</dt><dd>${LM.esc(t.source || 'Internet Archive')}</dd></div>
+        <div><dt>출처</dt><dd>${srcName(t.source)}</dd></div>
       </dl>
       <div class="lic">
         <span class="licbadge"><i></i>${LM.esc(t.lic || 'PD')} · ${LM.esc(t.licKo || '퍼블릭 도메인')}</span>

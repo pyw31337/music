@@ -490,7 +490,7 @@
         <div><dt>수록</dt><dd>${LM.esc(t.album || '—')}</dd></div>
         <div><dt>연대</dt><dd>${LM.esc(t.year ? t.year + '년' : '연도 미상')}${t.era ? ' · ' + LM.esc(t.era) : ''}</dd></div>
         <div><dt>라이선스</dt><dd>${LM.esc(t.lic || 'PD')} · ${LM.esc(t.licKo || '')}</dd></div>
-        <div><dt>출처</dt><dd><a href="${LM.esc(t.page)}" target="_blank" rel="noopener" style="border-bottom:1px solid var(--rule-2)">${LM.esc(t.source || 'Internet Archive')} ↗</a></dd></div>
+        <div><dt>출처</dt><dd><a href="${LM.esc(t.page)}" target="_blank" rel="noopener" style="border-bottom:1px solid var(--rule-2);display:inline-flex;align-items:center;gap:6px">${t.source && t.source.startsWith('Internet Archive') ? '<img src="assets/brands/archive-org/symbol.png" alt="" width="14" height="14" style="border-radius:3px" onerror="this.remove()">' : ''}${LM.esc(t.source || 'Internet Archive')} ↗</a></dd></div>
       </dl>`;
     renderSheetList();
     document.title = `${t.titleKo || t.title} — 렛츠뮤직 액자`;
