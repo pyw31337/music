@@ -10,6 +10,27 @@
 <link rel="stylesheet" href="assets/base.css?v=20261208a">
 <link rel="stylesheet" href="assets/site.css?v=20261210c">
 <link rel="stylesheet" href="assets/lets-extras.css?v=sso2">
+<style>
+/* stats 차트 툴팁·애니메이션 (meat .chart-tooltip / tooltip-in 패턴) */
+.chart{position:relative}
+.barrow{transition:background .18s ease}
+.barrow:hover,.barrow:focus-visible,.barrow.is-active{background:rgba(255,255,255,.5)}
+.barrow:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.barrow .track i{width:var(--w,0%);animation:bar-grow .7s cubic-bezier(.22,.8,.28,1) both;transition:opacity .18s ease}
+.barrow:hover .track i,.barrow:focus-visible .track i,.barrow.is-active .track i{opacity:1}
+@keyframes bar-grow{from{width:0}}
+.chart-tip{--tip-t:translate(-50%,-100%);position:fixed;z-index:60;left:0;top:0;display:grid;gap:2px;max-width:min(240px,calc(100vw - 16px));padding:8px 11px;transform:var(--tip-t);background:rgba(25,23,18,.94);border-radius:8px;box-shadow:0 8px 20px rgba(25,23,18,.25);color:var(--paper-3);font-size:11.5px;line-height:1.5;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:chart-tip-in .16s ease-out both}
+.chart-tip.is-left{--tip-t:translate(0,-100%)}
+.chart-tip.is-right{--tip-t:translate(-100%,-100%)}
+.chart-tip.is-below{--tip-t:translate(-50%,0)}
+.chart-tip.is-below.is-left{--tip-t:translate(0,0)}
+.chart-tip.is-below.is-right{--tip-t:translate(-100%,0)}
+.chart-tip strong{font-weight:700;overflow:hidden;text-overflow:ellipsis}
+.chart-tip span{color:#d8d2c2}
+@keyframes chart-tip-in{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.barrow .track i{animation:none;transition:none}.chart-tip{animation:none}}
+</style>
+
 <!-- brand:brand-2026-12-07 -->
 <link rel="icon" href="./favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png">
@@ -127,12 +148,70 @@
     $('#menuBtn').setAttribute('aria-expanded', n.classList.contains('open'));
   });
 
+  // 차트 툴팁: meat .chart-tooltip 패턴 — 공유 팝오버 1개, pointer-events:none,
+  // 호버/포커스/터치 탭에서 항목·값·비중을 보여준다. 화면 밖으로 나가지 않게
+  // 좌우를 접고, 위쪽 공간이 부족하면 아래에 띄운다.
+  const chartTip = document.createElement('div');
+  chartTip.className = 'chart-tip';
+  chartTip.setAttribute('role', 'status');
+  chartTip.hidden = true;
+  document.body.appendChild(chartTip);
+  let tipRow = null;
+
+  function showTip(row) {
+    chartTip.innerHTML = `<strong>${LM.esc(row.dataset.label || '')}</strong><span>${LM.esc(row.dataset.value || '')} · ${LM.esc(row.dataset.share || '')}</span>`;
+    chartTip.hidden = false;
+    chartTip.classList.remove('is-left', 'is-right', 'is-below');
+    const r = row.getBoundingClientRect();
+    const w = chartTip.offsetWidth;
+    const h = chartTip.offsetHeight;
+    const cx = r.left + r.width / 2;
+    let top = r.top - 8;
+    let left = cx;
+    if (top - h < 8) { chartTip.classList.add('is-below'); top = r.bottom + 8; }
+    if (cx - w / 2 < 8) { chartTip.classList.add('is-left'); left = 8; }
+    else if (cx + w / 2 > window.innerWidth - 8) { chartTip.classList.add('is-right'); left = window.innerWidth - 8; }
+    chartTip.style.left = `${left}px`;
+    chartTip.style.top = `${top}px`;
+    row.classList.add('is-active');
+    tipRow = row;
+  }
+
+  function hideTip() {
+    if (!tipRow) return;
+    tipRow.classList.remove('is-active');
+    tipRow = null;
+    chartTip.hidden = true;
+  }
+
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideTip(); });
+  document.addEventListener('scroll', hideTip, true);
+  window.addEventListener('resize', () => { if (tipRow) showTip(tipRow); });
+  document.addEventListener('pointerdown', (e) => { if (tipRow && !tipRow.contains(e.target)) hideTip(); });
+
   function bars(el, rows, opts = {}) {
     const max = Math.max(1, ...rows.map((r) => r[1]));
-    el.innerHTML = rows.map(([k, v]) => `
-      <div class="barrow"><span>${LM.esc(k)}</span>
-        <span class="track"><i style="width:${(v / max) * 100}%"></i></span>
-        <span class="v">${opts.num ? LM.nf(v) : v}</span></div>`).join('');
+    const total = rows.reduce((a, r) => a + (r[1] || 0), 0);
+    el.innerHTML = rows.map(([k, v]) => {
+      const pct = (v / max) * 100;
+      const share = total > 0 ? `${((v / total) * 100).toFixed(1)}%` : '0.0%';
+      const val = opts.num ? LM.nf(v) : String(v);
+      return `
+      <div class="barrow" tabindex="0" data-label="${LM.esc(k)}" data-value="${LM.esc(val)}" data-share="${share}" aria-label="${LM.esc(k)}: ${LM.esc(val)} (${share})"><span>${LM.esc(k)}</span>
+        <span class="track"><i style="--w:${pct.toFixed(2)}%"></i></span>
+        <span class="v">${opts.num ? LM.nf(v) : v}</span></div>`;
+    }).join('');
+    el.querySelectorAll('.barrow').forEach((row) => {
+      row.addEventListener('mouseenter', () => showTip(row));
+      row.addEventListener('mouseleave', hideTip);
+      row.addEventListener('focus', () => showTip(row));
+      row.addEventListener('blur', hideTip);
+      row.addEventListener('pointerdown', (e) => {
+        if (e.pointerType !== 'touch') return;
+        if (tipRow === row) hideTip();
+        else showTip(row);
+      });
+    });
   }
 
   async function boot() {
