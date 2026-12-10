@@ -2,7 +2,7 @@
 <html lang="ko" data-lets-app="music">
 <head>
 <script>window.LETS_SEARCH={hide:'.searchbtn',more:'explore.html?q={q}'};</script>
-<script src="https://pyw31337.github.io/lets/sdk/lets-auth.js?v=20261211d"></script>
+<script src="https://pyw31337.github.io/lets/sdk/lets-auth.js?v=dark1"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#F6F1E6">
@@ -71,7 +71,6 @@
     <div>
       <div class="eyebrow">PLAYLISTS · 열두 개의 테마</div>
       <h1>플레이리스트</h1>
-      <p>시간과 장소에 맞춰 고른 선반입니다. 그대로 재생하거나, 액자 모드로 열어 두세요.</p>
     </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
       <button class="btn" type="button" id="shuffleAll">
@@ -88,8 +87,7 @@
   <div class="subhead">
     <div>
       <div class="eyebrow daily-eyebrow"><i class="dot"></i><span id="plDate">오늘의 조합</span><span class="dchip">매일 새로</span></div>
-      <h2 class="subhead-h">테마 플레이리스트 12</h2>
-      <p>장르·시대·라이선스 규칙으로 매일 다시 고릅니다. 날짜가 바뀌면 같은 선반도 다른 곡 조합으로 열립니다.</p>
+      <h2 class="subhead-h">테마 플레이리스트 12 <span class="lm-info" tabindex="0" role="button" aria-label="테마 플레이리스트 안내" data-tip="장르·시대·라이선스 규칙으로 매일 다시 고릅니다. 날짜가 바뀌면 같은 선반도 다른 곡 조합으로 열립니다."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span></h2>
     </div>
   </div>
 
@@ -97,7 +95,7 @@
 
   <section class="band" id="queue">
     <div class="band-head">
-      <div><h2>지금 내 목록</h2><p>카드의 <b>＋</b> 또는 곡 상세에서 담습니다. 끌어서 순서를 바꾸고, 이 브라우저에 저장됩니다.</p></div>
+      <div><h2>지금 내 목록 <span class="lm-info" tabindex="0" role="button" aria-label="지금 내 목록 안내" data-tip="카드의 ＋ 또는 곡 상세에서 담습니다. 끌어서 순서를 바꾸고, 이 브라우저에 저장됩니다."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span></h2></div>
       <a class="all" href="explore.html">내 목록에 곡 담기 →</a>
     </div>
     <div class="queue-band">

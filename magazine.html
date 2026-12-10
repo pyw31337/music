@@ -2,7 +2,7 @@
 <html lang="ko" data-lets-app="music">
 <head>
 <script>window.LETS_SEARCH={hide:'.searchbtn',more:'explore.html?q={q}'};</script>
-<script src="https://pyw31337.github.io/lets/sdk/lets-auth.js?v=20261211d"></script>
+<script src="https://pyw31337.github.io/lets/sdk/lets-auth.js?v=dark1"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#F6F1E6">
@@ -114,7 +114,6 @@
         <div>
           <a class="crumb" href="explore.html">← 탐색</a><div class="eyebrow">MAGAZINE · ${MAG.count}편</div>
           <h1>읽을거리</h1>
-          <p>음악을 조금 더 깊이 듣기 위한 글. 모든 글은 실제 카탈로그 곡과 연결되어, 읽다가 바로 재생할 수 있습니다.</p>
         </div>
         <div class="magcats" id="cats">${cats.map((c) => `<button type="button" data-cat="${LM.esc(c)}" aria-pressed="${c === cat}">${LM.esc(c)}</button>`).join('')}</div>
       </div>

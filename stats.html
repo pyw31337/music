@@ -2,7 +2,7 @@
 <html lang="ko" data-lets-app="music">
 <head>
 <script>window.LETS_SEARCH={hide:'.searchbtn',more:'explore.html?q={q}'};</script>
-<script src="https://pyw31337.github.io/lets/sdk/lets-auth.js?v=20261211d"></script>
+<script src="https://pyw31337.github.io/lets/sdk/lets-auth.js?v=dark1"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#F6F1E6">
@@ -86,7 +86,7 @@
   <div class="pagehead">
     <a class="crumb" href="explore.html">← 탐색</a>
     <h1>수집 현황</h1>
-    <p id="updatedLine">카탈로그를 불러오는 중…</p>
+    <span class="lm-info" tabindex="0" role="button" id="updatedLine" aria-label="카탈로그 갱신 시각" data-tip="카탈로그를 불러오는 중…"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span>
   </div>
 
   <div class="statgrid" id="statgrid"></div>
@@ -228,9 +228,9 @@
     const withLyrics = tracks.filter((t) => t.lyrics).length;
 
     const updated = m.updated ? new Date(m.updated) : null;
-    $('#updatedLine').textContent = updated
+    $('#updatedLine').setAttribute('data-tip', updated
       ? `최근 갱신 ${updated.toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' })} · 모든 곡 즉시 재생 확인 완료`
-      : '렛츠뮤직 카탈로그';
+      : '렛츠뮤직 카탈로그');
 
     $('#statgrid').innerHTML = [
       ['카탈로그', LM.nf(total), '재생 가능한 곡', '곡'],
