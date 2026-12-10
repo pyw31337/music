@@ -7,7 +7,7 @@ const SRC_SYMBOL = [['Internet Archive', 'assets/brands/archive-org/symbol.png']
 const srcName = (v) => { const name = v || 'Internet Archive'; const hit = SRC_SYMBOL.find(([k]) => name.startsWith(k)); return hit ? `<span class="srcbrand"><img src="${hit[1]}" alt="" width="14" height="14" loading="lazy" onerror="this.remove()"><span>${LM.esc(name)}</span></span>` : LM.esc(name); };
 </script>
 <script>window.LETS_SEARCH={hide:'.searchbtn',more:'explore.html?q={q}'};</script>
-<script src="https://pyw31337.github.io/lets/sdk/lets-auth.js?v=20261211d"></script>
+<script src="https://pyw31337.github.io/lets/sdk/lets-auth.js?v=dark1"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#F6F1E6">
@@ -198,19 +198,16 @@ const srcName = (v) => { const name = v || 'Internet Archive'; const hit = SRC_S
       <a class="moretile" href="genres.html">
         <span class="eyebrow">GENRES · 장르</span>
         <h3>국악에서 한국 인디까지,<br>앰비언트에서 시네마틱까지</h3>
-        <p><b id="moreKr">—</b>곡 국내 · <b id="moreMd">—</b>곡 현대. 두 개의 큰 흐름에서 시작하세요.</p>
         <span class="go">장르 둘러보기 →</span>
       </a>
       <a class="moretile" href="playlists.html">
         <span class="eyebrow">PLAYLISTS · 플레이리스트</span>
         <h3>시간과 자리로 고른<br>열두 개의 선반</h3>
-        <p>국악 산책부터 78회전 재즈까지, 오늘 들을 목록을 통째로 고르세요.</p>
         <span class="go">플레이리스트 보기 →</span>
       </a>
       <a class="moretile" href="magazine.html">
         <span class="eyebrow">MAGAZINE · 읽을거리</span>
         <h3>읽다가, 듣다가</h3>
-        <p>음악을 조금 더 깊이 듣기 위한 글. 문장 안에서 곡을 바로 재생합니다.</p>
         <span class="go">읽을거리 보기 →</span>
       </a>
     </div>
@@ -507,8 +504,8 @@ const srcName = (v) => { const name = v || 'Internet Archive'; const hit = SRC_S
     const tr = LM.tracks || [];
     const kr = tr.filter((t) => t.region === 'KR');
     const md = tr.filter((t) => t.scene === '현대');
-    $('#moreKr').textContent = LM.nf(kr.length);
-    $('#moreMd').textContent = LM.nf(md.length);
+    { const el = $('#moreKr'); if (el) el.textContent = LM.nf(kr.length); }
+    { const el = $('#moreMd'); if (el) el.textContent = LM.nf(md.length); }
   }
 
   function updateTicker() {
@@ -548,7 +545,7 @@ const srcName = (v) => { const name = v || 'Internet Archive'; const hit = SRC_S
     note.textContent = '음악 목록을 불러오지 못했습니다';
     const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
     let last = '';
-    try { const v = localStorage.getItem('lm.lastData'); const d = v ? new Date(v) : null; if (d && !isNaN(d)) last = ` 마지막으로 확인된 목록은 ${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')} 기준입니다.`; } catch (_) { /* ignore */ }
+    try { const v = localStorage.getItem('lm.lastData'); const d = v ? new Date(v) : null; if (d && !isNaN(d)) last = ` <span class="lm-info" tabindex="0" role="button" aria-label="마지막으로 확인된 목록 날짜" data-tip="마지막으로 확인된 목록은 ${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')} 기준입니다."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span>`; } catch (_) { /* ignore */ }
     const box = document.createElement('div');
     box.id = 'lmLoadError';
     box.className = 'lm-load-error';

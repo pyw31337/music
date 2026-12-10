@@ -1123,6 +1123,23 @@
     return 'frame.html?' + p.toString();
   };
 
+
+  /* (i) 정보 마크(.lm-info): hover/focus-visible 외에 클릭·터치 토글도 지원. 바깥 클릭·Esc로 닫는다. */
+  (function () {
+    function closeAll(except) {
+      var icons = document.querySelectorAll(".lm-info.tip-open");
+      for (var i = 0; i < icons.length; i++) { if (icons[i] !== except) icons[i].classList.remove("tip-open"); }
+    }
+    document.addEventListener("click", function (e) {
+      var t = e.target && e.target.closest ? e.target.closest(".lm-info[data-tip]") : null;
+      if (t) { var wasOpen = t.classList.contains("tip-open"); closeAll(); if (!wasOpen) t.classList.add("tip-open"); return; }
+      closeAll();
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") { closeAll(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
+    });
+  })();
+
   L.toast = function (msg) {
     let el = document.querySelector('.toast');
     if (!el) { el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }

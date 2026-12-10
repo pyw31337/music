@@ -818,3 +818,11 @@ html[data-theme="dark"] .ai-badge{ color:#C4C4CA; }
 
 /* 2단계: 좋아요·추천해요·별로예요 차이 안내 (터치에서도 보이도록 화면에 표시) */
 .re-help{margin:14px 0 0;font-size:12.5px;line-height:1.6;color:var(--muted);text-align:center;word-break:keep-all;overflow-wrap:anywhere}
+
+/* (i) 정보 마크 — LDS .info-icon과 같은 패턴. hover/focus 외에 클릭·터치 토글로 고정하고, 바깥 클릭·Esc로 닫는다(JS: core.js). */
+.lm-info{position:relative;display:inline-flex;width:15px;height:15px;color:var(--muted);cursor:help;vertical-align:-1px}
+.lm-info::before{content:"";position:absolute;inset:-6px}
+.lm-info svg{width:100%;height:100%}
+.lm-info::after{content:attr(data-tip);position:absolute;z-index:60;left:50%;transform:translate(-50%,2px);bottom:100%;width:max-content;max-width:min(250px,calc(100vw - 40px));padding:7px 9px;background:var(--ink);color:#fff;font-size:11px;font-weight:500;line-height:1.45;border-radius:6px;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .14s ease .15s,transform .14s ease .15s,visibility 0s linear .15s}
+.lm-info:hover::after,.lm-info:focus-visible::after,.lm-info.tip-open::after{opacity:1;visibility:visible;transform:translate(-50%,0);transition:opacity .14s ease,transform .14s ease,visibility 0s}
+.lm-info.tip-open{color:var(--teal)}
