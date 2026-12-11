@@ -836,3 +836,73 @@ html[data-theme="dark"] .ai-badge{ color:#C4C4CA; }
 .lm-info::after{content:attr(data-tip);position:absolute;z-index:60;left:50%;transform:translate(-50%,2px);bottom:100%;width:max-content;max-width:min(250px,calc(100vw - 40px));padding:7px 9px;background:var(--ink);color:#fff;font-size:11px;font-weight:500;line-height:1.45;border-radius:6px;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .14s ease .15s,transform .14s ease .15s,visibility 0s linear .15s}
 .lm-info:hover::after,.lm-info:focus-visible::after,.lm-info.tip-open::after{opacity:1;visibility:visible;transform:translate(-50%,0);transition:opacity .14s ease,transform .14s ease,visibility 0s}
 .lm-info.tip-open{color:var(--teal)}
+
+/* ─────────────────────────────────────────────────────────────
+   320px P1/P2 (2026-12-11, fix/music-320-p1p2)
+   - 터치 영역은 보이는 크기를 유지하고 투명 ::before 영역으로 44px까지 넓힌다.
+   - 10~11.5px 본문·메타 폰트는 최소 12px로 올린다(장식용 마이크로 라벨 제외).
+   - 입력 폰트 16px(iOS 포커스 자동 줌 방지).
+   - (i) 툴팁은 뷰포트 기준 클램프 + 위/아래 뒤집기(JS: core.js clampTip).
+   ───────────────────────────────────────────────────────────── */
+
+/* MU-P1-1: #today 레일 — 레일 자체는 overflow-x:auto 가로 스크롤이라 페이지 넘침 없음.
+   남는 것은 카드 안 버튼의 터치 영역. */
+.card .play{position:relative}
+.card .play::before{content:"";position:absolute;inset:-3px} /* 38px → 44px */
+.card-acts .lauth-like,.card-acts .lauth-re-b{position:relative}
+.card-acts .lauth-like::before,.card-acts .lauth-re-b::before{content:"";position:absolute;inset:-8px} /* 28px → 44px */
+.card .lauth-like.card-like::before{content:"";position:absolute;inset:-8px} /* 28px → 44px */
+.lauth-re.card-re .lauth-re-b{position:relative}
+.lauth-re.card-re .lauth-re-b::before{content:"";position:absolute;inset:-9px} /* 26px → 44px */
+
+/* MU-P1-2: 플레이어 컨트롤 — 좋아요·추천 34px(≤700px), 메뉴·미니플레이어 버튼 */
+.ctr-side .lauth-like.big,.ctr-side .lauth-re.big .lauth-re-b{position:relative}
+.ctr-side .lauth-like.big::before,.ctr-side .lauth-re.big .lauth-re-b::before{content:"";position:absolute;inset:-5px} /* 34px → 44px */
+.menubtn{position:relative}
+.menubtn::before{content:"";position:absolute;inset:-5px} /* 34px → 44px */
+.mp-ctl button{position:relative}
+.mp-ctl button::before{content:"";position:absolute;inset:-5px} /* 34px → 44px */
+.mp-ctl .mp-play::before{inset:-2px} /* 40px → 44px */
+.vz-chip{position:relative}
+.vz-chip::before{content:"";position:absolute;inset:-9px -6px} /* 32×26px(≤640px) → 44×44px */
+
+/* M-4 탐색: 필터 칩 터치 영역 + 검색 입력 16px */
+.chip{position:relative}
+.chip::before{content:"";position:absolute;inset:-11px -4px} /* 높이 약 21.5px → 약 44px */
+.searchfield input{font-size:16px} /* 13.5px → iOS 포커스 자동 줌 방지 */
+
+/* M-5 MY LIST: 터치에서 HTML5 드래그는 동작하지 않으므로 ↑↓ 이동 버튼을 둔다(≤640px에서만 표시).
+   삭제 버튼 터치 영역도 넓힌다. */
+.qmv{display:none}
+.qrow .rm{position:relative}
+.qrow .rm::before{content:"";position:absolute;inset:-9px} /* 26px → 44px */
+@media (max-width:640px){
+  .qrow{grid-template-columns:22px 40px minmax(0,1fr) auto 64px}
+  .qmv{display:flex;flex-direction:column;gap:8px} /* 버튼 사이 8px 간격 — 넓힌 터치 영역이 겹치는 구간이 간격 안에 들어오게 한다 */
+  .qmv .mv{position:relative;width:28px;height:28px;display:grid;place-items:center;border:0;background:transparent;color:var(--faint);cursor:pointer;font-size:11px;line-height:1;padding:0}
+  .qmv .mv::before{content:"";position:absolute;inset:-8px} /* 28×28px → 44×44px */
+  .qmv .mv:hover{color:var(--ink)}
+}
+
+/* 공통: 버튼 높이 44px */
+.btn{height:44px} /* 40px → 44px */
+
+/* 공통: 10~11.5px 본문·메타 폰트 최소 12px */
+.seekline .time{font-size:12px} /* 11.5px → 12px */
+.tcard .tlist .tt span{font-size:12px} /* 10.5px → 12px */
+.tcard .tmore{font-size:12px} /* 11px → 12px */
+.plinth-note{font-size:12px} /* 10.5px → 12px */
+.genre-hero .gstats span{font-size:12px} /* 10px → 12px */
+.fgroup > span{font-size:12px} /* 10px → 12px */
+.chip{font-size:12px} /* 11.5px → 12px */
+.qrow .tt span,.qrow .t{font-size:12px} /* 11.5px → 12px */
+.queue-meta{font-size:12px} /* 11px → 12px */
+.tip{font-size:12px} /* 11.5px → 12px */
+.lm-info::after{font-size:12px} /* 11px → 12px */
+
+/* M-6 (i) 툴팁: 터치 영역 44px + 뷰포트 클램프용 이동량 변수 + 아래로 뒤집기 */
+.lm-info::before{inset:-14.5px} /* 15px → 44px (기존 -6px → 27px) */
+.lm-info::after{transform:translate(calc(-50% + var(--tip-dx,0px)),2px)}
+.lm-info:hover::after,.lm-info:focus-visible::after,.lm-info.tip-open::after{transform:translate(calc(-50% + var(--tip-dx,0px)),0)}
+.lm-info.tip-below::after{bottom:auto;top:100%;transform:translate(calc(-50% + var(--tip-dx,0px)),-2px)}
+.lm-info.tip-below:hover::after,.lm-info.tip-below:focus-visible::after,.lm-info.tip-below.tip-open::after{transform:translate(calc(-50% + var(--tip-dx,0px)),0)}

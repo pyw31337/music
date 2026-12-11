@@ -1161,19 +1161,36 @@
   };
 
 
-  /* (i) 정보 마크(.lm-info): hover/focus-visible 외에 클릭·터치 토글도 지원. 바깥 클릭·Esc로 닫는다. */
+  /* (i) 정보 마크(.lm-info): hover/focus-visible 외에 클릭·터치 토글도 지원. 바깥 클릭·Esc로 닫는다.
+     320px P1/P2: 툴팁이 뷰포트를 벗어나지 않게 클릭으로 열 때 가로 이동량(--tip-dx)과
+     위/아래 뒤집기(tip-below)를 정한다(CSS: site.css .lm-info::after). */
   (function () {
+    function clampTip(t) {
+      var r = t.getBoundingClientRect();
+      var w = Math.min(250, window.innerWidth - 40);
+      var cx = r.left + r.width / 2;
+      var dx = 0;
+      if (cx - w / 2 < 8) dx = 8 - (cx - w / 2);
+      else if (cx + w / 2 > window.innerWidth - 8) dx = window.innerWidth - 8 - (cx + w / 2);
+      t.style.setProperty("--tip-dx", dx + "px");
+      /* 위로 열 때 공간이 부족하면(트리거가 화면 상단 근처) 아래로 뒤집는다. */
+      t.classList.toggle("tip-below", r.top < 76);
+    }
     function closeAll(except) {
       var icons = document.querySelectorAll(".lm-info.tip-open");
-      for (var i = 0; i < icons.length; i++) { if (icons[i] !== except) icons[i].classList.remove("tip-open"); }
+      for (var i = 0; i < icons.length; i++) { if (icons[i] !== except) { icons[i].classList.remove("tip-open"); icons[i].classList.remove("tip-below"); icons[i].style.removeProperty("--tip-dx"); } }
     }
     document.addEventListener("click", function (e) {
       var t = e.target && e.target.closest ? e.target.closest(".lm-info[data-tip]") : null;
-      if (t) { var wasOpen = t.classList.contains("tip-open"); closeAll(); if (!wasOpen) t.classList.add("tip-open"); return; }
+      if (t) { var wasOpen = t.classList.contains("tip-open"); closeAll(); if (!wasOpen) { t.classList.add("tip-open"); clampTip(t); } return; }
       closeAll();
     });
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") { closeAll(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
+    });
+    window.addEventListener("resize", function () {
+      var open = document.querySelector(".lm-info.tip-open");
+      if (open) clampTip(open);
     });
   })();
 

@@ -9,7 +9,7 @@
 <title>플레이리스트 — 테마로 듣기 | 렛츠뮤직</title>
 <meta name="description" content="국악 산책부터 앰비언트 집중, 1920년대 재즈, 쇼팽의 밤까지. 렛츠뮤직이 고른 열두 개의 테마 플레이리스트.">
 <link rel="stylesheet" href="assets/base.css?v=20261208a">
-<link rel="stylesheet" href="assets/site.css?v=20261210c">
+<link rel="stylesheet" href="assets/site.css?v=20261211c">
 <link rel="stylesheet" href="assets/lets-extras.css?v=sso2">
 <!-- brand:brand-2026-12-07 -->
 <link rel="icon" href="./favicon.ico" sizes="any">
@@ -95,7 +95,7 @@
 
   <section class="band" id="queue">
     <div class="band-head">
-      <div><h2>지금 내 목록 <span class="lm-info" tabindex="0" role="button" aria-label="지금 내 목록 안내" data-tip="카드의 ＋ 또는 곡 상세에서 담습니다. 끌어서 순서를 바꾸고, 이 브라우저에 저장됩니다."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span></h2></div>
+      <div><h2>지금 내 목록 <span class="lm-info" tabindex="0" role="button" aria-label="지금 내 목록 안내" data-tip="카드의 ＋ 또는 곡 상세에서 담습니다. 끌어서 순서를 바꾸고, 좁은 화면에서는 ↑↓ 버튼으로 옮길 수 있습니다. 이 브라우저에 저장됩니다."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span></h2></div>
       <a class="all" href="explore.html">내 목록에 곡 담기 →</a>
     </div>
     <div class="queue-band">
@@ -144,7 +144,7 @@
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="assets/core.js?v=20261208a"></script>
+<script src="assets/core.js?v=20261211c"></script>
 <script src="assets/myplaylists.js?v=20261208a"></script>
 <script>
 (function () {
@@ -235,6 +235,7 @@
         <span class="thumb" data-tid="${t.id}">${LM.cover(t)}</span>
         <span class="tt"><b>${LM.esc(t.titleKo || t.title)}</b><span>${LM.esc(t.composerKo || t.composer || t.artist || '—')}</span></span>
         <span class="t">${LM.fmt(t.dur)}</span>
+        <span class="qmv"><button class="mv" type="button" data-mv="-1" data-id="${t.id}" aria-label="위로 이동">↑</button><button class="mv" type="button" data-mv="1" data-id="${t.id}" aria-label="아래로 이동">↓</button></span>
         <button class="rm" type="button" data-rm="${t.id}" aria-label="큐에서 빼기">✕</button>
       </li>`).join('') : `<li class="empty" style="border:0">아직 담은 곡이 없습니다. 플레이리스트의 <b>내 목록에</b>나 곡 상세의 <b>＋</b>로 담아 보세요.</li>`;
     $('#queueMeta').textContent = q.length ? `${q.length}곡 · ${LM.fmtLong(q.reduce((a, t) => a + (t.dur || 0), 0))}` : '';
@@ -243,6 +244,19 @@
   }
 
   document.addEventListener('click', (e) => {
+    const mv = e.target.closest('[data-mv]');
+    if (mv) {
+      const list = P.queue.length ? P.queue : LM.store.read();
+      const from = list.indexOf(mv.dataset.id);
+      const to = from + Number(mv.dataset.mv);
+      if (from > -1 && to >= 0 && to < list.length) {
+        list.splice(to, 0, list.splice(from, 1)[0]);
+        if (P.queue.length) { P.queue = list; P.index = Math.max(0, P.queue.indexOf(P.current && P.current.id)); }
+        else LM.store.write(list);
+        renderQueue();
+      }
+      return;
+    }
     const rm = e.target.closest('[data-rm]');
     if (rm) {
       LM.store.remove(rm.dataset.rm);
@@ -251,7 +265,7 @@
       renderQueue(); return;
     }
     const row = e.target.closest('.qrow');
-    if (row && !e.target.closest('[data-rm]')) {
+    if (row && !e.target.closest('[data-rm]') && !e.target.closest('[data-mv]')) {
       const list = P.queue.length ? P.queue : LM.store.read();
       P.play(row.dataset.id, list); return;
     }
