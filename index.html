@@ -14,7 +14,7 @@ const srcName = (v) => { const name = v || 'Internet Archive'; const hit = SRC_S
 <title>렛츠뮤직 — 턴테이블 라운지</title>
 <meta name="description" content="퍼블릭 도메인과 크리에이티브 커먼즈 음원을 한 자리에서 바로 듣는 음악 서비스. 매일 새로운 추천으로 오늘의 음악을 골라 드립니다.">
 <link rel="stylesheet" href="assets/base.css?v=20261208b">
-<link rel="stylesheet" href="assets/site.css?v=20261211a">
+<link rel="stylesheet" href="assets/site.css?v=20261211b">
 <link rel="stylesheet" href="assets/lets-extras.css?v=sso2">
 <!-- brand:brand-2026-12-07 -->
 <link rel="icon" href="./favicon.ico" sizes="any">
@@ -217,6 +217,7 @@ const srcName = (v) => { const name = v || 'Internet Archive'; const hit = SRC_S
 <footer>
   <div class="wrap cols">
     <span>렛츠뮤직 — 퍼블릭 도메인 · 크리에이티브 커먼즈 음악관</span>
+    <a href="https://pyw31337.github.io/lets/">렛츠 허브로 돌아가기</a>
     <span id="footCounts">—</span>
     <a href="https://archive.org" target="_blank" rel="noopener">음원 원본: Internet Archive</a>
   </div>
@@ -310,6 +311,7 @@ const srcName = (v) => { const name = v || 'Internet Archive'; const hit = SRC_S
       <div class="panel-next">
         <div class="ph"><span>오늘의 순서</span><span>${LM.esc(t.id === (P.current && P.current.id) ? t.genreKo : '')}</span></div>
         ${nextItems || '<p class="no-lyric">큐가 여기서 끝납니다.</p>'}
+        <a class="btn next-all" href="#today">오늘의 12곡 전체 보기 →</a>
       </div>`;
   }
 
