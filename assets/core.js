@@ -616,12 +616,21 @@
       this.audio.volume = 0.9;
       this.queue = []; this.index = -1; this.ctx = null; this.analyser = null;
       this.viz = []; this.mode = 'idle'; this.listeners = {};
+      this._loading = false; this._failAttempts = 0;
       const a = this.audio;
-      a.addEventListener('timeupdate', () => this.emit('time', a.currentTime));
+      // 로딩 표시는 오디오 요소의 실제 이벤트로만 켜고 끈다 (타이머 흉내 없음):
+      // 새 곡 로드·waiting/stalled에서 켜지고, playing·시간 흐름·일시정지·최종 실패에서 꺼진다.
+      a.addEventListener('timeupdate', () => {
+        this.emit('time', a.currentTime);
+        if (this._loading && a.currentTime > 0) this._setLoading(false); // 시간이 흐르면 실제 재생 시작
+      });
       a.addEventListener('durationchange', () => this.emit('meta', a.duration));
       a.addEventListener('ended', () => this.next(true));
       a.addEventListener('play', () => { this.viz.forEach((v) => v.setPlaying(true)); this.emit('state', 'playing'); });
-      a.addEventListener('pause', () => { this.viz.forEach((v) => v.setPlaying(false)); this.emit('state', 'paused'); });
+      a.addEventListener('playing', () => this._setLoading(false));
+      a.addEventListener('waiting', () => { if (!a.paused) this._setLoading(true); });
+      a.addEventListener('stalled', () => { if (!a.paused) this._setLoading(true); });
+      a.addEventListener('pause', () => { this.viz.forEach((v) => v.setPlaying(false)); this._setLoading(false); this.emit('state', 'paused'); });
       a.addEventListener('error', () => this._fail());
       if ('mediaSession' in navigator) {
         navigator.mediaSession.setActionHandler('play', () => this.toggle());
@@ -636,29 +645,48 @@
     get playing() { return !this.audio.paused && !this.audio.ended; }
     setQueue(ids, at = 0) { this.queue = ids.slice(); this.index = Math.max(0, Math.min(at, ids.length - 1)); }
     add(id) { if (!L.byId[id]) return; this.queue.push(id); this.emit('queue', this.queue); }
+    get loading() { return this._loading; }
+    _setLoading(on) { if (this._loading === on) return; this._loading = on; this.emit('loading', on); }
+    // play() 거절 사유를 구분한다 — 버퍼링 중 일시정지·곡 교체로 play()가 중단되는
+    // AbortError는 실패가 아니므로 조용히 넘기고, 자동재생 차단(NotAllowedError)만
+    // 'blocked', 그 외(지원 불가 등)는 _fail의 대체 경로 재시도에 맡긴다.
+    // 기존 코드는 모든 거절을 'blocked'·'error'로 토스트했기 때문에, 느리게 버퍼링되는
+    // 곡에서 재생 버튼을 다시 누르면 실패 안내가 떴다.
+    _playErr(e, t) {
+      if (!e) return;
+      if (e.name === 'AbortError') return;
+      if (e.name === 'NotAllowedError') { this._setLoading(false); this.emit('blocked', t); return; }
+      this._fail();
+    }
     _fail() {
       const t = this.current;
+      // 이미 다른 곡으로 넘어간 뒤에 도착한 낡은 오류는 무시한다.
+      if (!t || this._loadedId !== t.id) return;
       const at = this.audio.currentTime;
+      this._failAttempts = (this._failAttempts || 0) + 1;
+      // 대체 경로가 남아 있으면 조용히 재시도한다 — 이 단계에서는 실패 토스트를 띄우지 않는다.
       // 1) 직접 서버(d1) 주소가 죽으면 archive.org 표준 주소로
-      if (t && t.streamAlt && this.audio.src !== t.streamAlt) {
+      if (this._failAttempts <= 2 && t.streamAlt && this.audio.src !== t.streamAlt) {
         this._loadedId = t.id;
         this.audio.src = t.streamAlt;
         this.audio.currentTime = at || 0;
-        this.audio.play().catch(() => this.emit('error', t));
+        this.audio.play().catch((e) => this._playErr(e, t));
         return;
       }
       // 교차 출처 분석기 문제로 실패하면 CORS 없이 재시도 (파형은 절차적)
-      if (this.audio.crossOrigin) {
+      if (this._failAttempts <= 2 && this.audio.crossOrigin) {
         this.audio.removeAttribute('crossorigin');
         this.mode = 'synthetic-only';
-        if (t && t.stream) {
+        if (t.stream) {
           this._loadedId = t.id;
           this.audio.src = t.stream;
           this.audio.currentTime = at || 0;
-          this.audio.play().catch(() => this.emit('error', t));
+          this.audio.play().catch((e) => this._playErr(e, t));
           return;
         }
       }
+      // 대체 경로를 다 써도 안 될 때만 실제 실패로 알린다 (버퍼링 중에는 여기까지 오지 않는다).
+      this._setLoading(false);
       this.emit('error', this.current);
     }
     _connect() {
@@ -695,21 +723,27 @@
         else if (!/nocors/.test(location.search)) this.audio.crossOrigin = 'anonymous';
         this.audio.src = t.stream;
         this._loadedId = t.id;
+        this._failAttempts = 0;
+        this._setLoading(true); // 새 곡: 실제 재생이 시작될 때까지 로딩 표시
         this.emit('track', t);
         this._session(t);
+      } else if (this.audio.readyState < 3) {
+        // 같은 곡을 이어 재생하는데 아직 충분히 버퍼되지 않았으면 로딩 표시를 다시 켠다.
+        // 이미 버퍼된 곡의 일시정지→재생에는 표시가 깜빡이지 않는다.
+        this._setLoading(true);
       }
       if (this.audio.crossOrigin) this._connect();
       if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
-      try { await this.audio.play(); } catch (e) { L.lastError = 'play: ' + e.name; this.emit('blocked', t); }
+      try { await this.audio.play(); } catch (e) { L.lastError = 'play: ' + e.name; this._playErr(e, t); }
       // 교차 출처 분석기 경로에서 데이터가 오지 않으면 CORS 없이 다시 시도한다
       clearTimeout(this._guard);
       this._guard = setTimeout(() => {
-        if (this.audio.readyState === 0 && this._loadedId === t.id && t.stream) {
+        if (this._loading && !this.audio.paused && this.audio.readyState === 0 && this._loadedId === t.id && t.stream) {
           this.mode = 'synthetic-only';
           this.audio.removeAttribute('crossorigin');
           this.audio.src = t.stream;
           this.audio.load();
-          this.audio.play().catch(() => this.emit('error', t));
+          this.audio.play().catch((e) => this._playErr(e, t));
         }
       }, 7000);
     }
@@ -1108,6 +1142,9 @@
       seek.value = d ? Math.round((cur / d) * 1000) : 0;
       el.querySelector('.mp-time').textContent = L.fmt(cur) + ' / ' + L.fmt(d);
     });
+    // 미니 플레이어에도 같은 로딩 표시 (재생 버튼 둘레 고리). 시간 문구는 time 핸들러가
+    // 매번 덮어쓰므로 건드리지 않는다.
+    P.on('loading', (on) => { q('play').classList.toggle('is-loading', !!on); });
     if (P.current) { paint(P.current); el.classList.toggle('playing', P.playing); }
     document.addEventListener('lets:reactions', () => {
       if (window.LetsAuth && P.current) { const re = q('re'); if (re) { re.innerHTML = LetsAuth.reactionBar(P.current.id); LetsAuth.repaint(re); } }
