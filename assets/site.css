@@ -185,6 +185,8 @@ details.lyrics[open] summary::after{content:"–"}
 .panel-next .nx .th{width:36px;height:36px;overflow:hidden;background:var(--paper-2)}
 .panel-next .nx b{display:block;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .panel-next .nx span{font-size:10.5px;color:var(--faint)}
+/* 오늘의 12곡 전체 보기 — 첫 화면 '오늘의 순서' 아래의 전체 목록 진입 (2026-12-11) */
+.panel-next .next-all{width:100%;justify-content:center;margin-top:12px;box-sizing:border-box;text-decoration:none}
 
 /* ---------- bands & shelves ---------- */
 section.band{padding:clamp(34px,5vw,64px) 0;border-top:1px solid var(--rule)}
