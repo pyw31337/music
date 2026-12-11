@@ -223,7 +223,7 @@
           <h3>${LM.esc(s.name)}</h3><span class="desc">${LM.esc(s.desc)}</span>
           ${onHome.has(s.id) ? '<span class="homepick">오늘 메인에</span>' : ''}
           <span class="count">${LM.nf(s.total)}곡 중 ${s.ids.length}곡</span>
-          <a class="all" href="${LM.frameHref('shelf:' + s.id, { theme: 'lp', go: 1 })}" style="margin-left:12px;font-size:11px;border-bottom:1px solid var(--rule-2)">액자로</a>
+          <a class="all" href="${LM.frameHref('shelf:' + s.id, { theme: 'lp', go: 1 })}" style="margin-left:12px;font-size:12px;border-bottom:1px solid var(--rule-2)">액자로</a>
         </div>
         <div class="rail">
           ${s.ids.map((id) => { const t = LM.byId[id]; if (!t) return ''; return `

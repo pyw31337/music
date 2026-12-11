@@ -166,13 +166,13 @@
     const related = (a.related || []).map((id) => MAG.articles.find((x) => x.id === id)).filter(Boolean);
     app.innerHTML = `
       <article class="article">
-        <a href="magazine.html" style="font-size:11.5px;color:var(--muted);border-bottom:1px solid var(--rule-2)">← 읽을거리 전체</a>
+        <a href="magazine.html" style="font-size:12px;color:var(--muted);border-bottom:1px solid var(--rule-2)">← 읽을거리 전체</a>
         <div class="kicker" style="margin-top:22px">${LM.esc(a.cat)} · ${LM.esc(a.kicker)}</div>
         <h1>${LM.esc(a.title)}</h1>
         <p class="dek">${LM.esc(a.dek)}</p>
         <div class="byline">
           <span>렛츠뮤직 편집</span><span>${LM.esc(a.date)}</span><span>약 ${a.minutes}분</span><span>곡 ${list.length}개</span>
-          <button type="button" id="topPlay" style="margin-left:auto;font-size:11.5px;font-weight:700;border:1px solid var(--ink);border-radius:999px;padding:5px 12px">선반 재생</button>
+          <button type="button" id="topPlay" style="margin-left:auto;font-size:12px;font-weight:700;border:1px solid var(--ink);border-radius:999px;padding:5px 12px">선반 재생</button>
         </div>
         <div class="body">${body}</div>
         <div class="listen">
