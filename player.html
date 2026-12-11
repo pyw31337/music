@@ -175,8 +175,8 @@
     const el = $('#magLinks');
     if (!hits.length) { el.innerHTML = ''; return; }
     el.innerHTML = `<div class="listen" style="margin-top:24px">
-      <div class="lh"><b>이 곡이 실린 읽을거리</b><a href="magazine.html" style="font-size:10.5px;color:var(--faint)">전체</a></div>
-      ${hits.map((a) => `<a href="magazine.html?id=${a.id}" style="display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-top:1px solid var(--rule);font-size:13px"><span>${LM.esc(a.title)}</span><span style="font-size:10.5px;color:var(--faint);white-space:nowrap">${LM.esc(a.cat)} · ${a.minutes}분</span></a>`).join('')}
+      <div class="lh"><b>이 곡이 실린 읽을거리</b><a href="magazine.html" style="font-size:12px;color:var(--faint)">전체</a></div>
+      ${hits.map((a) => `<a href="magazine.html?id=${a.id}" style="display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-top:1px solid var(--rule);font-size:13px"><span>${LM.esc(a.title)}</span><span style="font-size:12px;color:var(--faint);white-space:nowrap">${LM.esc(a.cat)} · ${a.minutes}분</span></a>`).join('')}
     </div>`;
   }
 
