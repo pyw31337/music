@@ -14,7 +14,7 @@ const srcName = (v) => { const name = v || 'Internet Archive'; const hit = SRC_S
 <title>렛츠뮤직 — 턴테이블 라운지</title>
 <meta name="description" content="퍼블릭 도메인과 크리에이티브 커먼즈 음원을 한 자리에서 바로 듣는 음악 서비스. 매일 새로운 추천으로 오늘의 음악을 골라 드립니다.">
 <link rel="stylesheet" href="assets/base.css?v=20261208b">
-<link rel="stylesheet" href="assets/site.css?v=20261211b">
+<link rel="stylesheet" href="assets/site.css?v=20261211c">
 <link rel="stylesheet" href="assets/lets-extras.css?v=sso2">
 <!-- brand:brand-2026-12-07 -->
 <link rel="icon" href="./favicon.ico" sizes="any">
@@ -162,9 +162,8 @@ const srcName = (v) => { const name = v || 'Internet Archive'; const hit = SRC_S
   <section class="band" id="today">
     <div class="band-head">
       <div>
-        <div class="eyebrow daily-eyebrow"><i class="dot"></i><span id="todayLabel">오늘의 추천</span><span class="dchip" id="todayChip">매일 새로</span></div>
+        <div class="eyebrow daily-eyebrow"><i class="dot"></i><span id="todayLabel">오늘의 추천</span><span class="dchip" id="todayChip">매일 새로</span><span class="lm-info" tabindex="0" role="button" aria-label="오늘의 추천 안내" data-tip="한국 시각 날짜로 매일 새 조합을 고릅니다. 같은 날 새로고침해도 오늘의 목록은 그대로, 내일 0시에 새로 바뀝니다."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span></div>
         <h2>오늘의 추천</h2>
-        <p id="todayNote">한국 시각 날짜로 매일 새 조합을 고릅니다. 같은 날 새로고침해도 오늘의 목록은 그대로, 내일 0시에 새로 바뀝니다.</p>
       </div>
       <button class="btn" type="button" id="playToday">
         <svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>오늘의 12곡 재생
@@ -225,7 +224,7 @@ const srcName = (v) => { const name = v || 'Internet Archive'; const hit = SRC_S
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="assets/core.js?v=20261211a"></script>
+<script src="assets/core.js?v=20261211c"></script>
 <script>
 (function () {
   const $ = (s) => document.querySelector(s);
