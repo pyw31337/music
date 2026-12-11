@@ -14,7 +14,7 @@ const srcName = (v) => { const name = v || 'Internet Archive'; const hit = SRC_S
 <title>렛츠뮤직 — 턴테이블 라운지</title>
 <meta name="description" content="퍼블릭 도메인과 크리에이티브 커먼즈 음원을 한 자리에서 바로 듣는 음악 서비스. 매일 새로운 추천으로 오늘의 음악을 골라 드립니다.">
 <link rel="stylesheet" href="assets/base.css?v=20261208b">
-<link rel="stylesheet" href="assets/site.css?v=20261210c">
+<link rel="stylesheet" href="assets/site.css?v=20261211a">
 <link rel="stylesheet" href="assets/lets-extras.css?v=sso2">
 <!-- brand:brand-2026-12-07 -->
 <link rel="icon" href="./favicon.ico" sizes="any">
@@ -109,7 +109,7 @@ const srcName = (v) => { const name = v || 'Internet Archive'; const hit = SRC_S
            가운데: ♥ 좋아요 · 👎 별로예요 · 이전 · 재생 · 다음 · 👍 추천해요 -->
       <div class="pbar">
         <div class="seekline">
-          <span class="time" id="tNow">0:00</span>
+          <span class="time" id="tNow" aria-live="polite">0:00</span>
           <input class="seek" id="seek" type="range" min="0" max="1000" value="0" aria-label="재생 위치">
           <span class="time end" id="tDur">0:00</span>
         </div>
@@ -224,7 +224,7 @@ const srcName = (v) => { const name = v || 'Internet Archive'; const hit = SRC_S
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="assets/core.js?v=20261209m"></script>
+<script src="assets/core.js?v=20261211a"></script>
 <script>
 (function () {
   const $ = (s) => document.querySelector(s);
@@ -370,8 +370,20 @@ const srcName = (v) => { const name = v || 'Internet Archive'; const hit = SRC_S
     $('#seek').value = Math.round(p * 10);
     $('#seek').style.setProperty('--p', p + '%');
   });
+  // 'error'·'blocked'는 Player가 실제 실패(대체 경로 소진) / 자동재생 차단일 때만 내보낸다.
+  // 버퍼링 중 play() 중단(AbortError)은 조용히 넘기므로, 느린 곡에서도 실패 토스트가 뜨지 않는다.
   P.on('error', () => toast('이 음원을 불러오지 못했습니다 — 잠시 뒤 다시 시도해 주세요.'));
   P.on('blocked', () => toast('재생 버튼을 한 번 더 눌러 주세요.'));
+  // 곡을 바꾸면 실제 재생이 시작될 때까지(시간이 흐를 때까지) 로딩 표시를 띄운다.
+  // 'loading'은 Player가 waiting/stalled/playing/timeupdate 등 오디오 이벤트로만
+  // 켜고 끄는 실제 상태다 — 타이머로 흉내 내지 않는다.
+  P.on('loading', (on) => {
+    const now = $('#tNow'), btn = $('#playBtn');
+    btn.classList.toggle('is-loading', !!on);
+    btn.setAttribute('aria-busy', on ? 'true' : 'false');
+    now.classList.toggle('is-loading', !!on);
+    now.textContent = on ? '불러오는 중…' : LM.fmt(P.audio.currentTime);
+  });
 
   $('#playBtn').addEventListener('click', () => {
     const ids = daily && daily.tracks.length ? daily.tracks.map((t) => t.id) : (P.queue.length ? P.queue : null);

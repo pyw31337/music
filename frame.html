@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#F6F1E6">
 <title>액자 모드 — 렛츠뮤직</title>
 <link rel="stylesheet" href="assets/base.css?v=20261208a">
-<link rel="stylesheet" href="assets/site.css?v=20261210c">
+<link rel="stylesheet" href="assets/site.css?v=20261211a">
 <style>
   html,body{height:100%}
   body{overflow:hidden;background:var(--paper)}
@@ -317,7 +317,7 @@
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="assets/core.js?v=20261209c"></script>
+<script src="assets/core.js?v=20261211a"></script>
 <script>
 (function () {
   const $ = (s) => document.querySelector(s);
@@ -553,11 +553,20 @@
     const d = P.audio.duration || (P.current && P.current.dur) || 0;
     $('#progressBar').style.width = (d ? Math.min(100, (cur / d) * 100) : 0) + '%';
   });
+  // 'error'는 Player가 대체 경로를 다 써도 안 될 때(실제 실패)만 내보내므로,
+  // 버퍼링 중에는 다음 곡으로 넘어가지 않는다. 'blocked'도 자동재생 차단일 때만 뜬다.
   P.on('error', () => {
     toast('재생에 실패해 다음 곡으로 넘어갑니다');
     setTimeout(() => P.next(true), 1200);
   });
   P.on('blocked', () => toast('재생 버튼을 눌러 주세요'));
+  // 곡을 바꾸면 실제 재생이 시작될 때까지 재생 버튼 둘레에 로딩 고리를 띄운다.
+  // 'loading'은 Player가 오디오 이벤트로만 켜고 끄는 실제 상태다.
+  P.on('loading', (on) => {
+    const btn = $('#playBtn');
+    btn.classList.toggle('is-loading', !!on);
+    btn.setAttribute('aria-busy', on ? 'true' : 'false');
+  });
 
   $('#playBtn').addEventListener('click', () => P.toggle());
   $('#prevBtn').addEventListener('click', () => P.prev());
