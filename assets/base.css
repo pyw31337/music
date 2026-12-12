@@ -37,18 +37,18 @@ a { color: inherit; text-decoration: none; }
 .cg-name { display: none; }
 
 .seal { width: 100%; height: 100%; color: currentColor; }
-.seal-ini { font-family: "Instrument Serif", serif; font-size: 30px; fill: currentColor; letter-spacing: -.02em; }
+.seal-ini { font-family: "Instrument Serif", serif; font-size: var(--lds-fs-h1, 32px); fill: currentColor; letter-spacing: -.02em; }
 .seal-name { font-family: "Pretendard Variable", sans-serif; font-weight: 600; fill: currentColor; }
 
-.eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; }
+.eyebrow { font-size: var(--lds-fs-caption, 12px); font-weight: 700; letter-spacing: .2em; text-transform: uppercase; }
 .num { font-variant-numeric: tabular-nums; }
 
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .toast {
   position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 16px);
-  background: #191712; color: #FBF7EF; padding: 11px 18px; border-radius: 999px;
-  font-size: 13px; opacity: 0; pointer-events: none; transition: .28s ease; z-index: 90;
+  background: #191712; color: #FBF7EF; padding: var(--lds-sp-3, 12px) var(--lds-sp-5, 20px); border-radius: var(--lds-r-full, 999px);
+  font-size: var(--lds-fs-sm, 13px); opacity: 0; pointer-events: none; transition: .28s ease; z-index: 90;
   box-shadow: 0 10px 30px rgba(0,0,0,.18); max-width: calc(100vw - 32px);
 }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
@@ -65,6 +65,6 @@ a { color: inherit; text-decoration: none; }
 
 /* ── LDS §18 외부 서비스는 [심볼 + 텍스트] ──────────────────────────────
    음원 출처(Internet Archive 등)처럼 남의 서비스 이름을 쓰는 자리에 14px 심볼을 붙인다. */
-.srcbrand { display: inline-flex; align-items: center; gap: 6px; min-width: 0; line-height: 1.2; }
-.srcbrand img { width: 14px; height: 14px; flex: none; object-fit: contain; border-radius: 3px; }
+.srcbrand { display: inline-flex; align-items: center; gap: var(--lds-sp-2, 8px); min-width: 0; line-height: 1.2; }
+.srcbrand img { width: 14px; height: 14px; flex: none; object-fit: contain; border-radius: var(--lds-r-sm, 6px); }
 .srcbrand span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }

@@ -7,9 +7,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#F6F1E6">
 <title>수집 현황 — 렛츠뮤직</title>
-<link rel="stylesheet" href="assets/base.css?v=20261208a">
-<link rel="stylesheet" href="assets/site.css?v=20261211c">
-<link rel="stylesheet" href="assets/lets-extras.css?v=sso2">
+<link rel="stylesheet" href="https://pyw31337.github.io/lets/sdk/lds-tokens.css?v=1.0.0">
+<link rel="stylesheet" href="https://pyw31337.github.io/lets/sdk/lds-base.css?v=1.0.0">
+<link rel="stylesheet" href="assets/base.css?v=20261212a">
+<link rel="stylesheet" href="assets/site.css?v=20261212a">
+<link rel="stylesheet" href="assets/lets-extras.css?v=20261212a">
 <style>
 /* stats 차트 툴팁·애니메이션 (meat .chart-tooltip / tooltip-in 패턴) */
 .chart{position:relative}
@@ -19,7 +21,7 @@
 .barrow .track i{width:var(--w,0%);animation:bar-grow .7s cubic-bezier(.22,.8,.28,1) both;transition:opacity .18s ease}
 .barrow:hover .track i,.barrow:focus-visible .track i,.barrow.is-active .track i{opacity:1}
 @keyframes bar-grow{from{width:0}}
-.chart-tip{--tip-t:translate(-50%,-100%);position:fixed;z-index:60;left:0;top:0;display:grid;gap:2px;max-width:min(240px,calc(100vw - 16px));padding:8px 11px;transform:var(--tip-t);background:rgba(25,23,18,.94);border-radius:8px;box-shadow:0 8px 20px rgba(25,23,18,.25);color:var(--paper-3);font-size:12px;line-height:1.5;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:chart-tip-in .16s ease-out both}
+.chart-tip{--tip-t:translate(-50%,-100%);position:fixed;z-index:60;left:0;top:0;display:grid;gap:2px;max-width:min(240px,calc(100vw - 16px));padding:var(--lds-sp-2, 8px) var(--lds-sp-3, 12px);transform:var(--tip-t);background:rgba(25,23,18,.94);border-radius:var(--lds-r-md, 10px);box-shadow:0 8px 20px rgba(25,23,18,.25);color:var(--paper-3);font-size:var(--lds-fs-caption, 12px);line-height:1.5;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:chart-tip-in .16s ease-out both}
 .chart-tip.is-left{--tip-t:translate(0,-100%)}
 .chart-tip.is-right{--tip-t:translate(-100%,-100%)}
 .chart-tip.is-below{--tip-t:translate(-50%,0)}
