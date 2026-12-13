@@ -7,7 +7,7 @@ const SRC_SYMBOL = [['Internet Archive', 'assets/brands/archive-org/symbol.png']
 const srcName = (v) => { const name = v || 'Internet Archive'; const hit = SRC_SYMBOL.find(([k]) => name.startsWith(k)); return hit ? `<span class="srcbrand"><img src="${hit[1]}" alt="" width="14" height="14" loading="lazy" onerror="this.remove()"><span>${LM.esc(name)}</span></span>` : LM.esc(name); };
 </script>
 <script>window.LETS_SEARCH={hide:'.searchbtn',more:'explore.html?q={q}'};</script>
-<script src="https://pyw31337.github.io/lets/sdk/lets-auth.js?v=dark1"></script>
+<script defer src="https://pyw31337.github.io/lets/sdk/lets-auth.js?v=20261213a"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#F6F1E6">
@@ -574,9 +574,11 @@ const srcName = (v) => { const name = v || 'Internet Archive'; const hit = SRC_S
       if (!daily) return;
       const art = LM.dailyArt();
       if (art) {
-        const url = LM.artUrls(art)[0];
         const img = $('#todayArt .tart img');
-        if (img && url) { img.src = url; img.dataset.fallback = LM.artUrls(art)[1] || ''; }
+        /* 배경 한 장에 위키미디어 원본(500KB+)을 쓰지 않는다 — 화면 폭에 맞는 썸네일 폭으로 */
+        const pick = (u) => (u || '').replace(/(\/)(\d+)px-/, `$1${matchMedia('(max-width: 640px)').matches ? 960 : 1280}px-`);
+        const url = pick(LM.artUrls(art)[0]);
+        if (img && url) { img.src = url; img.dataset.fallback = pick(LM.artUrls(art)[1]) || ''; }
       }
     });
     let artT = null;
@@ -584,13 +586,19 @@ const srcName = (v) => { const name = v || 'Internet Archive'; const hit = SRC_S
     await LM.loadFeatured();
     updateTicker();
     paintDaily();
-    const full = await LM.loadAll();
-    if (!LM.tracks || !LM.tracks.length) { showLoadError(); return; }
-    if (full.length) {
-      updateTicker();
-      LM.dailyReset();
-      paintDaily();
-    }
+    /* 전체 카탈로그(1.34MB gzip)는 첫 화면을 그린 뒤 유휴 시간에 받는다.
+       받는 즉시 선반·오늘의 곡을 다시 고른다(지금도 그렇게 동작함). */
+    const loadRest = async () => {
+      const full = await LM.loadAll();
+      if (!LM.tracks || !LM.tracks.length) { showLoadError(); return; }
+      if (full.length) {
+        updateTicker();
+        LM.dailyReset();
+        paintDaily();
+      }
+    };
+    if ('requestIdleCallback' in window) requestIdleCallback(loadRest, { timeout: 2600 });
+    else setTimeout(loadRest, 1200);
     if (window.LetsAuth) {
       window.LetsAuth.on('reactions', () => { LM.dailyReset(); paintDaily(); });
       window.LetsAuth.on('auth', () => { LM.dailyReset(); paintDaily(); });

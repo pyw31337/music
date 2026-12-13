@@ -180,7 +180,7 @@
     L.art.loaded = true;
     // 온라인일 때 렛츠아트 최신 피드로 조용히 갱신한다 (화면을 기다리게 하지 않음)
     const keys = Object.keys(ART_PICK);
-    keys.forEach(async (k) => {
+    const refresh = () => keys.forEach(async (k) => {
       try {
         const ctl = new AbortController();
         const timer = setTimeout(() => ctl.abort(), 5000);
@@ -194,6 +194,9 @@
         }
       } catch (e) { /* CORS·오프라인 → 캐시 유지 */ }
     });
+    /* 배경 그림 10개 목록(합 800KB)은 첫 화면 뒤 유휴 시간에 받는다 */
+    if ('requestIdleCallback' in window) requestIdleCallback(refresh, { timeout: 5000 });
+    else setTimeout(refresh, 2000);
     return L.art;
   };
   window.addEventListener('error', (e) => { L.lastError = L.lastError || ('js: ' + e.message); });
