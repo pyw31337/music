@@ -1,4 +1,4 @@
-/* 렛츠 통합 계정·활동 SDK — lets-auth.js (v2 · 2026-12-08)
+/* 렛츠 통합 계정·활동 SDK — lets-auth.js (v2 · 2026-12-11)
    ────────────────────────────────────────────────────────────────────────
    pyw31337.github.io 의 모든 렛츠 서비스가 이 파일 하나로 함께 쓴다.
      <script src="https://pyw31337.github.io/lets/sdk/lets-auth.js?v=sso2"></script>
@@ -21,13 +21,37 @@
   const SELF = (document.currentScript && document.currentScript.src) || '';
   const SDK_BASE = SELF.replace(/\/[^/]*$/, '');
   const API = (window.LETS_ACCOUNT_BASE || 'https://lets-account.pages.dev').replace(/\/$/, '');
-  const VERSION = '20261210g';
+  const VERSION = '20261213a';
 
   const APPS = {
     lets: '렛츠허브', news: '렛츠뉴스', people: '렛츠피플', insu: '렛츠인슈', law: '렛츠로',
     asset: '렛츠에셋', music: '렛츠뮤직', art: '렛츠아트', calendar: '렛츠캘린더', cctv: '렛츠뷰',
     culture: '렛츠컬처', camp: '렛츠캠핑', meat: '렛츠미트', pick: '렛츠픽', hair: '렛츠헤어',
     all: '포트폴리오', cart: '렛츠카트', metro: '렛츠메트로',
+  };
+
+  /* 서비스별 마이페이지 '페이지'(2026-12-11 사용자 지시)
+     모달·바텀시트가 아니라 서비스마다 자기 마이페이지 페이지로 이동한다.
+     그 페이지는 lets-mypage.js 가 그리고, 자기 서비스 기록(?app=)만 보여 준다. */
+  const MY_PAGE = {
+    lets: 'https://pyw31337.github.io/lets/me.html',
+    asset: 'https://pyw31337.github.io/asset/me.html',
+    art: 'https://pyw31337.github.io/art/me.html',
+    cart: 'https://pyw31337.github.io/cart/me.html',
+    insu: 'https://pyw31337.github.io/insu/me.html',
+    law: 'https://pyw31337.github.io/law/me.html',
+    news: 'https://pyw31337.github.io/news/me.html',
+    people: 'https://pyw31337.github.io/people/me.html',
+    music: 'https://pyw31337.github.io/music/me.html',
+    culture: 'https://pyw31337.github.io/culture/me.html',
+    camp: 'https://pyw31337.github.io/camp/me.html',
+    cctv: 'https://pyw31337.github.io/cctv/me.html',
+    hair: 'https://pyw31337.github.io/hair/me.html',
+    pick: 'https://pyw31337.github.io/pick/me.html',
+    meat: 'https://pyw31337.github.io/meat/me.html',
+    metro: 'https://pyw31337.github.io/metro/me.html',
+    all: 'https://pyw31337.github.io/all/me.html',
+    calendar: 'https://pyw31337.github.io/calendar/me.html',
   };
 
   /* 서비스별 '내 화면' — 마이페이지 안에서 바로 연다 */
@@ -38,7 +62,7 @@
     cart: [['내 장바구니·좋아요', 'https://pyw31337.github.io/cart/my/'], ['가격 트래커', 'https://pyw31337.github.io/cart/tracker/'], ['내 취향', 'https://pyw31337.github.io/cart/taste.html'], ['렛츠카트 허브', 'https://pyw31337.github.io/cart/hub/']],
     asset: [['내 자산관리(주식·ETF·우리집)', 'https://pyw31337.github.io/asset/#/me'], ['좋아요·취향 종목', 'https://pyw31337.github.io/asset/#/watch'], ['종목 비교', 'https://pyw31337.github.io/asset/compare.html']],
     insu: [['보험 비교', 'https://pyw31337.github.io/insu/compare.html']],
-    news: [['아카이브', 'https://pyw31337.github.io/news/'], ['내 취향', 'https://pyw31337.github.io/news/taste/']],
+    news: [['내 취향', 'https://pyw31337.github.io/news/taste/'], ['아카이브', 'https://pyw31337.github.io/news/']],
     people: [['인물·관계', 'https://pyw31337.github.io/people/relations.html'], ['내 취향', 'https://pyw31337.github.io/people/taste.html']],
   };
 
@@ -108,8 +132,10 @@
     const root = document.documentElement;
     const pref = A.settings.theme || 'light';
     const dark = pref === 'system' ? matchMedia('(prefers-color-scheme: dark)').matches : pref === 'dark';
-    root.setAttribute('data-theme', dark ? 'dark' : 'light');
-    root.setAttribute('data-theme-pref', pref);
+    /* 테마는 SDK 이름공간(data-lets-*)으로만 쓴다 — 서비스가 <html data-theme>을 자기 뜻으로
+       쓰더라도 부딪히지 않는다. 서비스 CSS는 html[data-lets-theme="dark"] 를 읽는다. */
+    root.setAttribute('data-lets-theme', dark ? 'dark' : 'light');
+    root.setAttribute('data-lets-theme-pref', pref);
     root.setAttribute('data-fs', A.settings.font_scale || 'md');
     root.style.colorScheme = dark ? 'dark' : 'light';
     root.classList.toggle('dark', dark);   // .dark 클래스를 쓰는 서비스(컬처플로우 등)와도 맞춘다
@@ -617,11 +643,20 @@
   }
 
   /* ------------------------------------------------------------ 알림 */
+  /* 전체(모든 서비스) 활동·알림은 렛츠허브에서만 본다. 서비스 화면의 마이페이지는 그 서비스 것만 보여 준다. */
+  const ALL_APPS = A.app === 'lets';
+
   async function refreshBadge() {
     if (!A.token) { A.unread = 0; paintBadge(); return 0; }
     try {
       const j = await api('/me/notifications/unread');
-      A.unread = j.unread || 0;
+      const byApp = Array.isArray(j.by_app) ? j.by_app : null;
+      if (!ALL_APPS && byApp) {
+        const mine = byApp.find((x) => String(x.app || '') === A.app);
+        A.unread = Number((mine && mine.c) || 0);
+      } else {
+        A.unread = Number(j.unread || 0);   // 허브에서는 전체 합계
+      }
       paintBadge();
       A.emit('unread', A.unread);
       return A.unread;
@@ -631,9 +666,21 @@
   A.notifications = async (opts) => {
     const q = new URLSearchParams({ limit: String((opts && opts.limit) || 30) });
     if (opts && opts.unread) q.set('unread', '1');
+    q.set('app', ((opts && opts.all) || ALL_APPS) ? 'all' : ((opts && opts.app) || A.app));
     return (await api('/me/notifications?' + q)).items || [];
   };
-  A.markRead = (ids) => api('/me/notifications/read', { body: ids ? { ids } : { all: true } }).then((j) => { refreshBadge(); return j; });
+  A.markRead = async (ids) => {
+    let body;
+    if (ids) body = { ids };
+    else if (ALL_APPS) body = { all: true };
+    else {
+      // 서비스 화면에서는 이 서비스의 안 읽은 알림만 읽음으로 바꿉니다.
+      const items = await A.notifications({ limit: 200, unread: true });
+      body = { ids: items.map((n) => n.id).filter(Boolean) };
+      if (!body.ids.length) return { ok: true, updated: 0 };
+    }
+    return api('/me/notifications/read', { body }).then((j) => { refreshBadge(); return j; });
+  };
   A.notifyPrefs = () => api('/me/notify-prefs');
   A.setNotifyPref = (app, patch) => api('/me/notify-prefs', { method: 'PUT', body: Object.assign({ app }, patch) });
   A.pushInfo = () => api('/me/push');
@@ -648,7 +695,10 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden && A.token) refreshBadge(); });
 
   /* ------------------------------------------------------------ 통합 활동 */
-  A.activity = async (limit) => (await api('/me/activity?limit=' + (limit || 60))).items || [];
+  A.activity = async (limit, opts) => {
+    const items = (await api('/me/activity?limit=' + Math.min(Number((opts && opts.limit) || limit) || 60, 300))).items || [];
+    return ((opts && opts.all) || ALL_APPS) ? items : items.filter((x) => !x.app || x.app === A.app);
+  };
   A.stats = async () => (await api('/me/stats?app=' + A.app)).stats || {};
   A.exportData = () => api('/me/export');
   A.sessions = async () => (await api('/me/sessions')).items || [];
@@ -744,20 +794,84 @@
   /* 검색은 모든 서비스의 머리말 우측 끝, 로그인 바로 왼쪽에 같은 모양으로 선다 */
   const SEARCH = `<button type="button" class="lauth-btn lauth-searchbtn" data-lauth="search" aria-haspopup="dialog" aria-label="검색" title="검색 — 이 서비스의 내용에서 찾기">${svg('search')}<span class="lauth-bn">검색</span></button>`;
 
-  function barHtml() {
-    const u = A.user;
-    if (!u) {
-      return SEARCH + `<button type="button" class="lauth-btn" data-lauth="login" aria-haspopup="dialog" aria-label="로그인" title="로그인">${svg('user')}<span class="lauth-bn">로그인</span></button>`;
-    }
-    return SEARCH + BELL + `<button type="button" class="lauth-btn is-user" data-lauth="panel" aria-haspopup="dialog" aria-label="마이페이지" title="마이페이지">
+  const LOGIN = `<button type="button" class="lauth-btn" data-lauth="login" aria-haspopup="dialog" aria-label="로그인" title="로그인">${svg('user')}<span class="lauth-bn">로그인</span></button>`;
+  function avatarHtml(u) {
+    return `<button type="button" class="lauth-btn is-user" data-lauth="panel" aria-haspopup="dialog" aria-label="마이페이지" title="마이페이지">
       <span class="lauth-av">${esc((u.name || u.email || '?').trim().slice(0, 1).toUpperCase())}</span>
       <span class="lauth-bn">마이페이지</span></button>`;
   }
 
+  /* 서비스가 이미 자기 마이페이지 진입을 그렸는가 — 2026-12-13 사용자 지시
+     하단 탭바(또는 서비스 머리말)에 그 서비스의 마이페이지·내 화면 진입이 있으면
+     통합 계정의 머리말 계정 버튼(로그인·'박' 아바타)은 같은 곳으로 가는 중복이다.
+     그때는 검색(로그인 상태면 알림 벨까지)만 남긴다.
+     <html data-lets-noaccount> 로 서비스가 직접 끌 수도 있다. */
+  const MY_LINK = /(^|[/#?])(me\.html|me\/|mypage\.html)([?#]|$)|\/me([?#]|$)|^#\/me([/?]|$)/i;
+  const MY_LABEL = /^(마이\s*페이지|마이|내\s*(것|액자|정보|계정|화면|공간|서비스))$/;
+  function ownMypageEntry() {
+    if (document.documentElement.hasAttribute('data-lets-noaccount')) return true;
+    const els = document.querySelectorAll('a[href], button, [role="tab"], [role="button"]');
+    for (const el of els) {
+      if (el.hasAttribute('data-lauth')) continue;
+      if (el.closest('.lauth-slot, .lauth-modal, .lauth-toast')) continue;
+      const href = el.getAttribute('href') || '';
+      const label = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      const aria = (el.getAttribute('aria-label') || '').trim();
+      const hit = (href && MY_LINK.test(href)) || MY_LABEL.test(label) || MY_LABEL.test(aria);
+      if (!hit) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 8 || r.height < 8) continue;
+      /* 그 진입이 서비스 크롬(하단 탭바·독, 머리말·내비게이션) 안에 있는지 본다.
+         본문·바닥글의 링크는 중복으로 치지 않는다. */
+      let inChrome = false;
+      let node = el;
+      for (let i = 0; i < 7 && node && node !== document.body; i++, node = node.parentElement) {
+        const cs = getComputedStyle(node);
+        const pr = node.getBoundingClientRect();
+        const cls = String(node.className || '');
+        if (/tabbar|tab-bar|bottom-?nav|bottom-?bar|dock|mnav|mobile-?nav/i.test(cls) && pr.height < 220) inChrome = true;
+        if ((cs.position === 'fixed' || cs.position === 'sticky') && pr.height > 12 && pr.height < 220) {
+          if (pr.top > innerHeight * 0.55) inChrome = true;
+          else if (pr.top < 140) inChrome = true;
+        }
+        if (node.tagName === 'HEADER') inChrome = true;
+      }
+      if (inChrome) return true;
+    }
+    return false;
+  }
+  A.ownMypageEntry = ownMypageEntry;
+
+  function barHtml(own, ownSearch) {
+    const u = A.user;
+    /* 서비스가 머리말에 자기 검색을 이미 그렸으면 통합 바의 검색은 중복이다
+       (<html data-lets-nosearch> 로 직접 끌 수도 있다) */
+    const search = (ownSearch || document.documentElement.hasAttribute('data-lets-nosearch')) ? '' : SEARCH;
+    if (!u) return own ? search : search + LOGIN;
+    return search + BELL + (own ? '' : avatarHtml(u));
+  }
+
+  /* 머리말 띠(상단 140px) 안에 서비스 자체 검색 입력/버튼이 보이는가 */
+  function ownSearchEntry(slot) {
+    if (document.documentElement.hasAttribute('data-lets-nosearch')) return true;
+    for (const el of document.querySelectorAll('input, [class*="search"], [role="search"]')) {
+      if (el.closest('.lauth-slot, .lauth-modal')) continue;
+      if (el.hasAttribute('data-lauth')) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 8 || r.height < 8 || r.top > 140) continue;
+      const text = `${el.getAttribute('placeholder') || ''} ${el.getAttribute('aria-label') || ''} ${el.textContent || ''}`;
+      if (/검색|search|찾기/i.test(text)) return true;
+    }
+    return false;
+  }
+
   function paintBar() {
+    const own = ownMypageEntry();
+    A._ownMypage = own;
     document.querySelectorAll('[data-lets-account]').forEach((slot) => {
       slot.classList.add('lauth-slot');
-      slot.innerHTML = barHtml();
+      slot.classList.toggle('lauth-slot--solo', own);
+      slot.innerHTML = barHtml(own, ownSearchEntry(slot));
     });
     paintBadge();
   }
@@ -830,6 +944,8 @@
   }
 
   function autoMount() {
+    /* 마이페이지 페이지처럼 자기 머리말을 직접 그리는 화면은 통합 바를 붙이지 않는다 */
+    if (document.documentElement.hasAttribute('data-lets-nobar')) return true;
     if (document.querySelector('[data-lets-account]')) { paintBar(); return true; }
     let host = null;
     const trySel = (sel) => {
@@ -860,24 +976,13 @@
       .find((el) => el.offsetWidth > 0 && el.offsetWidth < rowW * 0.45 && el.children.length < 12);
     if (actions && actions !== row) actions.appendChild(slot);
     else row.appendChild(slot);
-    document.querySelectorAll('.lauth-fab').forEach((f) => f.remove());
     paintBar();
     return true;
   }
 
-  function floatingLauncher() {
-    if (document.querySelector('[data-lets-account]') || document.querySelector('.lauth-fab')) return;
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'lauth-fab' + (A.user ? ' is-user' : '');
-    b.setAttribute('aria-label', A.user ? '마이페이지' : '로그인');
-    b.innerHTML = A.user
-      ? `<span class="lauth-av">${esc((A.user.name || A.user.email || '?').slice(0, 1).toUpperCase())}</span><span class="lauth-dot" ${A.unread ? '' : 'hidden'}>${A.unread > 99 ? '99+' : A.unread || ''}</span>`
-      : svg('user');
-    b.addEventListener('click', () => goMyPage());
-    document.body.appendChild(b);
-    paintBadge();
-  }
+  /* 우측 하단 플로팅 버튼(FAB)은 만들지 않는다(2026-12-11 지시).
+     통합 로그인은 머리말 슬롯(.lauth-slot)과 서비스 자체 프로필·마이페이지 진입으로만 쓴다.
+     머리말을 못 찾으면 아무것도 그리지 않는다 — 화면을 가리는 동그란 버튼을 띄우지 않는다. */
 
   /* ------------------------------------------------------------ 모달 */
   let modal = null;
@@ -894,6 +999,8 @@
     setTimeout(() => m.remove(), 220);
     searchEls = null;
     if (modalCleanup) { modalCleanup(); modalCleanup = null; }
+    /* 로그인하지 않고 로그인 창을 닫았으면 '로그인 뒤 마이페이지로' 표시를 버린다 */
+    if (!A.user) sstore.set('lets.auth.next.v1', '');
     A.emit('panel', false);
   }
   A.closePanel = closePanel;
@@ -931,12 +1038,33 @@
     renderShell(s);
   }
   A.openPanel = openPanel;
-  /* 마이페이지 — 각 서비스의 마이페이지 '페이지'로 이동한다. SERVICE_LINKS에 없는 서비스는 모달 폴백. */
+  /* 마이페이지 — 각 서비스의 마이페이지 '페이지'로 이동한다(모달 금지 · 2026-12-11).
+     · 로그인 상태: 그 서비스의 마이페이지 페이지로 바로 간다. 이미 그 페이지면 아무것도 띄우지 않는다.
+     · 로그아웃 상태: 로그인 창을 띄우고, 로그인을 마치면 그 서비스의 마이페이지 페이지로 이어 간다. */
+  const NEXT_KEY = 'lets.auth.next.v1';
+  function myPageUrl() {
+    if (MY_PAGE[A.app]) return MY_PAGE[A.app];
+    return (SITE_BASE || (location.origin + '/' + A.app + '/')) + 'me.html';
+  }
+  A.myPageUrl = myPageUrl;
   function goMyPage() {
-    if (!A.user) { openPanel('login'); return; }
-    const links = SERVICE_LINKS[A.app] || [];
-    if (links.length && links[0][1]) { location.href = links[0][1]; return; }
-    openPanel('activity');
+    const url = myPageUrl();
+    let target = null;
+    try { target = new URL(url, location.href); } catch (e) { target = null; }
+    const here = location.origin + location.pathname.replace(/\/index\.html$/, '/');
+    const there = target ? target.origin + target.pathname.replace(/\/index\.html$/, '/') : '';
+    if (A.user) {
+      sstore.set(NEXT_KEY, '');
+      if (there && (here === there || here === there.replace(/\/me\.html$/, '/me/'))) {
+        try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { /* 무시 */ }
+        return;
+      }
+      location.href = url;
+      return;
+    }
+    // 로그인을 마치면 마이페이지 페이지로 이어 간다
+    sstore.set(NEXT_KEY, url);
+    openPanel('login');
   }
   A.goMyPage = goMyPage;
   A.openActivity = function (tab) { if (tab) { activeTab = tab === 'alerts' ? 'alerts' : 'activity'; if (tab !== 'alerts') activitySub = tab; } openPanel('activity'); };
@@ -1364,7 +1492,7 @@
       list.innerHTML = `<div class="lauth-load">${svg('spinner')} 불러오는 중…</div>`;
       try {
         if (activitySub === 'comments') {
-          const items = await A.comments({ limit: 60 });
+          const items = await A.comments({ all: ALL_APPS, limit: 60 });
           list.innerHTML = items.length ? items.map(commentRow).join('') : emptyBox('아직 남긴 메모가 없습니다', '콘텐츠 화면에서 메모를 남기면 여기에 쌓입니다.');
           list.querySelectorAll('[data-cdel]').forEach((b) => b.addEventListener('click', async (e) => {
             e.preventDefault(); e.stopPropagation();
@@ -1378,8 +1506,8 @@
           return;
         }
         let items = [];
-        if (activitySub === 'likes') items = (await A.myLikes({ limit: 60 })).map((x) => ({ ...x, kind: 'like' }));
-        if (activitySub === 'views') items = (await A.myViews({ limit: 60 })).map((x) => ({ ...x, kind: 'view' }));
+        if (activitySub === 'likes') items = (await A.myLikes({ all: ALL_APPS, limit: 60 })).map((x) => ({ ...x, kind: 'like' }));
+        if (activitySub === 'views') items = (await A.myViews({ all: ALL_APPS, limit: 60 })).map((x) => ({ ...x, kind: 'view' }));
         list.innerHTML = items.length ? items.map(itemRow).join('') : emptyBox(
           activitySub === 'views' ? '최근 본 기록이 없습니다' : '좋아요한 콘텐츠가 없습니다',
           activitySub === 'views' ? '서비스를 쓰면 자동으로 여기에 쌓이고, 누르면 그 콘텐츠로 바로 갑니다.' : '콘텐츠의 ♥를 누르면 이 서비스 것만 여기에 모입니다.'
@@ -1394,8 +1522,8 @@
   /* 취향 탭 — 서버 요약(/me/taste)과 최근 표시를 함께 보여 준다 */
   async function prefsPane() {
     let t;
-    try { t = await A.taste(A.app); } catch (e) { t = A.localTaste(A.app); }
-    const items = (await A.myPrefs({ limit: 40 })).map((x) => ({ ...x, kind: x.value === -1 ? 'pref_down' : 'pref_up' }));
+    try { t = await A.taste(ALL_APPS ? 'all' : A.app); } catch (e) { t = A.localTaste(ALL_APPS ? 'all' : A.app); }
+    const items = (await A.myPrefs({ all: ALL_APPS, limit: 40 })).map((x) => ({ ...x, kind: x.value === -1 ? 'pref_down' : 'pref_up' }));
     const top = (t.tags || []).filter((x) => x.score > 0).slice(0, 10);
     const neg = (t.tags || []).filter((x) => x.score < 0).slice(-6).reverse();
     const max = top.length ? top[0].score : 1;
@@ -1794,7 +1922,20 @@
 
   document.addEventListener('lets:prefs', () => { A.tasteClear(); A.repaint(document); });
   document.addEventListener('lets:likes', () => A.repaint(document));
-  A.on('auth', () => { A.repaint(document); paintBar(); if (A.user) { loadLikes(); loadPrefs(); startPolling(); } else stopPolling(); });
+  A.on('auth', () => {
+    A.repaint(document); paintBar();
+    if (A.user) { loadLikes(); loadPrefs(); startPolling(); } else stopPolling();
+    /* 마이페이지 버튼으로 로그인을 시작했으면, 로그인을 마친 뒤 그 서비스 마이페이지 페이지로 이어 간다 */
+    let next = '';
+    try { next = sstore.get(NEXT_KEY, '') || ''; } catch (e) { next = ''; }
+    if (A.user && next) {
+      sstore.set(NEXT_KEY, '');
+      let t = null;
+      try { t = new URL(next, location.href); } catch (e) { t = null; }
+      const here = location.origin + location.pathname.replace(/\/index\.html$/, '/');
+      if (t && here !== t.origin + t.pathname.replace(/\/index\.html$/, '/')) location.href = next;
+    }
+  });
   A.on('prefs', () => A.repaint(document));
   A.on('likes', () => A.repaint(document));
 
@@ -1819,6 +1960,8 @@
   /* ------------------------------------------------------------ 최근 본 자동 기록 */
   function scheduleView() {
     if (!A.token) return;
+    /* 마이페이지 페이지는 '최근 본'에 남기지 않는다 */
+    if (document.documentElement.hasAttribute('data-lets-noview')) return;
     clearTimeout(viewTimer);
     viewTimer = setTimeout(() => { recordView(); }, 1400);
   }
@@ -1841,7 +1984,7 @@
     // React 로 그려지는 앱(컬처플로우·캘린더 등)은 하이드레이션 뒤에 붙여야 안전하다
     const reactApp = !!document.querySelector('#root, #__next, [data-reactroot]');
     if (reactApp) {
-      const late = () => { if (!autoMount()) floatingLauncher(); paintBar(); };
+      const late = () => { autoMount(); paintBar(); };
       setTimeout(late, 1000);
       setTimeout(late, 2200);
       setTimeout(late, 4000);
@@ -1878,11 +2021,12 @@
       let tries = 0;
       const obs = ('MutationObserver' in window) ? new MutationObserver(() => {
         if (document.querySelector('[data-lets-account]')) { obs.disconnect(); return; }
-        if (autoMount() || ++tries > 60) { obs.disconnect(); if (!document.querySelector('[data-lets-account]')) floatingLauncher(); }
+        if (autoMount() || ++tries > 60) obs.disconnect();
       }) : null;
       if (obs) obs.observe(document.body, { childList: true, subtree: true });
-      setTimeout(() => { if (!document.querySelector('[data-lets-account]')) floatingLauncher(); }, 2500);
     }
+    /* 하단 탭바·머리말·검색이 늦게 그려지는 화면(React·SPA)에서도 중복 판정을 다시 한다 */
+    [400, 1200, 2600, 5200, 9000].forEach((ms) => setTimeout(paintBar, ms));
     A.init();
     applyQueryParam();
     setTimeout(applyQueryParam, 1600);
