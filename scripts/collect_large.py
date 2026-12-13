@@ -34,6 +34,13 @@ SPOKEN_WORD_PATTERN = re.compile(
 FILTERED_SPOKEN_WORDS = 0
 
 
+def _as_text(value):
+    """IA 메타는 같은 키가 리스트로 오는 경우가 있다(2026-12-13 수집 중단: 'list' object has no attribute 'lower')."""
+    if isinstance(value, (list, tuple)):
+        return " ".join(str(v) for v in value if v not in (None, ""))
+    return "" if value is None else str(value)
+
+
 def repair_mojibake_text(value):
     """Reverse only lossless UTF-8-as-Latin-1/CP1252 title corruption."""
     if not isinstance(value, str) or not any(marker in value for marker in MOJIBAKE_MARKERS):
@@ -156,7 +163,7 @@ def search_ia(query: str, rows: int = 100, page: int = 1):
     return [], 0
 
 def infer_genre(title, subject, creator):
-    text = f"{title or ''} {subject or ''} {creator or ''}".lower()
+    text = f"{_as_text(title)} {_as_text(subject)} {_as_text(creator)}".lower()
     if any(k in text for k in ["jazz", "swing", "bebop", "dixieland"]):
         return "Jazz"
     if any(k in text for k in ["blues", "ragtime"]):
@@ -176,7 +183,7 @@ def infer_genre(title, subject, creator):
     return "Other / Audio"
 
 def infer_era(title, date_str):
-    text = (title or "").lower()
+    text = _as_text(title).lower()
     if date_str:
         m = re.search(r"(18|19|20)\d{2}", str(date_str))
         if m:
@@ -319,6 +326,7 @@ def main():
         license_value = item.get("licenseurl")
         license_url = next((url for url in license_value if is_reusable_license(url)), "") if isinstance(license_value, list) else license_value
         title = item.get("title") or ident
+        title = _as_text(title) or ident
         creator = item.get("creator") or "Various"
         if isinstance(creator, list):
             creator = creator[0] if creator else "Various"
