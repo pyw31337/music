@@ -150,7 +150,7 @@ body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:
 .theme-pick a:hover,.theme-pick a.on{border-color:var(--ink);color:var(--ink)}
 
 /* ---------- right panel ---------- */
-.panel{border-left:1px solid var(--rule);padding-left:clamp(20px,2.6vw,38px);min-height:100%}
+.panel{padding-left:clamp(20px,2.6vw,38px);min-height:100%}
 .panel-h{display:flex;gap:var(--lds-sp-4, 16px);align-items:center;margin-bottom:var(--lds-sp-5, 20px)}
 .sealbox{width:72px;height:72px;flex:none;color:var(--accent)}
 .panel-h .who{min-width:0}
