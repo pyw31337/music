@@ -100,7 +100,23 @@ if ! git diff --cached --quiet; then
   git -c user.name="pyw31337 iMac collector" \
       -c user.email="pyw31337@users.noreply.github.com" \
       commit -m "Auto-collect: $(date +%Y-%m-%d)"
-  git push origin main
+  # 수집이 한 시간 넘게 걸리는 사이 main 이 앞서 나가면 push 가 'fetch first' 로 거부되어
+  # 그날 수집분이 통째로 버려진다(2026-12-14: 수집 중 PR #26 이 들어와 같은 위험이 생김).
+  # 재기반 후 최대 5회까지 다시 밀고, 끝까지 안 되면 그날 실행을 실패로 남긴다.
+  pushed=0
+  for i in 1 2 3 4 5; do
+    if git push origin main; then pushed=1; break; fi
+    echo "push 거부 ($i/5) — 원격이 앞서 있어 재기반 후 재시도"
+    if ! git pull --rebase origin main; then
+      git rebase --abort 2>/dev/null || true
+      git pull --rebase -X theirs origin main || { git rebase --abort 2>/dev/null || true; }
+    fi
+    sleep $((i * 4))
+  done
+  if [ "$pushed" != "1" ]; then
+    echo "::error::push 5회 모두 실패 — 수집 결과가 반영되지 않았습니다"
+    exit 1
+  fi
 else
   echo "No catalog changes to publish."
 fi
