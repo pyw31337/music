@@ -1,10 +1,10 @@
 /* 렛츠뮤직 — 나만의 플레이리스트 (서버 저장, myplaylists.js) */
 (function () {
-  const A = window.LetsAuth;
+  let A = window.LetsAuth;
   let L = window.LM;                       // core.js 가 나중에 로드될 수 있어 DOMContentLoaded 때 다시 잡는다
-  document.addEventListener('DOMContentLoaded', () => { L = window.LM || L; });
+  document.addEventListener('DOMContentLoaded', () => { L = window.LM || L; A = window.LetsAuth || A; });
   const $ = (s, r) => (r || document).querySelector(s);
-  const esc = (s) => A.esc(s);
+  const esc = (s) => (A && A.esc ? A.esc(s) : String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])));
   let current = null;
 
   function sec() { return $('#mypl'); }
@@ -19,7 +19,7 @@
   async function render() {
     const el = sec();
     if (!el) return;
-    if (!A.token) { el.innerHTML = guestBox(); return; }
+    if (!A || !A.token) { el.innerHTML = guestBox(); return; }
     el.innerHTML = `<div class="mpl-load">내 플레이리스트 불러오는 중…</div>`;
     let list = [];
     try { list = await A.myPlaylists(true); } catch (e) { el.innerHTML = '<p class="mpl-mut">목록을 불러오지 못했습니다.</p>'; return; }
@@ -46,7 +46,7 @@
       render();
     }));
     el.querySelector('[data-new]').addEventListener('click', () => createFlow());
-    A.repaint(el);
+    if (A && A.repaint) A.repaint(el);
   }
 
   function card(p) {
@@ -133,7 +133,7 @@
 
   /* 곡 상세·목록에서 부르는 담기 상자 */
   async function picker(item) {
-    if (!A.token) { A.openPanel('login'); return; }
+    if (!A || !A.token) { if (A && A.openPanel) A.openPanel('login'); return; }
     const m = document.createElement('div');
     m.className = 'lauth-modal on mpl-picker';
     m.innerHTML = `<div class="lauth-scrim" data-close></div><div class="lauth-sheet"><div class="lauth-head"><div><h2 class="lauth-h2">플레이리스트에 담기</h2><p class="lauth-sub">${esc((L.byId[item] && (L.byId[item].titleKo || L.byId[item].title)) || '')}</p></div><button type="button" class="lauth-x" data-close aria-label="닫기">${A.icon('close')}</button></div><div class="lauth-pad" data-body><p class="mpl-mut">불러오는 중…</p></div></div>`;
@@ -164,7 +164,7 @@
   // 목록의 '＋ 담기' — 로그인 상태면 서버 플레이리스트를 고르게 한다
   document.addEventListener('click', (e) => {
     const add = e.target.closest('[data-add]');
-    if (!add || !A.token) return;
+    if (!add || !A || !A.token) return;
     e.preventDefault(); e.stopPropagation();
     picker(add.dataset.add);
   }, true);
