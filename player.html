@@ -265,11 +265,12 @@ const srcName = (v) => { const name = v || 'Internet Archive'; const hit = SRC_S
     now.textContent = on ? '불러오는 중…' : LM.fmt(P.audio.currentTime);
   });
 
-  $('#playBtn').addEventListener('click', () => P.toggle(track.id, list.length ? list : [track.id]));
+  $('#playBtn').addEventListener('click', () => { if (!track) { toast('재생할 곡이 없습니다 — 목록을 불러온 뒤 다시 시도해 주세요.'); return; } P.toggle(track.id, list.length ? list : [track.id]); });
   $('#prevBtn').addEventListener('click', () => P.prev());
   $('#nextBtn').addEventListener('click', () => P.next());
   $('#seek').addEventListener('input', (e) => P.seek(e.target.value / 1000));
   $('#addBtn').addEventListener('click', () => {
+    if (!track) { toast('담을 곡이 없습니다 — 목록을 불러온 뒤 다시 시도해 주세요.'); return; }
     if (window.LetsAuth && LetsAuth.token) { window.LetsPlaylists && LetsPlaylists.picker(track.id); return; }
     if (LM.store.has(track.id)) { LM.store.remove(track.id); $('#addBtn').textContent = '＋ 플레이리스트'; toast('플레이리스트에서 뺐습니다'); }
     else { LM.store.add(track.id); $('#addBtn').textContent = '✓ 담김'; toast('플레이리스트에 담았습니다 (로그인하면 서버에 저장됩니다)'); }
