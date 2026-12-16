@@ -56,7 +56,7 @@
 .aprinciple{padding:26px;border:1px solid var(--ai-rule);border-radius:var(--ai-radius);background:var(--ai-paper)}
 .aprinciple:hover{border-color:var(--ai-rule-2)}
 .aprinciple .ano{font-family:var(--ai-serif);font-size:15px;color:var(--ai-faint)}
-.aprinciple .atag{display:inline-block;margin-left:10px;padding:3px 9px;border-radius:999px;background:var(--ai-accent-soft);color:var(--ai-accent);font-size:11px;font-weight:800;letter-spacing:.05em}
+.aprinciple .atag{display:inline-block;margin-left:10px;padding:3px 9px;border-radius:999px;background:var(--ai-accent-soft);color:var(--ai-accent);font-size: 12px;font-weight:800;letter-spacing:.05em}
 .atitle{margin:16px 0 0;font-family:var(--ai-serif);font-size:22px;line-height:1.35}
 .adesc{margin:10px 0 0;color:var(--ai-muted);line-height:1.75;font-size:15px}
 .aisec-actions{display:flex;gap:10px;flex:none}
@@ -167,7 +167,7 @@
 .aishelf .cover,.aicard .cover{position:relative;aspect-ratio:1;border-radius:var(--ai-radius-sm);overflow:hidden;background:var(--ai-paper-3)}
 .aishelf .cover img,.aicard .cover img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .25s ease}
 .aishelf .card:hover .cover img,.aicard:hover .cover img{transform:scale(1.04)}
-.badge-ai{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;background:var(--ai-accent);color:var(--ai-paper);font-size:11px;font-weight:800;letter-spacing:.04em}
+.badge-ai{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;background:var(--ai-accent);color:var(--ai-paper);font-size: 12px;font-weight:800;letter-spacing:.04em}
 .aishelf .cover .badge-ai,.aicard .cover .badge-ai{position:absolute;left:10px;top:10px}
 .aishelf .ctitle,.aicard .ctitle{margin:12px 0 0;font-weight:700;line-height:1.45;overflow-wrap:anywhere}
 .aishelf .csub,.aicard .csub{margin:4px 0 0;color:var(--ai-muted);font-size:13px;line-height:1.55}
