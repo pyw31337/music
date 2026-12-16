@@ -1204,3 +1204,10 @@
     clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 2600);
   };
 })();
+
+/* 서비스 워커 등록 — /music/ 스코프(파일 위치 기준). 실패해도 화면에는 영향 없다. */
+(function () {
+  if (!('serviceWorker' in navigator)) return;
+  var go = function () { navigator.serviceWorker.register('sw.js').catch(function () {}); };
+  if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
+})();
