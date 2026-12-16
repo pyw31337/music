@@ -7,7 +7,7 @@
 
   const state = {
     q: LM.qs('q', ''), genre: LM.qs('g', ''), era: LM.qs('era', ''), mood: LM.qs('mood', ''),
-    lic: LM.qs('lic', ''), region: LM.qs('region', ''), scene: LM.qs('scene', ''), sort: LM.qs('sort', 'reco'), shown: PAGE,
+    lic: LM.qs('lic', ''), region: LM.qs('region', ''), scene: LM.qs('scene', ''), album: LM.qs('album', ''), sort: LM.qs('sort', 'reco'), shown: PAGE,
   };
   let filtered = [];
 
@@ -55,6 +55,7 @@
       const hay = [t.title, t.titleKo, t.composer, t.composerKo, t.artist, t.album, t.genreKo, t.year].filter(Boolean).join(' ').toLowerCase();
       if (!hay.includes(q)) return false;
     }
+    if (state.album && t.album !== state.album) return false;
     return true;
   }
 
@@ -71,7 +72,7 @@
 
   function sync() {
     const u = new URLSearchParams();
-    for (const [k, v] of Object.entries({ q: state.q, g: state.genre, era: state.era, mood: state.mood, lic: state.lic, region: state.region, scene: state.scene, sort: state.sort })) {
+    for (const [k, v] of Object.entries({ q: state.q, g: state.genre, era: state.era, mood: state.mood, lic: state.lic, region: state.region, scene: state.scene, album: state.album, sort: state.sort })) {
       if (v && !(k === 'sort' && v === 'reco')) u.set(k, v);
     }
     history.replaceState(null, '', location.pathname + (u.toString() ? '?' + u.toString() : ''));
@@ -89,8 +90,10 @@
   }
 
   function card(t) {
+    const sh = LM.trackShare(t);
     return `<article class="card" data-id="${t.id}">
       <div class="art" data-tid="${t.id}">${LM.cover(t)}${LM.aiBadge(t)}
+        ${LM.shareBtn({ url: sh.url, title: sh.title, text: sh.text, ariaLabel: (t.titleKo || t.title) + ' 공유하기', iconOnly: true }, 'card-share')}
         <button class="play" type="button" data-play="${t.id}" aria-label="${LM.esc(t.titleKo || t.title)} 재생">
           <svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>
         </button>
@@ -103,8 +106,31 @@
     </article>`;
   }
 
+  function paintAlbumHead() {
+    const el = $('#albumHead');
+    if (!el) return;
+    if (!state.album) { el.hidden = true; el.innerHTML = ''; return; }
+    const all = (LM.tracks || []).filter((t) => t.album === state.album);
+    const first = all[0] || filtered[0];
+    const secs = all.reduce((a, t) => a + (t.dur || 0), 0);
+    const who = first ? (first.composerKo || first.composer || first.artist || '') : '';
+    el.hidden = false;
+    el.innerHTML = `<div class="album-cover">${first ? LM.cover(first) : ''}</div>
+      <div class="album-info">
+        <div class="eyebrow">ALBUM · 앨범</div>
+        <h2>${LM.esc(state.album)}</h2>
+        <p>${LM.esc(who)}${who ? ' · ' : ''}${all.length}곡${secs ? ' · ' + LM.fmtLong(secs) : ''}${filtered.length !== all.length ? ' · 지금 조건 ' + filtered.length + '곡' : ''}</p>
+        <div class="album-acts">
+          <button class="btn" type="button" id="albumPlay"${filtered.length ? '' : ' disabled'}><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>전체 재생</button>
+          ${LM.shareBtn({ url: 'explore.html?album=' + encodeURIComponent(state.album), title: state.album + ' — 렛츠뮤직 앨범', text: [who, all.length + '곡'].filter(Boolean).join(' · '), ariaLabel: '앨범 공유하기', label: '공유하기' }, 'album-share')}
+          <button class="btn ghost" type="button" id="albumClear">앨범 닫기</button>
+        </div>
+      </div>`;
+  }
+
   function render() {
     const list = filtered.slice(0, state.shown);
+    paintAlbumHead();
     $('#grid').innerHTML = list.map(card).join('');
     $('#countLine').textContent = `${LM.nf(filtered.length)}곡${filtered.length > state.shown ? ` · ${LM.nf(state.shown)}곡 표시 중` : ''}`;
     $('#more').hidden = filtered.length <= state.shown;
@@ -116,6 +142,10 @@
     if (play) { P.play(play.dataset.play, filtered.map((t) => t.id)); return; }
     const add = e.target.closest('[data-add]');
     if (add) { LM.store.add(add.dataset.add); toast('내 플레이리스트에 담았습니다'); return; }
+    const ap = e.target.closest('#albumPlay');
+    if (ap) { if (filtered.length) P.play(filtered[0].id, filtered.map((t) => t.id)); return; }
+    const ac = e.target.closest('#albumClear');
+    if (ac) { state.album = ''; state.shown = PAGE; sync(); return; }
     const c = e.target.closest('.card');
     if (c && !e.target.closest('button') && !e.target.closest('a')) { P.play(c.dataset.id, filtered.map((t) => t.id)); }
   });

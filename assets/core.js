@@ -1547,6 +1547,65 @@
     el.textContent = msg; el.classList.add('on');
     clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 2600);
   };
+
+  /* ---------------- 공유하기 (곡 · 앨범 · 플레이리스트 · 믹스) ----------------
+     Web Share API가 있으면 네이티브 공유 시트(navigator.share({title,text,url}))를 띄우고,
+     없거나 취소 외 오류면 navigator.clipboard.writeText(url) 후 '링크를 복사했어요' 토스트.
+     사용자가 공유 시트를 닫은 경우(AbortError)는 아무 것도 하지 않는다. */
+  L.shareIcon = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg>';
+  L.shareHref = (rel) => { try { return new URL(rel || location.href, location.href).href; } catch (e) { return rel || location.href; } };
+  L.trackShare = (t) => ({
+    url: L.shareHref(L.trackHref(t)),
+    title: ((t && (t.titleKo || t.title)) || '곡') + ' — 렛츠뮤직',
+    text: [t && (t.composerKo || t.composer || t.artist), t && t.genreKo].filter(Boolean).join(' · '),
+  });
+  L.shareBtn = function (opt, cls) {
+    opt = opt || {};
+    const label = opt.label || '공유하기';
+    const aria = opt.ariaLabel || label;
+    return '<button type="button" class="lm-share' + (cls ? ' ' + cls : '') + '" data-lm-share'
+      + ' data-share-url="' + L.esc(L.shareHref(opt.url || location.href)) + '"'
+      + ' data-share-title="' + L.esc(opt.title || document.title || '렛츠뮤직') + '"'
+      + ' data-share-text="' + L.esc(opt.text || '') + '"'
+      + ' aria-label="' + L.esc(aria) + '" title="' + L.esc(aria) + '">'
+      + L.shareIcon + (opt.iconOnly ? '' : '<span>' + L.esc(label) + '</span>') + '</button>';
+  };
+  L.share = async function (opt) {
+    opt = opt || {};
+    const url = L.shareHref(opt.url || location.href);
+    const title = opt.title || document.title || '렛츠뮤직';
+    const text = opt.text || '';
+    if (typeof navigator.share === 'function') {
+      try { await navigator.share({ title, text, url }); return 'shared'; }
+      catch (e) {
+        if (e && e.name === 'AbortError') return 'cancelled';
+        /* 취소 외 오류는 아래 링크 복사로 대체한다 */
+      }
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(url);
+      else {
+        const ta = document.createElement('textarea');
+        ta.value = url; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        const ok = document.execCommand('copy'); ta.remove();
+        if (!ok) throw new Error('copy failed');
+      }
+      L.toast('링크를 복사했어요');
+      return 'copied';
+    } catch (e) {
+      L.toast('링크를 복사하지 못했습니다');
+      return 'failed';
+    }
+  };
+  /* [data-lm-share] 클릭 위임 — 캡처 단계에서 처리해 카드 클릭(재생)·라우터 이동과 겹치지 않게 한다 */
+  document.addEventListener('click', function (e) {
+    const b = e.target && e.target.closest ? e.target.closest('[data-lm-share]') : null;
+    if (!b) return;
+    e.preventDefault();
+    e.stopPropagation();
+    L.share({ url: b.getAttribute('data-share-url'), title: b.getAttribute('data-share-title'), text: b.getAttribute('data-share-text') });
+  }, true);
 })();
 
 /* 서비스 워커 등록 — /music/ 스코프(파일 위치 기준). 실패해도 화면에는 영향 없다. */

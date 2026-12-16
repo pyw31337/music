@@ -30,3 +30,15 @@
 - 홈의 `.disc`에 포인터 캡처(터치 `touch-action:none`)로 atan2 각도 회전.
 - 시계방향: 회전 속도 비례 `playbackRate` 가속 + 앞으로 탐색 / 반시계방향: `currentTime` 뒤로 되감기 스크럽 /
   누르고 있으면 일시정지, 놓으면 1.0x로 이어 재생.
+
+## 공유하기 · 딥링크 (2026-12-17)
+- `LM.share({title,text,url})`: `navigator.share`가 있으면 네이티브 공유 시트, 없거나 취소 외 오류면
+  `navigator.clipboard.writeText(url)` 후 토스트 `링크를 복사했어요`. 사용자가 공유 시트를 닫은 `AbortError`는 아무 것도 하지 않는다.
+- `LM.shareBtn(opt, cls)`: `[data-lm-share]` 위임 버튼(캡처 단계). 곡·앨범·플레이리스트·믹스 공유 버튼이 같은 헬퍼를 쓴다.
+- 배치: 곡 플레이어 액션줄(`원본/출처 보기 ↗` 오른쪽 `공유하기`) · 홈 히어로(`#heroShare`) · 자동 믹스 카드(`.mix-share`) ·
+  탐색 트랙 카드(`.card-share`) · 플레이리스트 카드(`.pl-share`) · 플레이어 수록(앨범) 행(`.meta-share`) · 앨범 헤더(`.album-share`).
+- 공유 URL과 딥링크:
+  - 곡 `player.html?id=<id>` (기존)
+  - 플레이리스트 `playlists.html?pl=<id>` → 해당 카드 강조(`.is-focus`) + 곡 목록 펼침 + 화면 가운데로 스크롤
+  - 믹스 `index.html?mix=<kind>:<genre|all>` → 홈 자동 믹스 카드 강조(`.mix-focus`) + 화면 가운데로 스크롤
+  - 앨범 `explore.html?album=<앨범명>` → 앨범 헤더 표시 + 해당 앨범 곡만 필터(`state.album`)

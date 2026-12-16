@@ -53,11 +53,16 @@
 /* LDS §18 — 외부 출처 이름 앞에 그 서비스의 심볼(자산이 있는 곳만) */
 const SRC_SYMBOL = [['Internet Archive', 'assets/brands/archive-org/symbol.png'], ['archive.org', 'assets/brands/archive-org/symbol.png']];
 const srcName = (v) => { const name = v || 'Internet Archive'; const hit = SRC_SYMBOL.find(([k]) => name.startsWith(k)); return hit ? `<span class="srcbrand"><img src="${hit[1]}" alt="" width="14" height="14" loading="lazy" onerror="this.remove()"><span>${LM.esc(name)}</span></span>` : LM.esc(name); };
+    const albumName = t.album || t.part || '';
+    const albumCell = albumName
+      ? `<a class="meta-link" href="explore.html?album=${encodeURIComponent(albumName)}">${LM.esc(albumName)}</a>`
+        + LM.shareBtn({ url: 'explore.html?album=' + encodeURIComponent(albumName), title: albumName + ' — 렛츠뮤직 앨범', text: [t.composerKo || t.composer || t.artist, '앨범'].filter(Boolean).join(' · '), ariaLabel: '앨범 공유하기', iconOnly: true }, 'meta-share')
+      : '—';
     $('#meta').innerHTML = [
       ['작곡', t.composer || '—'], ['연주', t.artist || '—'], ['수록', t.album || t.part || '—'],
       ['연대', t.year ? t.year + '년' : (t.era || '연도 미상')], ['장르', t.genreKo || '—'], ['무드', (t.moods || []).join(' · ') || '—'],
       ['출처', t.source || 'Internet Archive'], ['검증', '재생 가능 확인 (' + (t.added || '—') + ')'],
-    ].concat(t.source_type === 'ai' ? [['제작', 'AI 생성' + (t.ai_model ? ' · ' + t.ai_model : '') + ' · CC0']] : []).map(([k, v]) => `<div><dt>${k}</dt><dd>${k === '출처' ? srcName(v) : LM.esc(v)}</dd></div>`).join('');
+    ].concat(t.source_type === 'ai' ? [['제작', 'AI 생성' + (t.ai_model ? ' · ' + t.ai_model : '') + ' · CC0']] : []).map(([k, v]) => `<div><dt>${k}</dt><dd>${k === '출처' ? srcName(v) : k === '수록' ? albumCell : LM.esc(v)}</dd></div>`).join('');
     $('#lic').innerHTML = `<i></i>${LM.esc(t.lic || 'PD')} · ${LM.esc(t.licKo || '퍼블릭 도메인')}`;
     $('#srclink').href = t.page; $('#srcBtn').href = t.page;
     $('#srclink').textContent = t.source_type === 'ai' ? '출처 · 원본 컬렉션 ↗' : '원본 아카이브 ↗';
@@ -124,6 +129,10 @@ const srcName = (v) => { const name = v || 'Internet Archive'; const hit = SRC_S
   });
 
   $('#playBtn').addEventListener('click', () => { if (!track) { toast('재생할 곡이 없습니다 — 목록을 불러온 뒤 다시 시도해 주세요.'); return; } P.toggle(track.id, list.length ? list : [track.id]); });
+  $('#shareBtn').addEventListener('click', () => {
+    if (!track) { toast('공유할 곡이 없습니다 — 목록을 불러온 뒤 다시 시도해 주세요.'); return; }
+    LM.share(LM.trackShare(track));
+  });
   $('#prevBtn').addEventListener('click', () => P.prev());
   $('#nextBtn').addEventListener('click', () => P.next());
   $('#seek').addEventListener('input', (e) => P.seek(e.target.value / 1000));

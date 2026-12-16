@@ -27,8 +27,34 @@
           <a href="${LM.frameHref('pl:' + p.id, { theme: 'lp', go: 1 })}">
             <svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z"/></svg>액자
           </a>
+          ${LM.shareBtn({ url: 'playlists.html?pl=' + encodeURIComponent(p.id), title: p.name + ' — 렛츠뮤직 플레이리스트', text: p.desc || '', label: '공유', ariaLabel: p.name + ' 공유하기' }, 'pl-share')}
         </div>
       </article>`).join('');
+    applyPlaylistDeepLink();
+  }
+
+  /* 공유 링크 playlists.html?pl=<id> 로 들어오면 그 플레이리스트 카드를 강조하고 곡 목록을 펼쳐 보인다 */
+  let plFocusDone = '';
+  function applyPlaylistDeepLink() {
+    const want = LM.qs('pl', '');
+    if (!want) return;
+    const p = data.find((x) => x.id === want);
+    const card = LMS.$$('#plgrid .plcard').find((c) => c.dataset.pl === want);
+    if (!p || !card) return;
+    card.classList.add('is-focus');
+    if (!card.querySelector('.pl-tracks')) {
+      const box = document.createElement('div');
+      box.className = 'pl-tracks';
+      box.innerHTML = `<div class="pl-tracks-h"><b>공유된 플레이리스트</b><span>${p.list.length}곡 · ${LM.fmtLong(p.secs)}</span></div>
+        <ol>${p.list.slice(0, 30).map((t) => `<li><a href="${LM.trackHref(t)}"><b>${LM.esc(t.titleKo || t.title)}</b><span>${LM.esc(t.composerKo || t.composer || t.artist || '—')}</span></a><em>${LM.fmt(t.dur)}</em></li>`).join('')}</ol>`;
+      card.appendChild(box);
+    }
+    if (plFocusDone === want) return;
+    plFocusDone = want;
+    setTimeout(() => {
+      if (!LMS.alive()) return;
+      try { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { card.scrollIntoView(); }
+    }, 80);
   }
 
   LMS.onDoc('click', (e) => {

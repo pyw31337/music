@@ -93,6 +93,8 @@
     $('#plinthNote').textContent = `${t.genreKo || '음악'} · ${LM.fmt(t.dur)} · 원본 아카이브 스트리밍`;
     $('#panel').innerHTML = panelHTML(t);
     document.title = `${t.titleKo || t.title} — 렛츠뮤직`;
+    const hs = $('#heroShare');
+    if (hs) { const sh = LM.trackShare(t); hs.dataset.shareUrl = sh.url; hs.dataset.shareTitle = sh.title; hs.dataset.shareText = sh.text; }
     paintHeroActs(t);
     updateFrameGo();
   }
@@ -333,7 +335,10 @@
     const mid = kind + ':' + (mix.genre || 'all');
     mixIds[mid] = ids;
     const arts = ids.slice(0, 4).map((x) => LM.byId[x]).filter(Boolean).map(mixArt).join('') || '<span class="mix-face mix-face-empty">♪</span>';
+    const kindLabel = kind === 'taste' ? '👍 취향 믹스' : '♥ 좋아요 믹스';
+    const share = LM.shareBtn({ url: 'index.html?mix=' + encodeURIComponent(mid), title: mix.title + ' — 렛츠뮤직', text: kindLabel + ' · ' + (mix.sub || sub || (ids.length + '곡')) + ' · ' + (mix.genre || '전체 장르'), ariaLabel: mix.title + ' 공유하기', iconOnly: true }, 'mix-share');
     return `<article class="mixcard ${kind}" data-mix-kind="${kind}" data-mix-id="${LM.esc(mid)}">
+      ${share}
       <button type="button" class="mix-art" data-mix-play="${LM.esc(mid)}" aria-label="${LM.esc(mix.title)} 재생">
         <span class="mix-collage">${arts}</span>
         <span class="mix-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span>
@@ -383,6 +388,23 @@
     root.innerHTML =
       axis('taste', '', M.taste, A.token ? '아직 취향이 없습니다 — 곡의 👍 추천해요·👎 별로예요를 누르면 장르·템포·보컬·BPM·시대를 학습한 믹스가 만들어집니다.' : '') +
       axis('likes', '', M.likes, A.token ? '아직 좋아요한 곡이 없습니다 — 곡의 ♥를 누르면 좋아요 믹스가 만들어집니다.' : '');
+    applyMixDeepLink();
+  }
+
+  /* 공유 링크 index.html?mix=<kind>:<genre> 로 들어오면 그 믹스 카드를 강조하고 화면 가운데로 */
+  let mixFocusDone = '';
+  function applyMixDeepLink() {
+    const want = LM.qs('mix', '');
+    const cards = LMS.$$('#mixRoot .mixcard');
+    cards.forEach((c) => c.classList.toggle('mix-focus', !!want && c.dataset.mixId === want));
+    if (!want) return;
+    const card = cards.find((c) => c.dataset.mixId === want);
+    if (!card || mixFocusDone === want) return;
+    mixFocusDone = want;
+    setTimeout(() => {
+      if (!LMS.alive()) return;
+      try { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { card.scrollIntoView(); }
+    }, 80);
   }
 
   /* 1단계: 음악 목록을 하나도 받지 못하면 '원반을 올리는 중…'에 멈추지 않고 이유와 다시 시도를 보여 준다. */
