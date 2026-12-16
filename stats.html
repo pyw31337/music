@@ -1,267 +1,91 @@
 <!DOCTYPE html>
 <html lang="ko" data-lets-app="music" data-lets-nobell>
 <head>
+<script>
+/* LDS §18 — 외부 출처 이름 앞에 그 서비스의 심볼(자산이 있는 곳만) */
+const SRC_SYMBOL = [['Internet Archive', 'assets/brands/archive-org/symbol.png'], ['archive.org', 'assets/brands/archive-org/symbol.png']];
+const srcName = (v) => { const name = v || 'Internet Archive'; const hit = SRC_SYMBOL.find(([k]) => name.startsWith(k)); return hit ? `<span class="srcbrand"><img src="${hit[1]}" alt="" width="14" height="14" loading="lazy" onerror="this.remove()"><span>${LM.esc(name)}</span></span>` : LM.esc(name); };
+</script>
 <script>window.LETS_SEARCH={hide:'.searchbtn',more:'explore.html?q={q}'};</script>
 <script defer src="https://pyw31337.github.io/lets/sdk/lets-auth.js?v=20261215a"></script>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#F6F1E6">
 <title>수집 현황 — 렛츠뮤직</title>
+<meta name="description" content="렛츠뮤직 수집·재생 검증 현황.">
+<link rel="canonical" href="https://pyw31337.github.io/music/stats.html">
 <link rel="stylesheet" href="https://pyw31337.github.io/lets/sdk/lds-tokens.css?v=1.0.0">
 <link rel="stylesheet" href="https://pyw31337.github.io/lets/sdk/lds-base.css?v=1.0.0">
 <link rel="stylesheet" href="assets/base.css?v=20261212a">
-<link rel="stylesheet" href="assets/site.css?v=20261212a">
+<link rel="stylesheet" href="assets/site.css?v=20261217b">
 <link rel="stylesheet" href="assets/lets-extras.css?v=20261212a">
-<style>
-/* stats 차트 툴팁·애니메이션 (meat .chart-tooltip / tooltip-in 패턴) */
-.chart{position:relative}
-.barrow{transition:background .18s ease}
-.barrow:hover,.barrow:focus-visible,.barrow.is-active{background:rgba(255,255,255,.5)}
-.barrow:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.barrow .track i{width:var(--w,0%);animation:bar-grow .7s cubic-bezier(.22,.8,.28,1) both;transition:opacity .18s ease}
-.barrow:hover .track i,.barrow:focus-visible .track i,.barrow.is-active .track i{opacity:1}
-@keyframes bar-grow{from{width:0}}
-.chart-tip{--tip-t:translate(-50%,-100%);position:fixed;z-index:60;left:0;top:0;display:grid;gap:2px;max-width:min(240px,calc(100vw - 16px));padding:var(--lds-sp-2, 8px) var(--lds-sp-3, 12px);transform:var(--tip-t);background:rgba(25,23,18,.94);border-radius:var(--lds-r-md, 10px);box-shadow:0 8px 20px rgba(25,23,18,.25);color:var(--paper-3);font-size:var(--lds-fs-caption, 12px);line-height:1.5;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:chart-tip-in .16s ease-out both}
-.chart-tip.is-left{--tip-t:translate(0,-100%)}
-.chart-tip.is-right{--tip-t:translate(-100%,-100%)}
-.chart-tip.is-below{--tip-t:translate(-50%,0)}
-.chart-tip.is-below.is-left{--tip-t:translate(0,0)}
-.chart-tip.is-below.is-right{--tip-t:translate(-100%,0)}
-.chart-tip strong{font-weight:700;overflow:hidden;text-overflow:ellipsis}
-.chart-tip span{color:#d8d2c2}
-@keyframes chart-tip-in{from{opacity:0}to{opacity:1}}
-@media (prefers-reduced-motion:reduce){.barrow .track i{animation:none;transition:none}.chart-tip{animation:none}}
-</style>
-
-<!-- brand:brand-2026-12-07 -->
+<link rel="stylesheet" href="assets/lds-controls.css?v=20261212a">
+<link rel="stylesheet" href="assets/taste.css?v=20261212a">
+<link rel="stylesheet" href="assets/lets-auth.css">
 <link rel="icon" href="./favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
 <link rel="icon" type="image/png" sizes="48x48" href="./favicon-48.png">
 <link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="렛츠뮤직">
 <meta property="og:locale" content="ko_KR">
-<meta property="og:title" content="렛츠뮤직 · 턴테이블 라운지">
-<meta property="og:description" content="퍼블릭 도메인과 크리에이티브 커먼즈 음원을 한 자리에서 바로 듣는 음악 서비스.">
-<meta property="og:url" content="https://pyw31337.github.io/music/">
+<meta property="og:title" content="수집 현황 — 렛츠뮤직">
+<meta property="og:description" content="렛츠뮤직 수집·재생 검증 현황.">
+<meta property="og:url" content="https://pyw31337.github.io/music/stats.html">
 <meta property="og:image" content="https://pyw31337.github.io/music/og-1200x630.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:type" content="image/png">
-<meta property="og:image:alt" content="렛츠뮤직 — 퍼블릭 도메인과 크리에이티브 커먼즈 음원을 한 자리에서 바로 듣는 음악 서비스.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="렛츠뮤직 · 턴테이블 라운지">
-<meta name="twitter:description" content="퍼블릭 도메인과 크리에이티브 커먼즈 음원을 한 자리에서 바로 듣는 음악 서비스.">
-<meta name="twitter:image" content="https://pyw31337.github.io/music/og-1200x630.png">
-<!-- /brand:brand-2026-12-07 -->
 </head>
 <body>
 
 <header class="top">
   <div class="top-in">
-    <a class="brand" href="index.html"><b>렛츠뮤직</b><span>VINYL ROOM</span></a>
+    <a class="brand" href="index.html" aria-label="렛츠뮤직 홈"><img class="brand-sym" src="favicon-64.png" alt="" width="22" height="22" decoding="async"><b>렛츠뮤직</b><span>VINYL ROOM</span></a>
     <nav aria-label="주요">
-      <a href="explore.html" aria-current="page">탐색</a>
+      <a href="explore.html">탐색</a>
       <a href="genres.html">장르</a>
       <a href="playlists.html">플레이리스트</a>
       <a href="frame.html">액자</a>
-      <a href="#" data-lauth="panel" title="내 활동·취향·설정">마이페이지</a>
+      <a href="me.html" data-lm-me>마이페이지</a>
     </nav>
     <span class="grow"></span>
-    <span class="ticker"><i></i><span id="tickerText">—</span></span>
+    <span class="ticker"><i></i><span id="tickerText">카탈로그 불러오는 중</span></span>
+    <a class="searchbtn" href="explore.html">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="6"/><path d="M13.5 13.5L18 18"/></svg>
+      곡·작곡가 검색
+    </a>
     <button class="menubtn" id="menuBtn" type="button" aria-label="메뉴" aria-expanded="false">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
   </div>
   <div class="mobilenav" id="mobileNav">
-      <a href="explore.html" aria-current="page">탐색</a>
-      <a href="genres.html">장르</a>
-      <a href="playlists.html">플레이리스트</a>
-      <a href="frame.html">액자</a>
-      <a href="#" data-lauth="panel" title="내 활동·취향·설정">마이페이지</a>
+    <a href="explore.html">탐색</a>
+    <a href="genres.html">장르</a>
+    <a href="playlists.html">플레이리스트</a>
+    <a href="frame.html">액자</a>
+    <a href="me.html" data-lm-me>마이페이지</a>
   </div>
 </header>
 
-<main class="wrap">
-  <div class="pagehead">
-    <a class="crumb" href="explore.html">← 탐색</a>
-    <h1>수집 현황</h1>
-    <span class="lm-info" tabindex="0" role="button" id="updatedLine" aria-label="카탈로그 갱신 시각" data-tip="카탈로그를 불러오는 중…"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span>
-  </div>
-
-  <div class="statgrid" id="statgrid"></div>
-
-  <div class="duo">
-    <div class="chart"><h2>장르</h2><div id="genreChart"></div></div>
-    <div>
-      <div class="chart"><h2>연대</h2><div id="decadeChart"></div></div>
-      <div class="chart"><h2>라이선스</h2><div id="licChart"></div></div>
-      <div class="chart"><h2>범위</h2><div id="scopeChart"></div></div>
-    </div>
-  </div>
-
-  <div class="chart">
-    <h2>작곡가</h2>
-    <div id="composerChart"></div>
-  </div>
-
-  <div class="chart">
-    <h2>출처</h2>
-    <div id="sourceChart"></div>
-  </div>
-
-  <section class="band">
-    <div class="band-head">
-      <div><h2>재생 가능 현황</h2><p>화면에 오르는 모든 곡은 수집 시 실제 오디오 응답으로 확인합니다.</p></div>
-      <a class="all" href="explore.html">탐색으로</a>
-    </div>
-    <div id="playableChart"></div>
-  </section>
+<main class="wrap" id="lm-view">
+  <p style="padding:48px 0;color:var(--muted)">불러오는 중…</p>
 </main>
 
 <footer>
   <div class="wrap cols">
-    <span>렛츠뮤직 — 수집 현황</span>
+    <span>렛츠뮤직 — 퍼블릭 도메인 · 크리에이티브 커먼즈 음악관</span>
     <span id="footCounts">—</span>
     <a href="https://archive.org" target="_blank" rel="noopener">음원 원본: Internet Archive</a>
   </div>
-  <div class="wrap">
-    <details class="fineprint">
-      <summary>수집 근거와 한계</summary>
-      <div class="body">
-        <p><b>재생 검증</b> — 렛츠뮤직 카탈로그는 재생이 확인된 곡만 싣습니다. 수집기가 Internet Archive 아이템의 실제 파일 목록에서 음원을 찾아 URL을 확정하고, HTTP Range 요청으로 오디오 응답(200/206)을 받은 곡만 남깁니다. 실패한 항목은 다음 수집 회차에서 다시 시도합니다. 비음악(설교·라디오·인터뷰·팟캐스트)과 라이선스가 불명확하거나 비상업·변경금지인 자료는 목록에 넣지 않습니다.</p>
-        <p><b>매일 좋아지는 구조</b> — ① 초기 백필: 소스별로 페이지를 깊게 넘겨 최대한 많은 음원을 한 번에 채웁니다. ② 매일 증분: 이미 본 아이템 ID는 건너뛰고 새로 올라온 항목만 확인하며, 링크가 죽은 곡은 다시 찾아 복구합니다. ③ 분석 누적: 곡마다 작곡가·장르·연대·무드·라이선스를 채우고 해설과 가사를 붙여 갑니다. ④ 품질 기록: 수집 결과를 이 화면의 숫자로 남겨 줄어들면 바로 알 수 있게 합니다.</p>
-        <p><b>이미지</b> — 액자 모드의 그림은 <a href="https://pyw31337.github.io/art/" target="_blank" rel="noopener">렛츠아트</a>가 수집·관리하는 작품 피드를 그대로 씁니다. <b>표지</b>는 원본 음반 레이블 스캔과 앨범 아트이고, 이미지가 없으면 화면에서 타이포 표지로 대체되어 깨진 이미지가 남지 않습니다.</p>
-        <p><b>음원</b> — Internet Archive의 퍼블릭 도메인·크리에이티브 커먼즈 음원, 국립국악원 국악디지털음원(공공누리 제1유형), Musopen 녹음, 케빈 맥클라우드의 로열티프리 음악을 모읍니다. 국내 음악과 현대음악은 별도 수집기가 담당합니다.</p>
-      </div>
-    </details>
-  </div>
 </footer>
 
-<script src="assets/core.js?v=20261217a"></script>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="assets/core.js?v=20261217c"></script>
 <script src="assets/myplaylists.js?v=20261208a"></script>
-<script>
-(function () {
-  const $ = (s) => document.querySelector(s);
-  $('#menuBtn').addEventListener('click', () => {
-    const n = $('#mobileNav'); n.classList.toggle('open');
-    $('#menuBtn').setAttribute('aria-expanded', n.classList.contains('open'));
-  });
-
-  // 차트 툴팁: meat .chart-tooltip 패턴 — 공유 팝오버 1개, pointer-events:none,
-  // 호버/포커스/터치 탭에서 항목·값·비중을 보여준다. 화면 밖으로 나가지 않게
-  // 좌우를 접고, 위쪽 공간이 부족하면 아래에 띄운다.
-  const chartTip = document.createElement('div');
-  chartTip.className = 'chart-tip';
-  chartTip.setAttribute('role', 'status');
-  chartTip.hidden = true;
-  document.body.appendChild(chartTip);
-  let tipRow = null;
-
-  function showTip(row) {
-    chartTip.innerHTML = `<strong>${LM.esc(row.dataset.label || '')}</strong><span>${LM.esc(row.dataset.value || '')} · ${LM.esc(row.dataset.share || '')}</span>`;
-    chartTip.hidden = false;
-    chartTip.classList.remove('is-left', 'is-right', 'is-below');
-    const r = row.getBoundingClientRect();
-    const w = chartTip.offsetWidth;
-    const h = chartTip.offsetHeight;
-    const cx = r.left + r.width / 2;
-    let top = r.top - 8;
-    let left = cx;
-    if (top - h < 8) { chartTip.classList.add('is-below'); top = r.bottom + 8; }
-    if (cx - w / 2 < 8) { chartTip.classList.add('is-left'); left = 8; }
-    else if (cx + w / 2 > window.innerWidth - 8) { chartTip.classList.add('is-right'); left = window.innerWidth - 8; }
-    chartTip.style.left = `${left}px`;
-    chartTip.style.top = `${top}px`;
-    row.classList.add('is-active');
-    tipRow = row;
-  }
-
-  function hideTip() {
-    if (!tipRow) return;
-    tipRow.classList.remove('is-active');
-    tipRow = null;
-    chartTip.hidden = true;
-  }
-
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideTip(); });
-  document.addEventListener('scroll', hideTip, true);
-  window.addEventListener('resize', () => { if (tipRow) showTip(tipRow); });
-  document.addEventListener('pointerdown', (e) => { if (tipRow && !tipRow.contains(e.target)) hideTip(); });
-
-  function bars(el, rows, opts = {}) {
-    const max = Math.max(1, ...rows.map((r) => r[1]));
-    const total = rows.reduce((a, r) => a + (r[1] || 0), 0);
-    el.innerHTML = rows.map(([k, v]) => {
-      const pct = (v / max) * 100;
-      const share = total > 0 ? `${((v / total) * 100).toFixed(1)}%` : '0.0%';
-      const val = opts.num ? LM.nf(v) : String(v);
-      return `
-      <div class="barrow" tabindex="0" data-label="${LM.esc(k)}" data-value="${LM.esc(val)}" data-share="${share}" aria-label="${LM.esc(k)}: ${LM.esc(val)} (${share})"><span>${LM.esc(k)}</span>
-        <span class="track"><i style="--w:${pct.toFixed(2)}%"></i></span>
-        <span class="v">${opts.num ? LM.nf(v) : v}</span></div>`;
-    }).join('');
-    el.querySelectorAll('.barrow').forEach((row) => {
-      row.addEventListener('mouseenter', () => showTip(row));
-      row.addEventListener('mouseleave', hideTip);
-      row.addEventListener('focus', () => showTip(row));
-      row.addEventListener('blur', hideTip);
-      row.addEventListener('pointerdown', (e) => {
-        if (e.pointerType !== 'touch') return;
-        if (tipRow === row) hideTip();
-        else showTip(row);
-      });
-    });
-  }
-
-  async function boot() {
-    await LM.loadFeatured();
-    await LM.loadAll();
-    const m = LM.meta || {};
-    const tracks = LM.tracks || [];
-    const total = m.total || tracks.length;
-    const composers = m.topComposers || [];
-    const composerCount = m.composers || composers.length;
-    const totalSec = m.totalSeconds || tracks.reduce((a, t) => a + (t.dur || 0), 0);
-    const long = tracks.filter((t) => (t.dur || 0) > 300).length;
-    const withNote = tracks.filter((t) => t.note).length;
-    const withLyrics = tracks.filter((t) => t.lyrics).length;
-
-    const updated = m.updated ? new Date(m.updated) : null;
-    $('#updatedLine').setAttribute('data-tip', updated
-      ? `최근 갱신 ${updated.toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' })} · 모든 곡 즉시 재생 확인 완료`
-      : '렛츠뮤직 카탈로그');
-
-    $('#statgrid').innerHTML = [
-      ['카탈로그', LM.nf(total), '재생 가능한 곡', '곡'],
-      ['작곡가', LM.nf(composerCount), '작곡가가 확인된 작품', '명'],
-      ['총 재생 시간', LM.fmtLong(totalSec), `평균 ${LM.fmt(totalSec / Math.max(1, total))}`, ''],
-      ['장르', LM.nf((m.genres || []).length), (m.genres || [])[0] ? `가장 많은 장르 ${(m.genres || [])[0][0]}` : '', '종'],
-      ['해설', LM.nf(withNote), `가사 ${LM.nf(withLyrics)}곡`, '곡'],
-      ['긴 호흡', LM.nf(long), '5분 넘는 곡 (오페라·관현악)', '곡'],
-      ['국내 음악', LM.nf(tracks.filter((t) => t.region === 'KR').length), '국악 · 한국 인디 · 힙합', '곡'],
-      ['현대음악', LM.nf(tracks.filter((t) => t.scene === '현대').length), '앰비언트 · 시네마틱 · 로파이', '곡'],
-      ['AI 음원', LM.nf(tracks.filter((t) => t.source_type === 'ai').length), 'CC0 · 장르·취향 안에서 함께 재생', '곡'],
-    ].map(([k, v, s]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
-
-    bars($('#genreChart'), (m.genres || []).slice(0, 12).map(([k, v]) => [k, v]).map((r) => r), { num: true });
-    bars($('#decadeChart'), (m.decades || []).map(([d, c]) => [d + '년대', c]));
-    bars($('#licChart'), (m.licenses || []).map(([k, v]) => [k, v]));
-    bars($('#composerChart'), composers.map((c) => Array.isArray(c) ? [c[0], c[1]] : [c.name, c.count]), { num: true });
-    bars($('#playableChart'), [['재생 확인', total], ['미확인', 0]]);
-    const scopes = []
-      .concat((m.regions || []).map(([k, v]) => [k === 'KR' ? '국내 (KR)' : k, v]))
-      .concat((m.scenes || []).map(([k, v]) => [k, v]));
-    bars($('#scopeChart'), scopes);
-    bars($('#sourceChart'), (m.sources || []).map(([k, v]) => [k, v]), { num: true });
-
-    $('#tickerText').innerHTML = `카탈로그 <b class="num">${LM.nf(total)}</b>곡 · 모두 즉시 재생`;
-    $('#footCounts').innerHTML = `카탈로그 <b class="num">${LM.nf(total)}</b>곡 · 작곡가 <b class="num">${LM.nf(composerCount)}</b>명`;
-  }
-  boot();
-})();
-</script>
+<script src="assets/lds-controls.js?v=20261212a" defer></script>
+<script defer src="assets/router.js?v=20261217a"></script>
 </body>
 </html>

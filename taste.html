@@ -1,86 +1,81 @@
 <!DOCTYPE html>
 <html lang="ko" data-lets-app="music" data-lets-nobell>
 <head>
+<script>
+/* LDS §18 — 외부 출처 이름 앞에 그 서비스의 심볼(자산이 있는 곳만) */
+const SRC_SYMBOL = [['Internet Archive', 'assets/brands/archive-org/symbol.png'], ['archive.org', 'assets/brands/archive-org/symbol.png']];
+const srcName = (v) => { const name = v || 'Internet Archive'; const hit = SRC_SYMBOL.find(([k]) => name.startsWith(k)); return hit ? `<span class="srcbrand"><img src="${hit[1]}" alt="" width="14" height="14" loading="lazy" onerror="this.remove()"><span>${LM.esc(name)}</span></span>` : LM.esc(name); };
+</script>
 <script>window.LETS_SEARCH={hide:'.searchbtn',more:'explore.html?q={q}'};</script>
 <script defer src="https://pyw31337.github.io/lets/sdk/lets-auth.js?v=20261215a"></script>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#F6F1E6">
 <title>내 취향 — 렛츠뮤직</title>
-<meta name="description" content="퍼블릭 도메인과 크리에이티브 커먼즈 음원을 한 자리에서 바로 듣는 음악 서비스. 렛츠뮤직에서 모든 곡을 즉시 재생합니다.">
+<meta name="description" content="👍 추천해요·👎 별로예요 취향 표시로 만든 취향 지도와 맞춤 추천.">
+<link rel="canonical" href="https://pyw31337.github.io/music/taste.html">
 <link rel="stylesheet" href="https://pyw31337.github.io/lets/sdk/lds-tokens.css?v=1.0.0">
 <link rel="stylesheet" href="https://pyw31337.github.io/lets/sdk/lds-base.css?v=1.0.0">
 <link rel="stylesheet" href="assets/base.css?v=20261212a">
-<link rel="stylesheet" href="assets/site.css?v=20261212a">
+<link rel="stylesheet" href="assets/site.css?v=20261217b">
 <link rel="stylesheet" href="assets/lets-extras.css?v=20261212a">
+<link rel="stylesheet" href="assets/lds-controls.css?v=20261212a">
 <link rel="stylesheet" href="assets/taste.css?v=20261212a">
-<!-- brand:brand-2026-12-07 -->
+<link rel="stylesheet" href="assets/lets-auth.css">
 <link rel="icon" href="./favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
 <link rel="icon" type="image/png" sizes="48x48" href="./favicon-48.png">
 <link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="렛츠뮤직">
 <meta property="og:locale" content="ko_KR">
-<meta property="og:title" content="렛츠뮤직 · 턴테이블 라운지">
-<meta property="og:description" content="퍼블릭 도메인과 크리에이티브 커먼즈 음원을 한 자리에서 바로 듣는 음악 서비스.">
-<meta property="og:url" content="https://pyw31337.github.io/music/">
+<meta property="og:title" content="내 취향 — 렛츠뮤직">
+<meta property="og:description" content="👍 추천해요·👎 별로예요 취향 표시로 만든 취향 지도와 맞춤 추천.">
+<meta property="og:url" content="https://pyw31337.github.io/music/taste.html">
 <meta property="og:image" content="https://pyw31337.github.io/music/og-1200x630.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:type" content="image/png">
-<meta property="og:image:alt" content="렛츠뮤직 — 퍼블릭 도메인과 크리에이티브 커먼즈 음원을 한 자리에서 바로 듣는 음악 서비스.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="렛츠뮤직 · 턴테이블 라운지">
-<meta name="twitter:description" content="퍼블릭 도메인과 크리에이티브 커먼즈 음원을 한 자리에서 바로 듣는 음악 서비스.">
-<meta name="twitter:image" content="https://pyw31337.github.io/music/og-1200x630.png">
-<!-- /brand:brand-2026-12-07 -->
 </head>
 <body>
 
-
-
 <header class="top">
   <div class="top-in">
-    <a class="brand" href="index.html"><b>렛츠뮤직</b><span>VINYL ROOM</span></a>
+    <a class="brand" href="index.html" aria-label="렛츠뮤직 홈"><img class="brand-sym" src="favicon-64.png" alt="" width="22" height="22" decoding="async"><b>렛츠뮤직</b><span>VINYL ROOM</span></a>
     <nav aria-label="주요">
       <a href="explore.html">탐색</a>
       <a href="genres.html">장르</a>
       <a href="playlists.html">플레이리스트</a>
       <a href="frame.html">액자</a>
-      <a href="#" data-lauth="panel" title="내 활동·취향·설정" aria-current="page">마이페이지</a>
+      <a href="me.html" data-lm-me>마이페이지</a>
     </nav>
     <span class="grow"></span>
-    <span class="ticker"><i></i><span id="tickerText">—</span></span>
+    <span class="ticker"><i></i><span id="tickerText">카탈로그 불러오는 중</span></span>
+    <a class="searchbtn" href="explore.html">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="6"/><path d="M13.5 13.5L18 18"/></svg>
+      곡·작곡가 검색
+    </a>
     <button class="menubtn" id="menuBtn" type="button" aria-label="메뉴" aria-expanded="false">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
   </div>
   <div class="mobilenav" id="mobileNav">
-      <a href="explore.html" aria-current="page">탐색</a>
-      <a href="genres.html">장르</a>
-      <a href="playlists.html">플레이리스트</a>
-      <a href="frame.html">액자</a>
-      <a href="#" data-lauth="panel" title="내 활동·취향·설정">마이페이지</a>
+    <a href="explore.html">탐색</a>
+    <a href="genres.html">장르</a>
+    <a href="playlists.html">플레이리스트</a>
+    <a href="frame.html">액자</a>
+    <a href="me.html" data-lm-me>마이페이지</a>
   </div>
 </header>
 
-<main class="wrap twrap">
-  <div class="thead">
-    <div>
-      <div class="eyebrow now-eyebrow" style="color:var(--accent)"><span class="badge">MY TASTE</span><span>유튜브 뮤직식 취향 분석</span></div>
-      <h1>내 취향 <span class="lm-info" tabindex="0" role="button" aria-label="내 취향 안내" data-tip="👍 추천해요 · 👎 별로예요를 누른 곡들의 장르·국가·언어·보컬·비트·음색·악기·키워드를 겹쳐 보여줍니다. 취향이 쌓일수록 추천이 정확해집니다. ♥ 좋아요는 마이페이지에 모으는 목록으로, 취향과 따로 쌓입니다."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span></h1>
-    </div>
-    <span class="sum" id="tasteSummary">로그인 전</span>
-  </div>
-  <div id="tasteRoot"><p class="tskel">불러오는 중…</p></div>
+<main class="wrap" id="lm-view">
+  <p style="padding:48px 0;color:var(--muted)">불러오는 중…</p>
 </main>
 
 <footer>
   <div class="wrap cols">
-    <span>렛츠뮤직 — 내 취향</span>
+    <span>렛츠뮤직 — 퍼블릭 도메인 · 크리에이티브 커먼즈 음악관</span>
     <span id="footCounts">—</span>
     <a href="https://archive.org" target="_blank" rel="noopener">음원 원본: Internet Archive</a>
   </div>
@@ -88,11 +83,9 @@
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="assets/core.js?v=20261217a"></script>
+<script src="assets/core.js?v=20261217c"></script>
 <script src="assets/myplaylists.js?v=20261208a"></script>
-<script>
-(function(){var b=document.getElementById("menuBtn");if(!b)return;b.addEventListener("click",function(){var n=document.getElementById("mobileNav");n.classList.toggle("open");b.setAttribute("aria-expanded",n.classList.contains("open"));});})();
-</script>
-<script src="assets/taste.js?v=20261210a"></script>
+<script src="assets/lds-controls.js?v=20261212a" defer></script>
+<script defer src="assets/router.js?v=20261217a"></script>
 </body>
 </html>

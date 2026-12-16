@@ -1,0 +1,55 @@
+<div class="pagehead split">
+    <div>
+      <div class="eyebrow">PLAYLISTS · 열두 개의 테마</div>
+      <h1>플레이리스트</h1>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn" type="button" id="shuffleAll">
+        <svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>전체 섞어 듣기
+      </button>
+      <a class="btn ghost" href="frame.html?list=pl:gugak-walk&theme=lp&go=1">
+        <svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z"/></svg>액자로 열기
+      </a>
+    </div>
+  </div>
+
+  <section class="mypl-sec" id="mypl"></section>
+
+  <div class="subhead">
+    <div>
+      <div class="eyebrow daily-eyebrow"><i class="dot"></i><span id="plDate">오늘의 조합</span><span class="dchip">매일 새로</span></div>
+      <h2 class="subhead-h">테마 플레이리스트 12 <span class="lm-info" tabindex="0" role="button" aria-label="테마 플레이리스트 안내" data-tip="장르·시대·라이선스 규칙으로 매일 다시 고릅니다. 날짜가 바뀌면 같은 선반도 다른 곡 조합으로 열립니다."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span></h2>
+    </div>
+  </div>
+
+  <div class="plgrid" id="plgrid"></div>
+
+  <section class="band" id="queue">
+    <div class="band-head">
+      <div><h2>지금 내 목록 <span class="lm-info" tabindex="0" role="button" aria-label="지금 내 목록 안내" data-tip="카드의 ＋ 또는 곡 상세에서 담습니다. 끌어서 순서를 바꾸고, 좁은 화면에서는 ↑↓ 버튼으로 옮길 수 있습니다. 이 브라우저에 저장됩니다."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span></h2></div>
+      <a class="all" href="explore.html">내 목록에 곡 담기 →</a>
+    </div>
+    <div class="queue-band">
+      <div>
+        <div class="queue-head">
+          <span class="queue-meta" id="queueMeta"></span>
+        </div>
+        <ul class="qlist" id="qlist"></ul>
+      </div>
+      <div class="queue-side">
+        <div class="eyebrow">MY LIST</div>
+        <h3>담은 순서대로</h3>
+        <p class="sub">손잡이를 끌어 순서를 바꾸거나, 액자 모드로 열어 두세요.</p>
+        <div class="stack" id="stack"></div>
+        <div class="side-actions">
+          <button class="btn" type="button" id="playAll">
+            <svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>내 목록 재생
+          </button>
+          <button class="btn ghost" type="button" id="frameMine">
+            <svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z"/></svg>액자로 보기
+          </button>
+          <button class="btn ghost" type="button" id="clearAll">비우기</button>
+        </div>
+      </div>
+    </div>
+  </section>

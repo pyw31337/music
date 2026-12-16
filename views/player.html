@@ -1,0 +1,58 @@
+<div class="detail">
+    <div class="stage">
+      <div class="bigcover" id="bigcover"></div>
+      <p class="plinth-note" style="margin-top:12px" id="coverNote"></p>
+    </div>
+    <div>
+      <div class="eyebrow now-eyebrow" style="color:var(--accent)"><span class="badge">TRACK</span><span id="topMeta">—</span></div>
+      <h1 id="title">—</h1>
+      <p class="byline" id="byline"></p>
+      <div class="actions">
+        <button class="btn ghost" id="addBtn" type="button">＋ 플레이리스트</button>
+        <a class="btn ghost" id="frameBtn" href="#"><svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H7z"/></svg>액자 모드</a>
+        <a class="btn ghost" id="srcBtn" href="#" target="_blank" rel="noopener">원본 보기 ↗</a>
+      </div>
+
+      <canvas class="spectrum" id="spectrum" aria-hidden="true"></canvas>
+
+      <!-- 일반 음원 사이트 순서 — 진행 바가 위, 그 아래 가운데에 재생 컨트롤.
+           가운데: ♥ 좋아요 · 👎 별로예요 · 이전 · 재생 · 다음 · 👍 추천해요 (유튜브 뮤직과 같은 자리) -->
+      <p class="re-help" id="reHelp"><b>♥ 좋아요</b>는 이 노래를 내 보관함에 저장합니다. <b>👍 추천해요·👎 별로예요</b>는 장르·템포·보컬·BPM·시대 같은 세부 정보를 취향 프로필에 학습하며, 👎를 누르면 다음 곡으로 넘어갑니다.</p>
+      <div class="pbar" id="pbar">
+        <div class="seekline">
+          <span class="time" id="tNow" aria-live="polite">0:00</span>
+          <input class="seek" id="seek" type="range" min="0" max="1000" value="0" aria-label="재생 위치">
+          <span class="time end" id="tDur">0:00</span>
+        </div>
+        <div class="controls">
+          <div class="ctr-side left" id="ctrLeft">
+            <span class="lauth-slot" id="trackLike"></span>
+            <span class="lauth-slot lauth-slot-re" id="trackDown" data-lm-skip></span>
+          </div>
+          <div class="ctr-main">
+            <button class="skip" id="prevBtn" type="button" aria-label="이전 곡"><svg viewBox="0 0 24 24"><path d="M7 6h2v12H7zM18 6v12l-9-6z"/></svg></button>
+            <button class="pbtn" id="playBtn" type="button" aria-label="재생"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></button>
+            <button class="skip" id="nextBtn" type="button" aria-label="다음 곡"><svg viewBox="0 0 24 24"><path d="M15 6h2v12h-2zM6 6v12l9-6z"/></svg></button>
+          </div>
+          <div class="ctr-side right" id="ctrRight">
+            <span class="lauth-slot lauth-slot-re" id="trackUp"></span>
+            <div class="vizpick" id="vizPick"></div>
+          </div>
+        </div>
+      </div>
+
+      <p class="note" id="note" style="margin-top:22px"></p>
+      <dl class="meta" id="meta"></dl>
+      <div class="lic">
+        <span class="licbadge" id="lic"><i></i>—</span>
+        <a class="srclink" id="srclink" href="#" target="_blank" rel="noopener">원본 아카이브 ↗</a>
+      </div>
+      <div id="lyrics"></div>
+      <div id="magLinks"></div>
+
+      <div class="panel-next">
+        <div class="ph"><span>같은 선반의 다음 곡</span><span id="nextCount"></span></div>
+        <div id="nextList"></div>
+      </div>
+    </div>
+  </div>

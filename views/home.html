@@ -1,0 +1,154 @@
+<section class="hero" id="deck">
+    <div class="deck">
+      <div class="deck-head">
+        <div>
+          <div class="eyebrow now-eyebrow"><span class="badge">오늘의 음반</span><span id="heroDate">—</span></div>
+          <h1 class="now-title" id="heroTitle">—</h1>
+          <p class="now-sub" id="heroSub"></p>
+        </div>
+      </div>
+
+      <div class="turntable" id="turntable">
+        <div class="platter"></div>
+        <div class="disc" id="disc">
+          <div class="label" id="heroLabel"></div>
+        </div>
+        <div class="spindle"></div>
+        <svg class="tonearm" id="tonearm" viewBox="0 0 220 300" aria-hidden="true">
+          <circle cx="176" cy="42" r="27" fill="#CFC6B4"/>
+          <circle cx="176" cy="42" r="27" fill="none" stroke="#7C7260" stroke-width="1.4"/>
+          <circle cx="176" cy="42" r="12" fill="#8E8471"/>
+          <circle cx="176" cy="42" r="4" fill="#3A342A"/>
+          <path d="M170 58 L136 176 L118 214" stroke="#B9AF9B" stroke-width="7" stroke-linecap="round" fill="none"/>
+          <path d="M170 58 L136 176 L118 214" stroke="#EDE6D6" stroke-width="2" stroke-linecap="round" fill="none" opacity=".7"/>
+          <g transform="translate(108,214) rotate(24)">
+            <rect x="-9" y="-6" width="30" height="17" rx="3" fill="#2A2620"/>
+            <rect x="14" y="-3" width="16" height="11" rx="2" fill="#CFC6B4"/>
+            <circle cx="18" cy="8" r="1.6" fill="#F6F1E6"/>
+          </g>
+          <rect x="166" y="14" width="20" height="10" rx="3" fill="#7C7260"/>
+        </svg>
+      </div>
+      <p class="plinth-note" id="plinthNote">원반을 올리는 중…</p>
+
+      <canvas class="spectrum" id="spectrum" aria-hidden="true"></canvas>
+
+      <!-- 일반 음원 사이트 순서 — 진행 바가 위, 그 아래 가운데에 재생 컨트롤.
+           가운데: ♥ 좋아요 · 👎 별로예요 · 이전 · 재생 · 다음 · 👍 추천해요 -->
+      <div class="pbar">
+        <div class="seekline">
+          <span class="time" id="tNow" aria-live="polite">0:00</span>
+          <input class="seek" id="seek" type="range" min="0" max="1000" value="0" aria-label="재생 위치">
+          <span class="time end" id="tDur">0:00</span>
+        </div>
+        <div class="controls">
+          <div class="ctr-side left">
+            <span class="lauth-slot" id="heroLike"></span>
+            <span class="lauth-slot" id="heroDown" data-lm-skip></span>
+          </div>
+          <div class="ctr-main">
+            <button class="skip" id="prevBtn" type="button" aria-label="이전 곡">
+              <svg viewBox="0 0 24 24"><path d="M7 6h2v12H7zM18 6v12l-9-6z"/></svg>
+            </button>
+            <button class="pbtn" id="playBtn" type="button" aria-label="재생">
+              <svg id="playIcon" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>
+            </button>
+            <button class="skip" id="nextBtn" type="button" aria-label="다음 곡">
+              <svg viewBox="0 0 24 24"><path d="M15 6h2v12h-2zM6 6v12l9-6z"/></svg>
+            </button>
+          </div>
+          <div class="ctr-side right">
+            <span class="lauth-slot" id="heroUp"></span>
+            <!-- 파형 선택 — player.html 과 같은 자리(따봉 오른쪽, 재생 버튼 우측) -->
+            <div class="vizpick" id="vizPick"></div>
+            <label class="vol">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 9h3l4-3v12l-4-3H4z"/><path d="M15.5 8.5a5 5 0 010 7"/></svg>
+              <input type="range" id="vol" min="0" max="100" value="90" aria-label="음량">
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="frame-row">
+        <span class="lbl">액자 모드</span>
+        <a class="frame-go" id="frameGo" href="frame.html?list=daily&go=1">
+          <svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z"/></svg>
+          오늘의 12곡 전체화면
+        </a>
+        <div class="theme-pick" id="themePick">
+          <a href="#" data-theme="lp">LP 턴테이블</a>
+          <a href="#" data-theme="mood">감성 배경</a>
+          <a href="#" data-theme="wave">파동·해설</a>
+        </div>
+      </div>
+    </div>
+
+    <aside class="panel" id="panel" aria-live="polite"></aside>
+  </section>
+
+  <!-- 자동 믹스 — 👍 취향과 ♥ 좋아요, 전체 장르 + 장르별 (YouTube Music 스타일) -->
+  <section class="band" id="mixes">
+    <div class="band-head">
+      <div>
+        <div class="eyebrow"><i class="dot"></i>MIXES · 자동 믹스</div>
+        <h2>나를 위한 믹스</h2>
+        <p>👍 추천해요 취향(장르·템포·보컬·BPM·시대 등)과 ♥ 좋아요한 곡에서 만든 믹스입니다. 카드를 누르면 바로 재생됩니다.</p>
+      </div>
+      <a class="all" href="taste.html">내 취향 보기</a>
+    </div>
+    <div id="mixRoot" class="mixwrap"><p class="mix-load">믹스를 준비하는 중…</p></div>
+  </section>
+
+  <!-- 오늘의 추천 — 매일 날짜 시드로 새 조합 -->
+  <section class="band" id="today">
+    <div class="band-head">
+      <div>
+        <div class="eyebrow daily-eyebrow"><i class="dot"></i><span id="todayLabel">오늘의 추천</span><span class="dchip" id="todayChip">매일 새로</span><span class="lm-info" tabindex="0" role="button" aria-label="오늘의 추천 안내" data-tip="한국 시각 날짜로 매일 새 조합을 고릅니다. 같은 날 새로고침해도 오늘의 목록은 그대로, 내일 0시에 새로 바뀝니다."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span></div>
+        <h2>오늘의 추천</h2>
+      </div>
+      <button class="btn" type="button" id="playToday">
+        <svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>오늘의 12곡 재생
+      </button>
+    </div>
+
+    <div class="rail" id="todayRail"></div>
+
+    <div class="today-cards">
+      <article class="tcard" id="todayComposer"></article>
+      <article class="tcard" id="todayPlaylist"></article>
+      <a class="tcard artcard" id="todayArt" href="frame.html?list=daily"></a>
+    </div>
+  </section>
+
+  <!-- 오늘의 테마 선반 — 열 개 중 셋 -->
+  <section class="band" id="shelves">
+    <div class="band-head">
+      <div>
+        <h2>오늘의 테마 선반</h2>
+        <p id="shelfNote">테마 선반 열 개 중 오늘은 세 개. 각 선반의 곡도 날마다 조금씩 달라집니다.</p>
+      </div>
+      <a class="all" href="genres.html#shelves">선반 전체 보기</a>
+    </div>
+    <div id="shelfHolder"></div>
+  </section>
+
+  <!-- 더 둘러보기 -->
+  <section class="band" id="more">
+    <div class="moreband">
+      <a class="moretile" href="genres.html">
+        <span class="eyebrow">GENRES · 장르</span>
+        <h3>국악에서 한국 인디까지,<br>앰비언트에서 시네마틱까지</h3>
+        <span class="go">장르 둘러보기 →</span>
+      </a>
+      <a class="moretile" href="playlists.html">
+        <span class="eyebrow">PLAYLISTS · 플레이리스트</span>
+        <h3>시간과 자리로 고른<br>열두 개의 선반</h3>
+        <span class="go">플레이리스트 보기 →</span>
+      </a>
+      <a class="moretile" href="magazine.html">
+        <span class="eyebrow">MAGAZINE · 읽을거리</span>
+        <h3>읽다가, 듣다가</h3>
+        <span class="go">읽을거리 보기 →</span>
+      </a>
+    </div>
+  </section>

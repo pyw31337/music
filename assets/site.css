@@ -911,3 +911,89 @@ html[data-theme="dark"] .ai-badge{ color:#C4C4CA; }
 .lm-info:hover::after,.lm-info:focus-visible::after,.lm-info.tip-open::after{transform:translate(calc(-50% + var(--tip-dx,0px)),0)}
 .lm-info.tip-below::after{bottom:auto;top:100%;transform:translate(calc(-50% + var(--tip-dx,0px)),-2px)}
 .lm-info.tip-below:hover::after,.lm-info.tip-below:focus-visible::after,.lm-info.tip-below.tip-open::after{transform:translate(calc(-50% + var(--tip-dx,0px)),0)}
+
+/* ================= 2026-12-17 추가: DJ LP 턴테이블 · 자동 믹스 · 마이페이지 ================= */
+.disc{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.disc.scratching{animation:none!important;cursor:grabbing}
+
+/* 유튜브 뮤직식 자동 믹스 카드 — 👍 취향 믹스 · ♥ 좋아요 믹스 (전체 + 장르별) */
+.mixwrap{display:flex;flex-direction:column;gap:22px}
+.mix-axis{display:flex;flex-direction:column;gap:10px}
+.mix-axis-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px}
+.mix-axis-t{font-weight:800;font-size:16px;color:var(--ink)}
+.mix-axis-s{font-size:12px;color:var(--muted)}
+.mix-rail{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 12px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.mixcard{flex:0 0 188px;display:flex;flex-direction:column;gap:9px;scroll-snap-align:start;min-width:0}
+.mix-art{position:relative;display:block;width:100%;aspect-ratio:1;border-radius:14px;overflow:hidden;border:1px solid var(--rule);background:var(--paper-2);padding:0;cursor:pointer}
+.mix-collage{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;width:100%;height:100%;gap:1px;background:var(--rule)}
+.mix-face{position:relative;display:block;overflow:hidden;background:var(--paper-2)}
+.mix-face .cover-img,.mix-face .cover-gen{width:100%;height:100%;object-fit:cover}
+.mix-face .cover-gen{font-size:7px;letter-spacing:0}
+.mix-face .cg-ini{font-size:18px}
+.mix-face .cg-imp,.mix-face .cg-rule,.mix-face .cg-name{display:none}
+.mix-face-empty{display:flex;align-items:center;justify-content:center;font-size:26px;color:var(--muted)}
+.mix-play{position:absolute;right:10px;bottom:10px;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--ink);color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.28);transition:transform .15s}
+.mix-play svg{width:20px;height:20px;fill:currentColor}
+.mix-art:hover .mix-play,.mix-art:focus-visible .mix-play{transform:scale(1.08)}
+.mix-meta{display:flex;flex-direction:column;gap:2px;min-width:0}
+.mix-title{font-size:14px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mix-sub{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mix-kind{font-size:12px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mixcard.taste .mix-kind{color:var(--accent)}
+.mix-guest{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:640px){.mix-guest{grid-template-columns:1fr}.mixcard{flex-basis:150px}.mix-play{width:34px;height:34px}}
+.mix-guest-card{display:flex;flex-direction:column;gap:6px;padding:18px;border:1px solid var(--rule);border-radius:14px;background:var(--paper-3);color:var(--ink);text-decoration:none}
+.mix-guest-card b{font-size:15px}
+.mix-guest-card p{font-size:13px;color:var(--muted);line-height:1.55;margin:0}
+.mix-guest-card .btn{align-self:flex-start;margin-top:6px}
+.mix-hint,.mix-load,.mix-empty{font-size:13px;color:var(--muted);margin:0;padding:8px 0}
+
+/* 마이페이지 — 취향 내역(👍/👎 수정) · 좋아요 · 최근 본 */
+.mehead{display:flex;flex-direction:column;gap:10px;padding:26px 0 6px}
+.mehead h1{font-size:28px;font-weight:800;letter-spacing:-.02em;margin:0}
+.menote{font-size:13px;line-height:1.6;color:var(--muted);margin:0;max-width:84ch}
+.metabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;border-bottom:1px solid var(--rule);padding-bottom:12px}
+.metabs button{font:inherit;font-size:13px;font-weight:600;padding:8px 14px;border-radius:999px;border:1px solid var(--rule);background:transparent;color:var(--ink-2);cursor:pointer}
+.metabs button[aria-selected="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.me-root{padding:16px 0 40px}
+.me-taste{border:1px solid var(--rule);border-radius:14px;padding:16px;margin-bottom:18px;background:var(--paper-3)}
+.me-taste-h{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.me-taste-h b{font-size:14px}.me-taste-h span{font-size:12px;color:var(--muted)}
+.me-tbars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 20px}
+.me-tbar{display:grid;grid-template-columns:minmax(0,9em) 1fr auto;gap:8px;align-items:center;font-size:12px}
+.me-tbar .k{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-2)}
+.me-tbar .track{height:6px;border-radius:99px;background:var(--rule);overflow:hidden}
+.me-tbar .track i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.me-tbar .v{color:var(--muted)}
+.me-tneg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px;font-size:12px;color:var(--muted)}
+.me-tneg em{font-style:normal;padding:3px 8px;border-radius:999px;border:1px solid var(--rule);color:var(--ink-2)}
+.me-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.me-row{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--rule)}
+.me-row:first-child{border-top:0}
+.me-link{display:flex;align-items:center;gap:12px;min-width:0;flex:1;text-decoration:none;color:inherit}
+.me-art{width:52px;height:52px;flex:0 0 52px;border-radius:8px;overflow:hidden;background:var(--paper-2);position:relative;display:block}
+.me-art img,.me-art .cover-img,.me-art .cover-gen{width:100%;height:100%;object-fit:cover}
+.me-art .cover-gen{font-size:8px}
+.me-art .cg-ini{font-size:16px}
+.me-tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+.me-tx b{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.me-sub{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.me-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.me-tags em{font-style:normal;font-size:11px;padding:2px 7px;border-radius:999px;border:1px solid var(--rule);color:var(--muted);white-space:nowrap}
+.me-k{font-size:11px;font-weight:700;letter-spacing:.01em}
+.me-k.up{color:var(--accent)} .me-k.down{color:#9a5b4a} .me-k.like{color:#b2414a}
+.me-prefctl{display:flex;gap:6px;flex:0 0 auto;align-items:center}
+.me-pb{font:inherit;font-size:16px;line-height:1;width:38px;height:38px;border-radius:50%;border:1px solid var(--rule);background:transparent;cursor:pointer;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;padding:0}
+.me-pb.clear{width:auto;padding:0 12px;font-size:12px;font-weight:600;border-radius:999px}
+.me-pb.on.up{background:#e7f1ef;border-color:var(--accent);color:var(--accent)}
+.me-pb.on.down{background:#f6ece8;border-color:#9a5b4a;color:#9a5b4a}
+.me-pb:hover{border-color:var(--ink-2)}
+.me-empty{border:1px solid var(--rule);border-radius:14px;padding:24px;text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center}
+.me-empty b{font-size:15px}.me-empty p{font-size:13px;color:var(--muted);margin:0;line-height:1.6}
+@media(max-width:640px){
+  .me-row{flex-wrap:wrap}
+  .me-prefctl{width:100%;justify-content:flex-end}
+  .me-tbars{grid-template-columns:1fr}
+}
+
+.tonearm{pointer-events:none}

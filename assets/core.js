@@ -129,6 +129,8 @@
   }
 
   L.loadFeatured = async function () {
+    if (L._featuredPromise) return L._featuredPromise;
+    L._featuredPromise = (async () => {
     try {
       const ctl = typeof AbortController === 'function' ? new AbortController() : null;
       const timer = ctl ? setTimeout(() => ctl.abort(), 12000) : 0;
@@ -147,8 +149,12 @@
       }
       return L.featured;
     } catch (e) { return []; }
+    })();
+    return L._featuredPromise;
   };
   L.loadAll = async function () {
+    if (L._allPromise) { await L._allPromise; return L.tracks; }
+    L._allPromise = (async () => {
     try {
       const ctl = new AbortController();
       const timer = setTimeout(() => ctl.abort(), 15000);
@@ -162,6 +168,33 @@
       if (!L.ready) await L.loadFeatured();
       return L.tracks;
     }
+    })();
+    await L._allPromise;
+    return L.tracks;
+  };
+
+  /* ---------------- 곡 분석 메타데이터 (data/analysis.json.gz) ----------------
+     장르·국가·언어·보컬·BPM(템포)·음색·악기·무드·키워드 — 취향(👍/👎) 가중치의 축이다. */
+  L.analysis = L.analysis || {};
+  L.analysisReady = false;
+  L.loadAnalysis = function () {
+    if (L._analysisPromise) return L._analysisPromise;
+    L._analysisPromise = (async () => {
+      try {
+        const r = await fetch('data/analysis.json.gz?v=' + (L.cacheKey || '1'));
+        if (!r.ok) throw new Error('analysis ' + r.status);
+        const ds = new DecompressionStream('gzip');
+        const j = await new Response(r.body.pipeThrough(ds)).json();
+        L.analysis = j.tracks || {};
+      } catch (e) {
+        try { L.analysis = (await (await fetch('data/analysis.json?v=1')).json()).tracks || {}; }
+        catch (e2) { L.analysis = L.analysis || {}; }
+      }
+      L.analysisReady = true;
+      try { window.dispatchEvent(new CustomEvent('lm:analysis')); } catch (e) { /* 무시 */ }
+      return L.analysis;
+    })();
+    return L._analysisPromise;
   };
 
   /* ---------------- 렛츠아트 피드 (ESSENTIAL 배경) ---------------- */
@@ -302,13 +335,20 @@
       this.analyser = null; this.playing = false; this.t = 0; this.seed = Math.random() * 100;
       this._fade = 1;
       this.resize();
-      window.addEventListener('resize', () => this.resize());
+      this.dead = false;
+      this._ac = (typeof AbortController === 'function') ? new AbortController() : null;
+      const sig = this._ac ? { signal: this._ac.signal } : undefined;
+      window.addEventListener('resize', () => { if (!this.dead) this.resize(); }, sig);
       document.addEventListener('lm:vizstyle', (e) => {
         const id = e.detail && e.detail.style;
         if (id && id !== this.style) this.setStyle(id);
-      });
+      }, sig);
       this.loop = this.loop.bind(this);
       requestAnimationFrame(this.loop);
+    }
+    dispose() {
+      this.dead = true;
+      if (this._ac) { try { this._ac.abort(); } catch (e) { /* 무시 */ } }
     }
     resize() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -370,6 +410,7 @@
       return null;
     }
     loop(ts) {
+      if (this.dead || !this.c.isConnected) { this.dispose(); return; }
       const dt = Math.min(0.05, (ts - (this._last || ts)) / 1000);
       this._last = ts;
       this.t += dt * (this.playing ? 1 : 0.22);
@@ -710,7 +751,8 @@
         console.warn('analyser unavailable', e);
       }
     }
-    use(v) { this.viz.push(v); if (this.analyser) v.attach(this.analyser); return v; }
+    use(v) { this.viz.push(v); if (this.analyser && v.attach) v.attach(this.analyser); return v; }
+    off(ev, fn) { const a = this.listeners[ev]; if (!a) return; const i = a.indexOf(fn); if (i >= 0) a.splice(i, 1); }
     async play(id, queueIds) {
       if (queueIds && queueIds.length) {
         this.setQueue(queueIds, Math.max(0, queueIds.indexOf(id)));
@@ -724,6 +766,7 @@
       if (this._loadedId !== t.id) {
         if (t.cors === false) this.audio.removeAttribute('crossorigin');
         else if (!/nocors/.test(location.search)) this.audio.crossOrigin = 'anonymous';
+        try { this.audio.playbackRate = 1; } catch (e) { /* 무시 */ }
         this.audio.src = t.stream;
         this._loadedId = t.id;
         this._failAttempts = 0;
@@ -783,6 +826,151 @@
   }
   L.Player = Player;
   L.player = new Player();
+
+  /* ---------------- 비선호(👎) → 바로 다음 곡 ----------------
+     플레이어 UI([data-lm-skip]: 메인 히어로·곡 플레이어·미니플레이어)의 👎 별로예요를 눌러
+     지금 듣는 곡이 '새로' 비선호가 되면, 취향 기록을 남기면서 바로 다음 곡으로 넘어가 재생한다.
+     이미 비선호인 곡에서 다시 눌러 취소(토글 해제)할 때는 넘기지 않는다.
+     (window 캡처 단계로 먼저 눌림을 기억해 두고, lets-auth가 취향을 기록하며 보내는
+      lets:prefs에서 실제로 -1이 되었을 때만 다음 곡으로 넘긴다.) */
+  (function () {
+    let pending = null;
+    window.addEventListener('click', (e) => {
+      /* 👍/👎 어느 버튼이든 누르기 직전에 최신 세부 메타데이터 태그로 갱신한다 —
+         lets-auth가 이 data-lets-tags 를 취향 프로필(/me/preferences)에 저장한다. */
+      const any = e.target && e.target.closest ? e.target.closest('[data-re] [data-re-val]') : null;
+      if (any) {
+        const h = any.closest('[data-re]');
+        const tid = h && h.dataset.re;
+        const tr = tid && L.byId[tid];
+        if (tr && h) h.dataset.letsTags = L.trackTags(tr).join(',');
+      }
+      const btn = e.target && e.target.closest ? e.target.closest('[data-lm-skip] [data-re] [data-re-val="-1"]') : null;
+      const host = btn && btn.closest('[data-re]');
+      const id = host && host.dataset.re;
+      const A = window.LetsAuth;
+      pending = btn && id && A ? { id, wasDown: A.prefValue(id) === -1, canSave: !!A.token } : null;
+    }, true);
+    document.addEventListener('lets:prefs', () => {
+      if (!pending) return;
+      const p = pending; pending = null;
+      if (!p.canSave || p.wasDown) return;
+      const A = window.LetsAuth;
+      if (!A || A.prefValue(p.id) !== -1) return;
+      const P = L.player;
+      if (!P || !P.current || P.current.id !== p.id) return;
+      if (P.queue.length < 2) return; // 다음 곡이 없으면 같은 곡을 다시 틀지 않는다
+      P.next();
+    });
+  })();
+
+  /* ---------------- DJ 스타일 LP 턴테이블 조작 (터치·마우스 포인터) ----------------
+     LP판을 누르고 돌리면 atan2 각도 변화만큼 LP가 회전하고,
+       · 시계방향(정방향) → 회전 속도에 따라 playbackRate 가속 + 앞으로 탐색
+       · 반시계방향(역방향) → currentTime 뒤로 되감기 스크럽(스트리밍 폴백)
+       · 누르고 멈춘(홀드) → 일시정지·감속 / 손을 떼면 1.0x로 이어서 재생 */
+  L.bindTurntable = function (el, opts) {
+    if (!el || el._lmTT) return;
+    el._lmTT = true;
+    const P = L.player;
+    const disc = el.querySelector('.disc') || el;
+    const SPIN_SEC = 5.4;
+    let drag = null, angleDeg = 0, raf = 0;
+    const angleAt = (x, y, cx, cy) => Math.atan2(y - cy, x - cx) * 180 / Math.PI;
+    const norm = (d) => ((d + 540) % 360) - 180;
+    const setRate = (r) => { try { if (Math.abs(P.audio.playbackRate - r) > 0.001) P.audio.playbackRate = r; } catch (e) { /* 무시 */ } };
+    const applyRot = () => { disc.style.transform = 'rotate(' + angleDeg.toFixed(2) + 'deg)'; };
+
+    function onDown(e) {
+      if (e.button != null && e.button !== 0) return;
+      if (!P.current || !P.current.stream) return;
+      e.preventDefault();
+      const r = disc.getBoundingClientRect();
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      const a = angleAt(e.clientX, e.clientY, cx, cy);
+      angleDeg = parseFloat(disc.dataset.lmAngle || '0') || 0;
+      drag = { id: e.pointerId, cx, cy, lastAngle: a, lastT: performance.now(), prevT: performance.now(), wasPlaying: !P.audio.paused, startedPlaying: false, vel: 0 };
+      try { disc.setPointerCapture(e.pointerId); } catch (_) { /* 무시 */ }
+      disc.classList.add('scratching');
+      el.classList.add('scratching');
+      /* 누르는 동안은 회전을 멈춘다(홀드) */
+      if (!P.audio.paused) P.audio.pause();
+      setRate(1);
+      applyRot();
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(tick);
+    }
+
+    function onMove(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      e.preventDefault();
+      const now = performance.now();
+      const a = angleAt(e.clientX, e.clientY, drag.cx, drag.cy);
+      const d = norm(a - drag.lastAngle);
+      if (!d) return;
+      drag.lastAngle = a;
+      const dt = Math.max(0.008, (now - drag.prevT) / 1000);
+      drag.prevT = now; drag.lastT = now;
+      angleDeg += d;
+      disc.dataset.lmAngle = angleDeg.toFixed(2);
+      applyRot();
+      const vel = d / dt; // deg/s — 양수 = 시계방향
+      drag.vel = drag.vel * 0.45 + vel * 0.55;
+      if (drag.vel > 25) {
+        /* 정방향: 속도에 따른 playbackRate 가속 + 앞으로 탐색 */
+        if (P.audio.paused) { drag.startedPlaying = true; P.audio.play().catch(() => {}); }
+        setRate(Math.max(0.5, Math.min(4, 0.6 + drag.vel / 120)));
+        if (drag.vel > 240 && isFinite(P.audio.duration)) {
+          P.audio.currentTime = Math.min(Math.max(0, P.audio.duration - 0.25), P.audio.currentTime + Math.min(0.2, (drag.vel - 240) / 2400));
+        }
+      } else if (drag.vel < -25) {
+        /* 역방향: 뒤로 되감기 스크럽 (CORS·스트리밍 제약에도 모든 곡에서 동작하는 폴백) */
+        if (!P.audio.paused) P.audio.pause();
+        setRate(1);
+        P.audio.currentTime = Math.max(0, P.audio.currentTime + d * 0.03);
+      } else {
+        setRate(1);
+      }
+    }
+
+    function tick(now) {
+      if (!drag) { raf = 0; return; }
+      const idle = now - drag.lastT;
+      if (idle > 90) {
+        /* 손이 멈춰 있으면(홀드) 속도를 줄이고 재생을 멈춘다 */
+        drag.vel *= 0.82;
+        if (drag.vel > 30) setRate(Math.max(0.4, 0.6 + drag.vel / 120));
+        else if (drag.vel < -30) { if (!P.audio.paused) P.audio.pause(); }
+        else {
+          drag.vel = 0; setRate(1);
+          if (!P.audio.paused) P.audio.pause();
+        }
+      }
+      raf = requestAnimationFrame(tick);
+    }
+
+    function onUp(e) {
+      if (!drag || (e && e.pointerId != null && e.pointerId !== drag.id)) return;
+      const wasPlaying = drag.wasPlaying || drag.startedPlaying;
+      cancelAnimationFrame(raf); raf = 0;
+      try { disc.releasePointerCapture(drag.id); } catch (_) { /* 무시 */ }
+      disc.classList.remove('scratching');
+      el.classList.remove('scratching');
+      drag = null;
+      disc.dataset.lmAngle = angleDeg.toFixed(2);
+      disc.style.transform = '';
+      /* 시각 회전을 이어받아 CSS 회전 애니메이션을 그 각도부터 재개한다 */
+      disc.style.animationDelay = (-(angleDeg / 360) * SPIN_SEC) + 's';
+      setRate(1);
+      if (wasPlaying && P.current) { try { P.play(); } catch (e) { /* 무시 */ } }
+    }
+
+    disc.addEventListener('pointerdown', onDown);
+    disc.addEventListener('pointermove', onMove);
+    disc.addEventListener('pointerup', onUp);
+    disc.addEventListener('pointercancel', onUp);
+    disc.addEventListener('lostpointercapture', (e) => { if (drag && e.pointerId === drag.id) onUp(e); });
+  };
 
   /* ---------------- 테마 선반 ---------------- */
   const inG = (t, ...names) => names.includes(t.genreKo);
@@ -1062,19 +1250,175 @@
   };
   L.dailyReset = function () { L._daily = null; };
 
+  /* ---------------- 유튜브 뮤직식 자동 믹스 (전체 + 장르별) ----------------
+     👍 취향 믹스 — 추천해요/별로예요의 분석 메타데이터(장르·템포·보컬·BPM·시대·악기·키워드) 가중치
+     ♥ 좋아요 믹스 — 하트(♥)로 모은 곡의 결에서 이어지는 믹스
+     두 축 모두 전체 장르 통합 + 장르별 카드를 만들고, 카드마다 바로 재생할 수 있는 곡 목록(ids)을 가진다. */
+  const MIX_W = { g: 1.0, co: 0.55, la: 0.6, vo: 0.8, ti: 0.5, in: 0.75, kw: 0.85, mo: 0.7, bpm: 0.5 };
+  L.tasteWeightMap = function (prefs) {
+    const lr = {}, dr = {};
+    let up = 0, down = 0;
+    Object.keys(prefs || {}).forEach((key) => {
+      const r = prefs[key];
+      const id = key.indexOf('music:') === 0 ? key.slice(6) : key;
+      const v = r && typeof r === 'object' ? r.value : r;
+      const an = L.analysis && L.analysis[id];
+      if (!an || (v !== 1 && v !== -1)) return;
+      if (v === 1) up++; else down++;
+      L.facetsOf(an).forEach((f) => {
+        if (v === 1) lr[f] = (lr[f] || 0) + 1; else dr[f] = (dr[f] || 0) + 1;
+      });
+    });
+    const wmap = {};
+    Object.keys(Object.assign({}, lr, dr)).forEach((f) => {
+      const w = ((lr[f] || 0) / Math.max(1, up)) - 0.65 * ((dr[f] || 0) / Math.max(1, down));
+      const W = MIX_W[f.split(':')[0]] || 0.5;
+      if (Math.abs(w) > 0.0005) wmap[f] = w * W;
+    });
+    return { wmap, up, down };
+  };
+  L.buildMixes = function () {
+    const A = window.LetsAuth;
+    const res = { taste: null, likes: null };
+    const an = L.analysis || {};
+    const tracks = (L.tracks || []).filter((t) => t && t.stream);
+    const quality = L.quality || (() => 0);
+    const gOf = (t) => (an[t.id] && an[t.id].g) || t.genreKo || '기타';
+    const pickDiverse = (items, n, perGenre) => {
+      const sorted = items.slice().sort((a, b) => b.s - a.s);
+      const out = []; const seen = new Set(); const byG = {};
+      for (const x of sorted) {
+        const t = x.t; if (!t) continue;
+        const key = (t.album || t.title || t.id).toLowerCase().replace(/\s+/g, '');
+        if (seen.has(key)) continue;
+        const g = gOf(t);
+        if (perGenre && (byG[g] || 0) >= perGenre) continue;
+        seen.add(key); byG[g] = (byG[g] || 0) + 1; out.push(t.id);
+        if (out.length >= n) break;
+      }
+      return out;
+    };
+    const prefs = (A && A.prefs) || {};
+    const likedSet = {};
+    Object.keys(prefs).forEach((k) => {
+      const r = prefs[k]; const v = r && typeof r === 'object' ? r.value : r;
+      const id = k.indexOf('music:') === 0 ? k.slice(6) : k;
+      if (v === -1) likedSet[id] = -1; else if (v === 1) likedSet[id] = 1;
+    });
+
+    /* 👍 취향 믹스 */
+    if (A && A.token && L.analysisReady) {
+      const { wmap, up, down } = L.tasteWeightMap(prefs);
+      if (up > 0) {
+        const scored = []; const byGenre = new Map();
+        tracks.forEach((t) => {
+          const a = an[t.id]; if (!a || quality(t) <= -2 || likedSet[t.id] === -1) return;
+          let s = 0;
+          L.facetsOf(a).forEach((f) => { if (wmap[f]) s += wmap[f]; });
+          if (s <= 0) return;
+          const item = { t, s: s + quality(t) * 0.012 };
+          scored.push(item);
+          const g = gOf(t);
+          if (!byGenre.has(g)) byGenre.set(g, []);
+          byGenre.get(g).push(item);
+        });
+        scored.sort((a, b) => b.s - a.s);
+        const overall = pickDiverse(scored, 30, 3);
+        const upGenres = new Set();
+        Object.keys(likedSet).forEach((id) => { if (likedSet[id] === 1 && an[id]) upGenres.add(an[id].g || (L.byId[id] && L.byId[id].genreKo) || '기타'); });
+        const genres = Array.from(byGenre.keys())
+          .map((g) => ({ g, w: wmap['g:' + g] || 0, fav: upGenres.has(g), items: byGenre.get(g) }))
+          .filter((x) => x.w > 0 || x.fav)
+          .sort((a, b) => (b.w + (b.fav ? 0.05 : 0)) - (a.w + (a.fav ? 0.05 : 0)) || b.items.length - a.items.length)
+          .slice(0, 4)
+          .map((x) => ({ genre: x.g, title: x.g + ' 취향 믹스', ids: pickDiverse(x.items, 20, 20), w: x.w }))
+          .filter((x) => x.ids.length >= 4);
+        if (overall.length) res.taste = { up, down, overall: { title: '👍 취향 믹스', sub: `추천해요 ${up}곡 · 별로예요 ${down}곡의 장르·템포·보컬·BPM·시대를 학습한 믹스`, ids: overall }, genres };
+      }
+    }
+
+    /* ♥ 좋아요 믹스 */
+    if (A && A.token) {
+      const likeIds = [];
+      Object.keys(A.likes || {}).forEach((k) => { if (k.indexOf('music:') === 0) { const id = k.slice(6); if (L.byId[id]) likeIds.push(id); } });
+      if (likeIds.length) {
+        const wl = {};
+        likeIds.forEach((id) => { const a = an[id]; if (!a) return; L.facetsOf(a).forEach((f) => { wl[f] = (wl[f] || 0) + 1; }); });
+        const scored = [];
+        tracks.forEach((t) => {
+          const a = an[t.id]; if (!a || quality(t) <= -2 || likedSet[t.id] === -1) return;
+          let s = 0;
+          L.facetsOf(a).forEach((f) => { if (wl[f]) s += (wl[f] / likeIds.length) * (MIX_W[f.split(':')[0]] || 0.5); });
+          if (s > 0) scored.push({ t, s: s + quality(t) * 0.005 });
+        });
+        scored.sort((a, b) => b.s - a.s);
+        const likedSetIds = new Set(likeIds);
+        const similar = pickDiverse(scored.filter((x) => !likedSetIds.has(x.t.id)), 30, 3);
+        const overall = likeIds.slice(0, 40).concat(similar).slice(0, 30);
+        const byG = new Map();
+        likeIds.forEach((id) => { const g = (an[id] && an[id].g) || (L.byId[id] && L.byId[id].genreKo) || '기타'; if (!byG.has(g)) byG.set(g, []); byG.get(g).push(id); });
+        const genres = Array.from(byG.keys())
+          .sort((a, b) => byG.get(b).length - byG.get(a).length)
+          .slice(0, 4)
+          .map((g) => {
+            const base = byG.get(g).slice();
+            const more = scored.filter((x) => gOf(x.t) === g && !likedSetIds.has(x.t.id));
+            const extra = pickDiverse(more, Math.max(0, 20 - base.length), 20);
+            return { genre: g, title: g + ' 좋아요 믹스', ids: base.concat(extra).slice(0, 20), liked: base.length };
+          })
+          .filter((x) => x.ids.length >= 3);
+        res.likes = { count: likeIds.length, overall: { title: '♥ 좋아요 믹스', sub: `좋아요한 ${likeIds.length}곡에서 이어지는 믹스`, ids: overall }, genres };
+      }
+    }
+    return res;
+  };
+
   /* ---------------- 좋아요(♥)와 취향(👍/👎) — 모든 화면 공용 ----------------
      ♥ 좋아요 = 마이페이지에 모으는 목록(스크랩). 👍 추천해요 · 👎 별로예요 = 취향을 배우는 표시.
      두 버튼은 모양(하트/따봉)·색·툴팁으로 구분하고, 같은 카드 안에 나란히 둔다. */
+  const TAG_COUNTRY = { KR: '대한민국', US: '미국', GB: '영국', DE: '독일', FR: '프랑스', IT: '이탈리아', AT: '오스트리아', RU: '러시아', PL: '폴란드', CZ: '체코', HU: '헝가리', NO: '노르웨이', FI: '핀란드', ES: '스페인', DK: '덴마크', SE: '스웨덴', BR: '브라질', AR: '아르헨티나', JP: '일본', CN: '중국', IN: '인도', UA: '우크라이나', IE: '아일랜드', MX: '멕시코', CU: '쿠바' };
+  const TAG_LANG = { ko: '한국어', en: '영어', it: '이탈리아어', fr: '프랑스어', de: '독일어', ru: '러시아어', es: '스페인어', la: '라틴어', el: '그리스어' };
+  const TAG_VOCAL = { m: '남성 보컬', f: '여성 보컬', x: '합창·혼성', none: '기악' };
+  /* 곡의 취향 태그 — 장르·시대·보컬·템포·비트(BPM)·언어·국가·음색·무드·악기·키워드·작곡가.
+     👍 추천해요·👎 별로예요를 누르면 이 태그들이 취향 프로필의 가중치로 저장된다. */
   L.trackTags = function (t) {
     if (!t) return [];
-    const tags = [];
-    if (t.genreKo) tags.push('장르:' + t.genreKo);
-    if (t.country || t.region) tags.push('국가:' + (t.country || t.region));
-    if (t.lang) tags.push('언어:' + t.lang);
-    (t.moods || []).slice(0, 3).forEach((m) => { if (m) tags.push('무드:' + m); });
-    if (t.era) tags.push('시대:' + t.era);
-    if (t.composerKo || t.composer) tags.push('작곡:' + (t.composerKo || t.composer));
-    return tags;
+    const an = (L.analysis && L.analysis[t.id]) || null;
+    const out = [];
+    const add = (s) => { s = String(s || '').trim(); if (s && !out.includes(s)) out.push(s); };
+    add('장르:' + (t.genreKo || (an && an.g) || ''));
+    if (t.era) add('시대:' + t.era);
+    if (an && an.vo) add('보컬:' + (TAG_VOCAL[an.vo] || an.vo));
+    if (an && an.bpm) {
+      const bpm = Number(an.bpm);
+      add('템포:' + (bpm < 80 ? '느린 템포' : bpm < 120 ? '보통 템포' : '빠른 템포'));
+      add('비트:' + Math.floor(bpm / 10) * 10 + ' BPM대');
+    }
+    if (an && an.la && an.la !== 'UNK' && an.la !== 'none') add('언어:' + (TAG_LANG[an.la] || an.la));
+    else if (t.lang) add('언어:' + t.lang);
+    if (an && an.co && an.co !== 'UNK') add('국가:' + (TAG_COUNTRY[an.co] || an.co));
+    else if (t.country || t.region) add('국가:' + (t.country || t.region));
+    if (an && an.ti) add('음색:' + an.ti);
+    (t.moods || []).slice(0, 2).forEach((m) => add('무드:' + m));
+    if (an && an.in) an.in.slice(0, 2).forEach((x) => add('악기:' + x));
+    if (an && an.kw) an.kw.slice(0, 2).forEach((x) => add('키워드:' + x));
+    if (t.composerKo || t.composer) add('작곡:' + (t.composerKo || t.composer));
+    return out.slice(0, 16);
+  };
+  /* 분석 메타데이터를 취향 축(facet)으로 — 추천·믹스 점수 계산용 */
+  L.facetsOf = function (an) {
+    const out = [];
+    if (!an) return out;
+    if (an.g) out.push('g:' + an.g);
+    if (an.co && an.co !== 'UNK') out.push('co:' + an.co);
+    if (an.la && an.la !== 'UNK') out.push('la:' + an.la);
+    if (an.vo && an.vo !== 'UNK') out.push('vo:' + an.vo);
+    if (an.ti) out.push('ti:' + an.ti);
+    (an.in || []).forEach((x) => out.push('in:' + x));
+    (an.kw || []).forEach((x) => out.push('kw:' + x));
+    if (an.mo) out.push('mo:' + an.mo);
+    if (an.bpm) out.push('bpm:' + Math.floor(an.bpm / 10) * 10);
+    return out;
   };
   L.acts = function (t, opts = {}) {
     if (!window.LetsAuth || !t) return '';
@@ -1101,7 +1445,7 @@
       </div>
       <div class="mp-seek"><input type="range" min="0" max="1000" value="0" aria-label="재생 위치"><span class="mp-time">0:00</span></div>
       <span class="mp-like" data-mp="like"></span>
-      <span class="mp-re" data-mp="re"></span>
+      <span class="mp-re" data-mp="re" data-lm-skip></span>
       <div class="mp-ctl">
         <button type="button" data-mp="prev" aria-label="이전 곡"><svg viewBox="0 0 24 24"><path d="M7 6h2v12H7zM18 6v12l-9-6z"/></svg></button>
         <button type="button" class="mp-play" data-mp="play" aria-label="재생"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></button>

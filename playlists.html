@@ -1,53 +1,54 @@
 <!DOCTYPE html>
 <html lang="ko" data-lets-app="music" data-lets-nobell>
 <head>
+<script>
+/* LDS §18 — 외부 출처 이름 앞에 그 서비스의 심볼(자산이 있는 곳만) */
+const SRC_SYMBOL = [['Internet Archive', 'assets/brands/archive-org/symbol.png'], ['archive.org', 'assets/brands/archive-org/symbol.png']];
+const srcName = (v) => { const name = v || 'Internet Archive'; const hit = SRC_SYMBOL.find(([k]) => name.startsWith(k)); return hit ? `<span class="srcbrand"><img src="${hit[1]}" alt="" width="14" height="14" loading="lazy" onerror="this.remove()"><span>${LM.esc(name)}</span></span>` : LM.esc(name); };
+</script>
 <script>window.LETS_SEARCH={hide:'.searchbtn',more:'explore.html?q={q}'};</script>
 <script defer src="https://pyw31337.github.io/lets/sdk/lets-auth.js?v=20261215a"></script>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#F6F1E6">
 <title>플레이리스트 — 테마로 듣기 | 렛츠뮤직</title>
 <meta name="description" content="국악 산책부터 앰비언트 집중, 1920년대 재즈, 쇼팽의 밤까지. 렛츠뮤직이 고른 열두 개의 테마 플레이리스트.">
+<link rel="canonical" href="https://pyw31337.github.io/music/playlists.html">
 <link rel="stylesheet" href="https://pyw31337.github.io/lets/sdk/lds-tokens.css?v=1.0.0">
 <link rel="stylesheet" href="https://pyw31337.github.io/lets/sdk/lds-base.css?v=1.0.0">
 <link rel="stylesheet" href="assets/base.css?v=20261212a">
-<link rel="stylesheet" href="assets/site.css?v=20261212a">
+<link rel="stylesheet" href="assets/site.css?v=20261217b">
 <link rel="stylesheet" href="assets/lets-extras.css?v=20261212a">
-<!-- brand:brand-2026-12-07 -->
+<link rel="stylesheet" href="assets/lds-controls.css?v=20261212a">
+<link rel="stylesheet" href="assets/taste.css?v=20261212a">
+<link rel="stylesheet" href="assets/lets-auth.css">
 <link rel="icon" href="./favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
 <link rel="icon" type="image/png" sizes="48x48" href="./favicon-48.png">
 <link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="렛츠뮤직">
 <meta property="og:locale" content="ko_KR">
-<meta property="og:title" content="렛츠뮤직 · 턴테이블 라운지">
-<meta property="og:description" content="퍼블릭 도메인과 크리에이티브 커먼즈 음원을 한 자리에서 바로 듣는 음악 서비스.">
-<meta property="og:url" content="https://pyw31337.github.io/music/">
+<meta property="og:title" content="플레이리스트 — 테마로 듣기 | 렛츠뮤직">
+<meta property="og:description" content="국악 산책부터 앰비언트 집중, 1920년대 재즈, 쇼팽의 밤까지. 렛츠뮤직이 고른 열두 개의 테마 플레이리스트.">
+<meta property="og:url" content="https://pyw31337.github.io/music/playlists.html">
 <meta property="og:image" content="https://pyw31337.github.io/music/og-1200x630.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:type" content="image/png">
-<meta property="og:image:alt" content="렛츠뮤직 — 퍼블릭 도메인과 크리에이티브 커먼즈 음원을 한 자리에서 바로 듣는 음악 서비스.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="렛츠뮤직 · 턴테이블 라운지">
-<meta name="twitter:description" content="퍼블릭 도메인과 크리에이티브 커먼즈 음원을 한 자리에서 바로 듣는 음악 서비스.">
-<meta name="twitter:image" content="https://pyw31337.github.io/music/og-1200x630.png">
-<!-- /brand:brand-2026-12-07 -->
 </head>
 <body>
 
 <header class="top">
   <div class="top-in">
-    <a class="brand" href="index.html"><b>렛츠뮤직</b><span>VINYL ROOM</span></a>
+    <a class="brand" href="index.html" aria-label="렛츠뮤직 홈"><img class="brand-sym" src="favicon-64.png" alt="" width="22" height="22" decoding="async"><b>렛츠뮤직</b><span>VINYL ROOM</span></a>
     <nav aria-label="주요">
       <a href="explore.html">탐색</a>
       <a href="genres.html">장르</a>
-      <a href="playlists.html" aria-current="page">플레이리스트</a>
+      <a href="playlists.html">플레이리스트</a>
       <a href="frame.html">액자</a>
-      <a href="#" data-lauth="panel" title="내 활동·취향·설정">마이페이지</a>
+      <a href="me.html" data-lm-me>마이페이지</a>
     </nav>
     <span class="grow"></span>
     <span class="ticker"><i></i><span id="tickerText">카탈로그 불러오는 중</span></span>
@@ -60,261 +61,31 @@
     </button>
   </div>
   <div class="mobilenav" id="mobileNav">
-      <a href="explore.html">탐색</a>
-      <a href="genres.html">장르</a>
-      <a href="playlists.html" aria-current="page">플레이리스트</a>
-      <a href="frame.html">액자</a>
-      <a href="#" data-lauth="panel" title="내 활동·취향·설정">마이페이지</a>
+    <a href="explore.html">탐색</a>
+    <a href="genres.html">장르</a>
+    <a href="playlists.html">플레이리스트</a>
+    <a href="frame.html">액자</a>
+    <a href="me.html" data-lm-me>마이페이지</a>
   </div>
 </header>
 
-<main class="wrap">
-  <div class="pagehead split">
-    <div>
-      <div class="eyebrow">PLAYLISTS · 열두 개의 테마</div>
-      <h1>플레이리스트</h1>
-    </div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap">
-      <button class="btn" type="button" id="shuffleAll">
-        <svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>전체 섞어 듣기
-      </button>
-      <a class="btn ghost" href="frame.html?list=pl:gugak-walk&theme=lp&go=1">
-        <svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z"/></svg>액자로 열기
-      </a>
-    </div>
-  </div>
-
-  <section class="mypl-sec" id="mypl"></section>
-
-  <div class="subhead">
-    <div>
-      <div class="eyebrow daily-eyebrow"><i class="dot"></i><span id="plDate">오늘의 조합</span><span class="dchip">매일 새로</span></div>
-      <h2 class="subhead-h">테마 플레이리스트 12 <span class="lm-info" tabindex="0" role="button" aria-label="테마 플레이리스트 안내" data-tip="장르·시대·라이선스 규칙으로 매일 다시 고릅니다. 날짜가 바뀌면 같은 선반도 다른 곡 조합으로 열립니다."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span></h2>
-    </div>
-  </div>
-
-  <div class="plgrid" id="plgrid"></div>
-
-  <section class="band" id="queue">
-    <div class="band-head">
-      <div><h2>지금 내 목록 <span class="lm-info" tabindex="0" role="button" aria-label="지금 내 목록 안내" data-tip="카드의 ＋ 또는 곡 상세에서 담습니다. 끌어서 순서를 바꾸고, 좁은 화면에서는 ↑↓ 버튼으로 옮길 수 있습니다. 이 브라우저에 저장됩니다."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span></h2></div>
-      <a class="all" href="explore.html">내 목록에 곡 담기 →</a>
-    </div>
-    <div class="queue-band">
-      <div>
-        <div class="queue-head">
-          <span class="queue-meta" id="queueMeta"></span>
-        </div>
-        <ul class="qlist" id="qlist"></ul>
-      </div>
-      <div class="queue-side">
-        <div class="eyebrow">MY LIST</div>
-        <h3>담은 순서대로</h3>
-        <p class="sub">손잡이를 끌어 순서를 바꾸거나, 액자 모드로 열어 두세요.</p>
-        <div class="stack" id="stack"></div>
-        <div class="side-actions">
-          <button class="btn" type="button" id="playAll">
-            <svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>내 목록 재생
-          </button>
-          <button class="btn ghost" type="button" id="frameMine">
-            <svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z"/></svg>액자로 보기
-          </button>
-          <button class="btn ghost" type="button" id="clearAll">비우기</button>
-        </div>
-      </div>
-    </div>
-  </section>
+<main class="wrap" id="lm-view">
+  <p style="padding:48px 0;color:var(--muted)">불러오는 중…</p>
 </main>
 
 <footer>
   <div class="wrap cols">
-    <span>렛츠뮤직 — 테마 플레이리스트</span>
+    <span>렛츠뮤직 — 퍼블릭 도메인 · 크리에이티브 커먼즈 음악관</span>
     <span id="footCounts">—</span>
-    <a href="https://archive.org" target="_blank" rel="noopener">음원 원본: Internet Archive · 국립국악원 · Musopen</a>
-  </div>
-  <div class="wrap">
-    <details class="fineprint">
-      <summary>근거와 한계</summary>
-      <div class="body">
-        <p>플레이리스트는 사람이 곡을 하나씩 고른 목록이 아니라, <b>장르·지역·시대·라이선스</b> 조건으로 카탈로그에서 곡을 고르고 녹음 상태와 길이를 점수로 매겨 정리하는 선반입니다. 그래서 카탈로그에 새 곡이 들어오면 같은 플레이리스트도 조금씩 달라집니다.</p>
-        <p>모든 곡은 렛츠뮤직 자체 플레이어에서 재생됩니다. 첫 곡은 브라우저 정책상 재생 버튼을 한 번 눌러 주세요. 음원 원본은 Internet Archive·국립국악원·Musopen이며, 라이선스는 곡 상세에 표시됩니다. 수집 집계는 <a href="stats.html">수집 현황</a>에서 봅니다.</p>
-      </div>
-    </details>
+    <a href="https://archive.org" target="_blank" rel="noopener">음원 원본: Internet Archive</a>
   </div>
 </footer>
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="assets/core.js?v=20261217a"></script>
+<script src="assets/core.js?v=20261217c"></script>
 <script src="assets/myplaylists.js?v=20261208a"></script>
-<script>
-(function () {
-  const $ = (s) => document.querySelector(s);
-  const P = LM.player;
-  const toast = LM.toast;
-
-  $('#menuBtn').addEventListener('click', () => {
-    const n = $('#mobileNav'); n.classList.toggle('open');
-    $('#menuBtn').setAttribute('aria-expanded', n.classList.contains('open'));
-  });
-
-  let data = [];
-
-  function render() {
-    $('#plDate').textContent = `오늘의 조합 · ${LM.dayLabel()}`;
-    data = LM.playlists.map((p) => {
-      const list = LM.playlistDay(p);
-      return { ...p, list, secs: list.reduce((a, t) => a + (t.dur || 0), 0) };
-    });
-    $('#plgrid').innerHTML = data.map((p, i) => `
-      <article class="plcard" data-pl="${p.id}">
-        <span class="no">${String(i + 1).padStart(2, '0')} · ${p.list.length}곡 · ${LM.fmtLong(p.secs)}</span>
-        <h2>${LM.esc(p.name)}</h2>
-        <p>${LM.esc(p.desc)}</p>
-        <div class="meta"><span>${LM.esc(p.list[0] ? (p.list[0].genreKo || '') : '')}</span><span>${LM.esc(p.list[0] ? (p.list[0].artist || p.list[0].composer || '') : '')}</span></div>
-        <div class="acts">
-          <button class="play" type="button" data-pl-play="${p.id}">
-            <svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>재생
-          </button>
-          <button type="button" data-pl-add="${p.id}">
-            <svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>내 목록에
-          </button>
-          <a href="${LM.frameHref('pl:' + p.id, { theme: 'lp', go: 1 })}">
-            <svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z"/></svg>액자
-          </a>
-        </div>
-      </article>`).join('');
-  }
-
-  document.addEventListener('click', (e) => {
-    const play = e.target.closest('[data-pl-play]');
-    if (play) {
-      const p = data.find((x) => x.id === play.dataset.plPlay);
-      if (!p || !p.list.length) { toast('아직 곡이 없습니다'); return; }
-      P.play(p.list[0].id, p.list.map((t) => t.id));
-      return;
-    }
-    const add = e.target.closest('[data-pl-add]');
-    if (add) {
-      const p = data.find((x) => x.id === add.dataset.plAdd);
-      if (!p) return;
-      p.list.forEach((t) => LM.store.add(t.id));
-      toast(`${p.list.length}곡을 내 플레이리스트에 담았습니다`);
-    }
-  });
-
-  $('#shuffleAll').addEventListener('click', () => {
-    const pool = data.flatMap((p) => p.list);
-    const uniq = [...new Map(pool.map((t) => [t.id, t])).values()];
-    if (!uniq.length) { toast('아직 곡이 없습니다'); return; }
-    for (let i = uniq.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [uniq[i], uniq[j]] = [uniq[j], uniq[i]]; }
-    P.play(uniq[0].id, uniq.map((t) => t.id));
-    toast('플레이리스트를 섞어 재생합니다');
-  });
-
-  async function boot() {
-    LM.miniPlayer();
-    await LM.loadFeatured();
-    render(); renderQueue();
-    const full = await LM.loadAll();
-    if (full.length) { render(); renderQueue(); }
-    $('#tickerText').innerHTML = `카탈로그 <b class="num">${LM.nf(LM.meta.total)}</b>곡 · 테마 ${LM.playlists.length}개`;
-    $('#footCounts').innerHTML = `플레이리스트 <b class="num">${LM.playlists.length}</b>개 · 카탈로그 <b class="num">${LM.nf(LM.meta.total)}</b>곡`;
-    P.on('track', renderQueue);
-    P.on('state', () => {
-      document.querySelectorAll('.qrow').forEach((r) => r.classList.toggle('playing', P.playing && P.current && r.dataset.id === P.current.id));
-    });
-  }
-
-  /* ---- 지금 내 목록 (브라우저 저장 큐) ---- */
-  function renderQueue() {
-    const ids = P.queue.length ? P.queue : LM.store.read();
-    const q = ids.map((id) => LM.byId[id]).filter(Boolean);
-    $('#qlist').innerHTML = q.length ? q.map((t, i) => `
-      <li class="qrow ${P.current && P.current.id === t.id ? 'playing' : ''}" data-id="${t.id}" data-i="${i}" draggable="true">
-        <span class="idx">${String(i + 1).padStart(2, '0')}</span>
-        <span class="thumb" data-tid="${t.id}">${LM.cover(t)}</span>
-        <span class="tt"><b>${LM.esc(t.titleKo || t.title)}</b><span>${LM.esc(t.composerKo || t.composer || t.artist || '—')}</span></span>
-        <span class="t">${LM.fmt(t.dur)}</span>
-        <span class="qmv"><button class="mv" type="button" data-mv="-1" data-id="${t.id}" aria-label="위로 이동">↑</button><button class="mv" type="button" data-mv="1" data-id="${t.id}" aria-label="아래로 이동">↓</button></span>
-        <button class="rm" type="button" data-rm="${t.id}" aria-label="큐에서 빼기">✕</button>
-      </li>`).join('') : `<li class="empty" style="border:0">아직 담은 곡이 없습니다. 플레이리스트의 <b>내 목록에</b>나 곡 상세의 <b>＋</b>로 담아 보세요.</li>`;
-    $('#queueMeta').textContent = q.length ? `${q.length}곡 · ${LM.fmtLong(q.reduce((a, t) => a + (t.dur || 0), 0))}` : '';
-    $('#queue').classList.toggle('is-empty', !q.length);
-    $('#stack').innerHTML = q.slice(0, 3).map((t) => `<div class="art" data-tid="${t.id}">${LM.cover(t)}</div>`).join('') || '<div class="art"></div>';
-  }
-
-  document.addEventListener('click', (e) => {
-    const mv = e.target.closest('[data-mv]');
-    if (mv) {
-      const list = P.queue.length ? P.queue : LM.store.read();
-      const from = list.indexOf(mv.dataset.id);
-      const to = from + Number(mv.dataset.mv);
-      if (from > -1 && to >= 0 && to < list.length) {
-        list.splice(to, 0, list.splice(from, 1)[0]);
-        if (P.queue.length) { P.queue = list; P.index = Math.max(0, P.queue.indexOf(P.current && P.current.id)); }
-        else LM.store.write(list);
-        renderQueue();
-      }
-      return;
-    }
-    const rm = e.target.closest('[data-rm]');
-    if (rm) {
-      LM.store.remove(rm.dataset.rm);
-      P.queue = P.queue.filter((id) => id !== rm.dataset.rm);
-      if (P.index >= P.queue.length) P.index = P.queue.length - 1;
-      renderQueue(); return;
-    }
-    const row = e.target.closest('.qrow');
-    if (row && !e.target.closest('[data-rm]') && !e.target.closest('[data-mv]')) {
-      const list = P.queue.length ? P.queue : LM.store.read();
-      P.play(row.dataset.id, list); return;
-    }
-  });
-
-  let dragId = null;
-  document.addEventListener('dragstart', (e) => {
-    const r = e.target.closest('.qrow'); if (!r) return;
-    dragId = r.dataset.id;
-    r.classList.add('drag'); e.dataTransfer.effectAllowed = 'move';
-  });
-  document.addEventListener('dragend', () => document.querySelectorAll('.qrow').forEach((r) => r.classList.remove('drag', 'over')));
-  document.addEventListener('dragover', (e) => {
-    const r = e.target.closest('.qrow'); if (!r) return;
-    e.preventDefault();
-    document.querySelectorAll('.qrow').forEach((x) => x.classList.remove('over'));
-    r.classList.add('over');
-  });
-  document.addEventListener('drop', (e) => {
-    const r = e.target.closest('.qrow'); if (!r || !dragId) return;
-    e.preventDefault();
-    const list = P.queue.length ? P.queue : LM.store.read();
-    const from = list.indexOf(dragId), to = list.indexOf(r.dataset.id);
-    if (from > -1 && to > -1) {
-      list.splice(to, 0, list.splice(from, 1)[0]);
-      if (P.queue.length) { P.queue = list; P.index = Math.max(0, P.queue.indexOf(P.current && P.current.id)); }
-      else LM.store.write(list);
-      renderQueue();
-    }
-    dragId = null;
-  });
-
-  $('#playAll').addEventListener('click', () => {
-    const ids = LM.store.read().filter((id) => LM.byId[id]);
-    if (!ids.length) { toast('담긴 곡이 없습니다'); return; }
-    P.play(ids[0], ids);
-  });
-  $('#frameMine').addEventListener('click', () => {
-    const ids = LM.store.read();
-    if (!ids.length) { toast('먼저 담을 곡을 골라 주세요'); return; }
-    location.href = LM.frameHref('mine', { theme: localStorage.getItem('letsmusic.frameTheme') || 'lp', go: 1 });
-  });
-  $('#clearAll').addEventListener('click', () => {
-    LM.store.clear(); P.queue = []; P.index = -1; renderQueue(); toast('목록을 비웠습니다');
-  });
-
-  boot();
-})();
-</script>
+<script src="assets/lds-controls.js?v=20261212a" defer></script>
+<script defer src="assets/router.js?v=20261217a"></script>
 </body>
 </html>

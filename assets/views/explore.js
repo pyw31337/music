@@ -1,0 +1,173 @@
+
+(function () {
+  const $ = LMS.$;
+  const P = LM.player;
+  const toast = LM.toast;
+  const PAGE = 60;
+
+  const state = {
+    q: LM.qs('q', ''), genre: LM.qs('g', ''), era: LM.qs('era', ''), mood: LM.qs('mood', ''),
+    lic: LM.qs('lic', ''), region: LM.qs('region', ''), scene: LM.qs('scene', ''), sort: LM.qs('sort', 'reco'), shown: PAGE,
+  };
+  let filtered = [];
+
+  const viz = new LM.Visualizer($('#spectrum') || document.createElement('canvas'), { bars: 48 });
+  LMS.useViz(viz);
+  function chips(el, items, key) {
+    el.querySelectorAll('.chip').forEach((c) => c.remove());
+    const all = document.createElement('button');
+    all.className = 'chip'; all.type = 'button'; all.textContent = '전체';
+    all.setAttribute('aria-pressed', String(!state[key]));
+    all.addEventListener('click', () => { state[key] = ''; state.shown = PAGE; sync(); });
+    el.appendChild(all);
+    items.forEach(([name, count]) => {
+      const b = document.createElement('button');
+      b.className = 'chip'; b.type = 'button';
+      b.textContent = `${name} ${count}`;
+      b.setAttribute('aria-pressed', String(state[key] === name));
+      b.addEventListener('click', () => { state[key] = state[key] === name ? '' : name; state.shown = PAGE; sync(); });
+      el.appendChild(b);
+    });
+  }
+
+  function buildFilters() {
+    const m = LM.meta || {};
+    chips($('#genreGroup'), (m.genres || []).filter(([, c]) => c > 2).slice(0, 10), 'genre');
+    const decades = (m.decades || []).filter(([d]) => d >= 1900);
+    chips($('#eraGroup'), decades.slice(-8).map(([d, c]) => [d + '년대', c]), 'era');
+    chips($('#moodGroup'), (m.moods || []).slice(0, 6), 'mood');
+    const lic = (m.licenses || []).map(([name, c]) => [name, c]);
+    chips($('#licGroup'), lic, 'lic');
+  }
+
+  function matches(t) {
+    if (state.genre && t.genreKo !== state.genre) return false;
+    if (state.era) {
+      const dec = t.year ? Math.floor(t.year / 10) * 10 : null;
+      if (String(dec) !== String(state.era).replace('년대', '')) return false;
+    }
+    if (state.mood && !(t.moods || []).includes(state.mood)) return false;
+    if (state.lic && t.lic !== state.lic) return false;
+    if (state.region && t.region !== 'KR') return false;
+    if (state.scene && t.scene !== '현대') return false;
+    if (state.q) {
+      const q = state.q.toLowerCase();
+      const hay = [t.title, t.titleKo, t.composer, t.composerKo, t.artist, t.album, t.genreKo, t.year].filter(Boolean).join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }
+
+  function sortTracks(list) {
+    const l = list.slice();
+    const reco = (t) => -LM.quality(t);
+    if (state.sort === 'old') l.sort((a, b) => (a.year || 9999) - (b.year || 9999));
+    else if (state.sort === 'new') l.sort((a, b) => (b.year || 0) - (a.year || 0));
+    else if (state.sort === 'title') l.sort((a, b) => String(a.titleKo || a.title).localeCompare(String(b.titleKo || b.title), 'ko'));
+    else if (state.sort === 'dur') l.sort((a, b) => (a.dur || 0) - (b.dur || 0));
+    else l.sort((a, b) => reco(a) - reco(b) || String(a.title).localeCompare(String(b.title)));
+    return l;
+  }
+
+  function sync() {
+    const u = new URLSearchParams();
+    for (const [k, v] of Object.entries({ q: state.q, g: state.genre, era: state.era, mood: state.mood, lic: state.lic, region: state.region, scene: state.scene, sort: state.sort })) {
+      if (v && !(k === 'sort' && v === 'reco')) u.set(k, v);
+    }
+    history.replaceState(null, '', location.pathname + (u.toString() ? '?' + u.toString() : ''));
+    const m = LM.meta || {};
+    buildFilters();
+    filtered = sortTracks((LM.tracks || []).filter(matches));
+    render();
+    $('#tickerText').innerHTML = `카탈로그 <b class="num">${LM.nf(m.total)}</b>곡 · 모두 즉시 재생`;
+    $('#footCounts').innerHTML = `전체 <b class="num">${LM.nf(m.total)}</b>곡 · 지금 조건 <b class="num">${LM.nf(filtered.length)}</b>곡`;
+    $('#frameFiltered').href = LM.frameHref('query:' + encodeURIComponent(JSON.stringify({ g: state.genre, era: state.era, mood: state.mood, lic: state.lic, q: state.q, region: state.region, scene: state.scene })), { theme: 'mood', go: 1 });
+    LMS.$$('[data-scope]').forEach((b) => {
+      const k = b.dataset.scope;
+      b.setAttribute('aria-pressed', String(!!state[k]));
+    });
+  }
+
+  function card(t) {
+    return `<article class="card" data-id="${t.id}">
+      <div class="art" data-tid="${t.id}">${LM.cover(t)}${LM.aiBadge(t)}
+        <button class="play" type="button" data-play="${t.id}" aria-label="${LM.esc(t.titleKo || t.title)} 재생">
+          <svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>
+        </button>
+        <button class="add" type="button" data-add="${t.id}">＋ 담기</button>
+        <div class="card-acts">${LM.acts(t, { small: true })}</div>
+      </div>
+      <h4><a href="${LM.trackHref(t)}">${LM.esc(t.titleKo || t.title)}</a></h4>
+      <p>${LM.esc(t.artist || t.composerKo || t.composer || '—')}</p>
+      <span class="dur">${t.region === 'KR' ? '국내 · ' : (t.scene === '현대' ? '현대 · ' : '')}${t.genreKo || ''}${t.year ? ' · ' + t.year : ''}${t.dur ? ' · ' + LM.fmt(t.dur) : ''}</span>
+    </article>`;
+  }
+
+  function render() {
+    const list = filtered.slice(0, state.shown);
+    $('#grid').innerHTML = list.map(card).join('');
+    $('#countLine').textContent = `${LM.nf(filtered.length)}곡${filtered.length > state.shown ? ` · ${LM.nf(state.shown)}곡 표시 중` : ''}`;
+    $('#more').hidden = filtered.length <= state.shown;
+    $('#empty').hidden = filtered.length > 0;
+  }
+
+  LMS.onDoc('click', (e) => {
+    const play = e.target.closest('[data-play]');
+    if (play) { P.play(play.dataset.play, filtered.map((t) => t.id)); return; }
+    const add = e.target.closest('[data-add]');
+    if (add) { LM.store.add(add.dataset.add); toast('내 플레이리스트에 담았습니다'); return; }
+    const c = e.target.closest('.card');
+    if (c && !e.target.closest('button') && !e.target.closest('a')) { P.play(c.dataset.id, filtered.map((t) => t.id)); }
+  });
+
+  let qt = null;
+  $('#q').addEventListener('input', (e) => {
+    state.q = e.target.value.trim();
+    state.shown = PAGE;
+    clearTimeout(qt); qt = setTimeout(sync, 180);
+  });
+  $('#sort').addEventListener('change', (e) => { state.sort = e.target.value; state.shown = PAGE; sync(); });
+  LMS.$$('[data-scope]').forEach((b) => b.addEventListener('click', () => {
+    const k = b.dataset.scope;
+    state[k] = state[k] ? '' : (k === 'region' ? 'KR' : '현대');
+    state.shown = PAGE;
+    sync();
+  }));
+  $('#more').addEventListener('click', () => { state.shown += PAGE; render(); });
+  $('#playFiltered').addEventListener('click', (e) => {
+    e.preventDefault();
+    if (!filtered.length) return;
+    P.play(filtered[0].id, filtered.map((t) => t.id));
+  });
+
+  LMS.playerOn('state', (s) => {
+    LMS.$$('.card').forEach((c) => c.classList.toggle('playing', s === 'playing' && P.current && c.dataset.id === P.current.id));
+  });
+
+  async function paintMagazine() {
+    try {
+      const r = await fetch('data/magazine.json?v=' + Date.now());
+      const d = await r.json();
+      const picks = ['arirang', 'ambient', 'jazz78', 'korean-now'].map((id) => d.articles.find((a) => a.id === id)).filter(Boolean);
+      $('#magTease').innerHTML = picks.map((a) => `
+        <a class="magcard" href="magazine.html?id=${a.id}">
+          <span class="letter">${LM.esc(a.letter)}</span>
+          <span class="cat">${LM.esc(a.cat)}</span>
+          <h3>${LM.esc(a.title)}</h3>
+          <p>${LM.esc(a.dek)}</p>
+          <div class="bottom"><span>약 ${a.minutes}분 · 곡 ${a.tracks.length}개</span><span class="playmini">읽기 →</span></div>
+        </a>`).join('');
+    } catch (e) { /* 매거진이 없으면 밴드를 비워 둔다 */ }
+  }
+
+  (async function boot() {
+    LM.miniPlayer();
+    paintMagazine();
+    $('#q').value = state.q;
+    if (LM.fr) {}
+    const f = await LM.loadFeatured();
+    if (f.length) sync();
+    const all = await LM.loadAll();
+    if (all.length) { buildFilters(); sync(); }
+  })();
+})();
