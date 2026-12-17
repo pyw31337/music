@@ -599,6 +599,8 @@
     orbit: '<ellipse cx="12" cy="9" rx="9" ry="4.4"/><ellipse cx="12" cy="9" rx="5" ry="2.5"/><circle cx="21" cy="9" r="1.7" fill="currentColor" stroke="none"/>',
   };
 
+  L.vizIcon = VIZ_ICON;
+
   /* 파형 취향 선택 — 어느 화면에나 같은 칩 줄을 붙인다 */
   L.vizPicker = function (el, opts = {}) {
     if (!el) return null;
@@ -766,7 +768,7 @@
       if (this._loadedId !== t.id) {
         if (t.cors === false) this.audio.removeAttribute('crossorigin');
         else if (!/nocors/.test(location.search)) this.audio.crossOrigin = 'anonymous';
-        try { this.audio.playbackRate = 1; } catch (e) { /* 무시 */ }
+        try { this.audio.playbackRate = (L.deckRate > 0 ? L.deckRate : 1); } catch (e) { /* 무시 */ }
         this.audio.src = t.stream;
         this._loadedId = t.id;
         this._failAttempts = 0;
@@ -878,6 +880,7 @@
     let drag = null, angleDeg = 0, raf = 0;
     const angleAt = (x, y, cx, cy) => Math.atan2(y - cy, x - cx) * 180 / Math.PI;
     const norm = (d) => ((d + 540) % 360) - 180;
+    const baseRate = () => (el._lmRate > 0 ? el._lmRate : 1);
     const setRate = (r) => { try { if (Math.abs(P.audio.playbackRate - r) > 0.001) P.audio.playbackRate = r; } catch (e) { /* 무시 */ } };
     const applyRot = () => { disc.style.transform = 'rotate(' + angleDeg.toFixed(2) + 'deg)'; };
 
@@ -895,7 +898,7 @@
       el.classList.add('scratching');
       /* 누르는 동안은 회전을 멈춘다(홀드) */
       if (!P.audio.paused) P.audio.pause();
-      setRate(1);
+      setRate(baseRate());
       applyRot();
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(tick);
@@ -929,7 +932,7 @@
         setRate(1);
         P.audio.currentTime = Math.max(0, P.audio.currentTime + d * 0.03);
       } else {
-        setRate(1);
+        setRate(baseRate());
       }
     }
 
@@ -942,7 +945,7 @@
         if (drag.vel > 30) setRate(Math.max(0.4, 0.6 + drag.vel / 120));
         else if (drag.vel < -30) { if (!P.audio.paused) P.audio.pause(); }
         else {
-          drag.vel = 0; setRate(1);
+          drag.vel = 0; setRate(baseRate());
           if (!P.audio.paused) P.audio.pause();
         }
       }
@@ -961,7 +964,7 @@
       disc.style.transform = '';
       /* 시각 회전을 이어받아 CSS 회전 애니메이션을 그 각도부터 재개한다 */
       disc.style.animationDelay = (-(angleDeg / 360) * SPIN_SEC) + 's';
-      setRate(1);
+      setRate(baseRate());
       if (wasPlaying && P.current) { try { P.play(); } catch (e) { /* 무시 */ } }
     }
 
@@ -1611,6 +1614,6 @@
 /* 서비스 워커 등록 — /music/ 스코프(파일 위치 기준). 실패해도 화면에는 영향 없다. */
 (function () {
   if (!('serviceWorker' in navigator)) return;
-  var go = function () { navigator.serviceWorker.register('sw.js').catch(function () {}); };
+  var go = function () { navigator.serviceWorker.register('sw.js?v=20261217a').catch(function () {}); };
   if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
 })();

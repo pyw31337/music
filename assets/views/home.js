@@ -27,6 +27,97 @@
     $('#frameGo').href = LM.frameHref(list, { theme: frameTheme, go: 1, start: P.current ? P.current.id : undefined });
   }
 
+  /* ---- 턴테이블 판 선택 — LP판 · CD판 · DJ판 (선택 상태 저장) ---- */
+  const DECK_KEY = 'letsmusic.deckMode';
+  const DJ_RATE_KEY = 'letsmusic.djRate';
+  const DECK_MODES = ['lp', 'cd', 'dj'];
+  const DECK_LABEL = { lp: 'LP판', cd: 'CD판', dj: 'DJ판' };
+  let deckMode = localStorage.getItem(DECK_KEY) || 'lp';
+  if (DECK_MODES.indexOf(deckMode) < 0) deckMode = 'lp';
+  let djRate = parseFloat(localStorage.getItem(DJ_RATE_KEY) || '1');
+  if (!(djRate >= 0.75 && djRate <= 1.5)) djRate = 1;
+  let revTimer = null;
+  let cuePoint = 0;
+
+  function paintDeckRate(r) {
+    const out = $('#djPitchOut'); if (out) out.textContent = r.toFixed(2) + 'x';
+    const inp = $('#djPitch'); if (inp && Math.abs(parseFloat(inp.value) - r) > 0.001) inp.value = String(r);
+    LMS.$$('.dj-pad[data-dj-rate]').forEach((b) => b.classList.toggle('on', Math.abs(parseFloat(b.dataset.djRate) - r) < 0.001));
+    const now = $('#djRateNow'); if (now) now.textContent = r.toFixed(2) + 'x';
+  }
+  function setDeckRate(r, save) {
+    r = Math.max(0.75, Math.min(1.5, Math.round(r * 100) / 100));
+    if (isNaN(r)) r = 1;
+    if (save !== false) djRate = r;
+    const tt = $('#turntable');
+    const active = deckMode === 'dj' ? r : 1;
+    if (tt) {
+      tt._lmRate = active;
+      tt.style.setProperty('--spin', (5.4 / active).toFixed(3) + 's');
+      tt.dataset.rate = active.toFixed(2);
+    }
+    LM.deckRate = active;
+    if (P.audio && !(tt && tt.classList.contains('scratching'))) {
+      try { P.audio.playbackRate = active; } catch (e) { /* 무시 */ }
+    }
+    paintDeckRate(r);
+    if (save !== false) { try { localStorage.setItem(DJ_RATE_KEY, String(r)); } catch (e) { /* 무시 */ } }
+  }
+  function stopReverse() {
+    if (revTimer) { clearInterval(revTimer); revTimer = null; }
+    const b = $('#djRev'); if (b) { b.setAttribute('aria-pressed', 'false'); b.classList.remove('on'); }
+  }
+  function startReverse() {
+    if (revTimer) return;
+    if (!P.current) { toast('재생할 곡을 먼저 골라 주세요.'); return; }
+    try { if (!P.audio.paused) P.audio.pause(); } catch (e) { /* 무시 */ }
+    const b = $('#djRev'); if (b) { b.setAttribute('aria-pressed', 'true'); b.classList.add('on'); }
+    revTimer = setInterval(() => {
+      const a = P.audio;
+      if (!isFinite(a.currentTime) || a.currentTime <= 0.001) { try { a.currentTime = 0; } catch (e) { /* 무시 */ } stopReverse(); return; }
+      try { a.currentTime = Math.max(0, a.currentTime - 0.06 * (LM.deckRate || 1) * 1.5); } catch (e) { /* 무시 */ }
+    }, 50);
+    toast('역재생 — 되감는 중');
+  }
+  function applyDeckMode(mode, announce) {
+    if (DECK_MODES.indexOf(mode) < 0) mode = 'lp';
+    deckMode = mode;
+    try { localStorage.setItem(DECK_KEY, deckMode); } catch (e) { /* 무시 */ }
+    const tt = $('#turntable');
+    if (!tt) return;
+    DECK_MODES.forEach((m) => tt.classList.toggle('mode-' + m, m === deckMode));
+    tt.dataset.mode = deckMode;
+    LMS.$$('#deckModes .dm-btn').forEach((b) => {
+      const on = b.dataset.deck === deckMode;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    const dj = $('#djPanel'); if (dj) dj.hidden = deckMode !== 'dj';
+    if (deckMode !== 'dj') stopReverse();
+    setDeckRate(djRate, false);
+    if (announce) toast(DECK_LABEL[deckMode] + ' 모드' + (deckMode === 'dj' ? ' — 원반을 드래그해 스크래치' : deckMode === 'cd' ? ' — 은빛 CD가 돌아갑니다' : ' — 바이닐 LP가 돌아갑니다'));
+  }
+  LMS.onDoc('click', (e) => {
+    const m = e.target.closest && e.target.closest('#deckModes [data-deck]');
+    if (m) { applyDeckMode(m.dataset.deck, true); return; }
+    const pad = e.target.closest && e.target.closest('[data-dj-rate]');
+    if (pad) { stopReverse(); setDeckRate(parseFloat(pad.dataset.djRate)); return; }
+    if (e.target.closest && e.target.closest('#djRev')) { if (revTimer) stopReverse(); else startReverse(); return; }
+    if (e.target.closest && e.target.closest('#djCue')) {
+      const cur = P.audio && isFinite(P.audio.currentTime) ? P.audio.currentTime : 0;
+      cuePoint = cur; toast('큐 포인트 저장 · ' + LM.fmt(cuePoint)); return;
+    }
+    if (e.target.closest && e.target.closest('#djCueGo')) {
+      if (!P.current) { toast('재생할 곡을 먼저 골라 주세요.'); return; }
+      try { P.audio.currentTime = Math.max(0, cuePoint); } catch (err) { /* 무시 */ }
+      stopReverse(); toast('큐 포인트로 이동 · ' + LM.fmt(cuePoint)); return;
+    }
+  });
+  LMS.onDoc('input', (e) => {
+    if (e.target && e.target.id === 'djPitch') { stopReverse(); setDeckRate(parseFloat(e.target.value)); }
+  });
+  LMS.playerOn('track', () => { stopReverse(); cuePoint = 0; });
+
   /* ---- 헤더 ---- */
   /* ---- 시각화 ---- */
   const viz = new LM.Visualizer($('#spectrum'), { bars: 72, color: getComputedStyle(document.documentElement).getPropertyValue('--teal').trim() || '#2F5E5F' });
@@ -156,6 +247,7 @@
   });
 
   $('#playBtn').addEventListener('click', () => {
+    stopReverse();
     const ids = daily && daily.tracks.length ? daily.tracks.map((t) => t.id) : (P.queue.length ? P.queue : null);
     const heroId = P.current ? P.current.id : heroTrack && heroTrack.id;
     if (!heroId) { toast('재생할 곡이 없습니다 — 목록을 불러온 뒤 다시 시도해 주세요.'); return; }
@@ -425,6 +517,7 @@
 
   async function boot() {
     paintThemePick();
+    applyDeckMode(deckMode, false);
     if (LM.bindTurntable) LM.bindTurntable($('#turntable'));
     paintMixes();
     if (window.LetsAuth) {

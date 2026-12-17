@@ -30,7 +30,36 @@
           <rect x="166" y="14" width="20" height="10" rx="3" fill="#7C7260"/>
         </svg>
       </div>
+      <div class="deck-modes" id="deckModes" role="group" aria-label="턴테이블 판 선택">
+        <button type="button" class="dm-btn on" data-deck="lp" aria-pressed="true" title="바이닐 LP판">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3.4" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg><span>LP판</span>
+        </button>
+        <button type="button" class="dm-btn" data-deck="cd" aria-pressed="false" title="은빛 홀로그램 CD판">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M12 3a9 9 0 0 1 7.8 4.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><span>CD판</span>
+        </button>
+        <button type="button" class="dm-btn" data-deck="dj" aria-pressed="false" title="DJ 스크래치 · 피치">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14a8 8 0 0 1 16 0" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 14V8M9 5l3-2 3 2M12 10l4 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="14" r="2.2" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span>DJ판</span>
+        </button>
+      </div>
       <p class="plinth-note" id="plinthNote">원반을 올리는 중…</p>
+
+      <div class="djpanel" id="djPanel" hidden>
+        <div class="dj-row dj-pitch">
+          <span class="dj-lbl">피치 · 재생속도</span>
+          <input type="range" id="djPitch" min="0.75" max="1.5" step="0.05" value="1" aria-label="피치·재생속도">
+          <output class="dj-out" id="djPitchOut" for="djPitch">1.00x</output>
+        </div>
+        <div class="dj-row dj-pads" role="group" aria-label="DJ 패드">
+          <button type="button" class="dj-pad" data-dj-rate="0.75">0.75x</button>
+          <button type="button" class="dj-pad on" data-dj-rate="1">1.0x</button>
+          <button type="button" class="dj-pad" data-dj-rate="1.25">1.25x</button>
+          <button type="button" class="dj-pad" data-dj-rate="1.5">1.5x</button>
+          <button type="button" class="dj-pad dj-rev" id="djRev" aria-pressed="false" title="역방향으로 되감으며 재생">◀◀ 역재생</button>
+          <button type="button" class="dj-pad" id="djCue" title="현재 위치를 큐 포인트로 저장">CUE 저장</button>
+          <button type="button" class="dj-pad" id="djCueGo" title="저장한 큐 포인트로 이동">↺ CUE</button>
+        </div>
+        <p class="dj-hint">원반을 드래그해 스크래치 · 시계방향은 가속, 반시계방향은 되감기 · 현재 <span id="djRateNow">1.00x</span></p>
+      </div>
 
       <canvas class="spectrum" id="spectrum" aria-hidden="true"></canvas>
 
