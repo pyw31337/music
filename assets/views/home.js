@@ -57,8 +57,11 @@
       tt.dataset.rate = active.toFixed(2);
     }
     LM.deckRate = active;
-    if (P.audio && !(tt && tt.classList.contains('scratching'))) {
-      try { P.audio.playbackRate = active; } catch (e) { /* 무시 */ }
+    if (P.audio) {
+      try { P.audio.defaultPlaybackRate = active; } catch (e) { /* 무시 */ }
+      if (!(tt && tt.classList.contains('scratching'))) {
+        try { P.audio.playbackRate = active; } catch (e) { /* 무시 */ }
+      }
     }
     paintDeckRate(r);
     if (save !== false) { try { localStorage.setItem(DJ_RATE_KEY, String(r)); } catch (e) { /* 무시 */ } }

@@ -768,8 +768,10 @@
       if (this._loadedId !== t.id) {
         if (t.cors === false) this.audio.removeAttribute('crossorigin');
         else if (!/nocors/.test(location.search)) this.audio.crossOrigin = 'anonymous';
-        try { this.audio.playbackRate = (L.deckRate > 0 ? L.deckRate : 1); } catch (e) { /* 무시 */ }
+        const baseRate = (L.deckRate > 0 ? L.deckRate : 1);
+        try { this.audio.defaultPlaybackRate = baseRate; this.audio.playbackRate = baseRate; } catch (e) { /* 무시 */ }
         this.audio.src = t.stream;
+        try { this.audio.playbackRate = baseRate; } catch (e) { /* 무시 */ }
         this._loadedId = t.id;
         this._failAttempts = 0;
         this._setLoading(true); // 새 곡: 실제 재생이 시작될 때까지 로딩 표시
