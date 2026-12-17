@@ -1487,16 +1487,16 @@
       </div>
       <a class="mp-frame" data-mp="frame" href="frame.html" aria-label="액자 모드"><svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z"/></svg><span>액자</span></a>`;
     document.body.appendChild(el);
-    document.body.classList.add('has-miniplayer');
+    document.body.classList.add('has-miniplayer'); const foldBtn=document.createElement('button');foldBtn.type='button';foldBtn.className='mp-fold';foldBtn.dataset.mp='fold'; const closeBtn=document.createElement('button');closeBtn.type='button';closeBtn.className='mp-close';closeBtn.dataset.mp='close';closeBtn.setAttribute('aria-label','미니플레이어 닫기');closeBtn.title='닫기';closeBtn.textContent='×'; el.append(foldBtn,closeBtn); const setFolded=(folded)=>{el.classList.toggle('is-folded',folded);document.body.classList.toggle('has-miniplayer-folded',folded);foldBtn.textContent=folded?'⌃':'⌄';foldBtn.setAttribute('aria-label',folded?'미니플레이어 펼치기':'미니플레이어 접기');foldBtn.title=folded?'펼치기':'접기';foldBtn.setAttribute('aria-expanded',String(!folded));try{localStorage.setItem('lm_mini_folded',folded?'1':'0');}catch(e){}}; try{setFolded(localStorage.getItem('lm_mini_folded')==='1');}catch(e){setFolded(false);} foldBtn.addEventListener('click',()=>setFolded(!el.classList.contains('is-folded'))); closeBtn.addEventListener('click',()=>{try{sessionStorage.setItem('lm_mini_closed','1');}catch(e){} if(P.audio&&!P.audio.paused)P.audio.pause(); el.classList.remove('on');document.body.classList.remove('has-miniplayer','has-miniplayer-folded');const qp=document.querySelector('.queue-panel');if(qp)qp.classList.remove('on');});
     const q = (k) => el.querySelector('[data-mp="' + k + '"]');
     const seek = el.querySelector('input');
     q('play').addEventListener('click', () => P.toggle());
     q('prev').addEventListener('click', () => P.prev());
     q('next').addEventListener('click', () => P.next());
     seek.addEventListener('input', (e) => P.seek(e.target.value / 1000));
-    const paint = (t) => {
+    const paint = (t) => { if(t){try{if(sessionStorage.getItem('lm_mini_closed')==='1'&&!(P.audio&&!P.audio.paused)){el.classList.remove('on');document.body.classList.remove('has-miniplayer');}else{sessionStorage.removeItem('lm_mini_closed');el.classList.add('on');document.body.classList.add('has-miniplayer');}}catch(e){el.classList.add('on');document.body.classList.add('has-miniplayer');}}
       if (!t) return;
-      el.classList.add('on');
+      
       q('art').innerHTML = L.cover(t);
       const href = L.trackHref(t);
       q('art').href = href;
