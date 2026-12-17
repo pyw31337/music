@@ -10,11 +10,14 @@
 <link rel="stylesheet" href="https://pyw31337.github.io/lets/sdk/lds-tokens.css?v=1.0.0">
 <link rel="stylesheet" href="https://pyw31337.github.io/lets/sdk/lds-base.css?v=1.0.0">
 <link rel="stylesheet" href="assets/base.css?v=20261212a">
-<link rel="stylesheet" href="assets/site.css?v=20261217g">
+<link rel="stylesheet" href="assets/site.css?v=20261217h">
 <style>
   html,body{height:100%}
   body{overflow:hidden;background:var(--paper)}
   .frame-top{position:fixed;top:0;left:0;right:0;z-index:80}
+  /* 액자 시작(전체화면) 후에는 사이트 상단 헤더를 숨기고 화면 전체를 쓴다 */
+  body.frame-running .frame-top{display:none}
+  body.frame-running .frame{top:0!important}
 @media(max-width:760px){.frame{top:62px!important}}
 .frame{position:fixed;left:0;right:0;bottom:0;top:74px;display:flex;flex-direction:column;background:var(--paper);overflow:hidden}
   .frame.idle{cursor:none}
@@ -94,7 +97,7 @@
 
   /* ---------- 무드(그림) 테마 ---------- */
   .mood{overflow:hidden}
-  .mood .bg,.mood .bg2{position:absolute;inset:0;background-size:cover;background-position:center;transition:opacity 1.6s ease;filter:saturate(.96)}
+  .mood .bg,.mood .bg2{position:absolute;inset:0;background-size:cover;background-position:center;transition:opacity 1.6s ease;filter:saturate(.96);image-rendering:auto;will-change:opacity}
   .mood .bg{opacity:1}.mood .bg2{opacity:0}
   .mood::after{content:"";position:absolute;inset:0;background:
     linear-gradient(180deg, rgba(246,241,230,.92) 0%, rgba(246,241,230,.20) 16%, rgba(246,241,230,.06) 46%,
@@ -414,7 +417,7 @@
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="assets/core.js?v=20261217g"></script>
+<script src="assets/core.js?v=20261217h"></script>
 <script>
 (function () {
   const $ = (s) => document.querySelector(s);
@@ -676,7 +679,7 @@
     if (d !== 0) artIdx = ((artIdx + d) % n + n) % n;
     const seq = ++artSeq;
     const art = artPool[artIdx % n];
-    Promise.resolve(LM.pickImage(LM.artUrls(art))).then((url) => {
+    Promise.resolve(LM.pickImage(LM.artUrls(art, true), Math.min(2400, Math.round(Math.max(screen.width, innerWidth) * (window.devicePixelRatio > 1 ? 1.25 : 1))))).then((url) => {
       if (seq !== artSeq) return;            // 더 새로운 그림이 이미 떴다
       if (!url) { setTimeout(() => { if (seq === artSeq) showArt(0); }, 400); return; }
       const visible = bgFlip ? $('#bgA') : $('#bgB');
@@ -855,6 +858,7 @@
   async function start() {
     if (!list.length) { paintGate(); return; }
     started = true;
+    document.body.classList.add('frame-running');
     $('#gate').style.display = 'none';
     toggleSettings(false);
     enterFs();

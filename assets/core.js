@@ -236,29 +236,52 @@
   window.addEventListener('unhandledrejection', (e) => { L.lastError = L.lastError || ('promise: ' + (e.reason && e.reason.message)); });
 
   /* 그림 한 장을 고른다 — 렛츠아트 피드의 이미지 주소가 바뀌었으면 다음 후보로 넘어간다 */
-  L.pickImage = function (cands) {
+  /* 그림 한 장을 고른다 — 주소가 바뀌었으면 다음 후보로 넘어가고, 해상도가 낮은 그림(가로 minW 미만)은
+     더 큰 후보가 있으면 건너뛴다. 끝까지 큰 것이 없으면 가장 큰 것을 쓴다. */
+  L.pickImage = function (cands, minW) {
+    const need = minW || 0;
     return new Promise((resolve) => {
-      let i = 0;
+      let i = 0, best = null, bestW = 0;
       const next = () => {
-        if (i >= cands.length) return resolve(null);
+        if (i >= cands.length) return resolve(best);
         const url = cands[i++];
         if (!url) return next();
         const img = new Image();
-        img.onload = () => resolve(url);
+        img.decoding = 'async';
+        img.onload = () => {
+          const w = img.naturalWidth || 0;
+          if (!need || w >= need) return resolve(url);
+          if (w > bestW) { best = url; bestW = w; }
+          next();
+        };
         img.onerror = next;
         img.src = url;
       };
       next();
     });
   };
-  L.artUrls = function (art) {
+  /* 배경 그림용 고해상도 주소 — 기관 CDN 이 제공하는 큰 크기로 바꾼다 */
+  L.hiresUrl = function (u) {
+    if (!u) return u;
+    try {
+      if (/artic\.edu\/iiif\//.test(u)) return u.replace(/\/full\/\d*,?\d*\//, '/full/2400,/');
+      if (/openaccess-cdn\.clevelandart\.org/.test(u)) return u.replace(/_web\.jpg$/, '_print.jpg');
+      if (/upload\.wikimedia\.org\/wikipedia\/commons\/thumb\//.test(u)) return u.replace(/\/(\d+)px-([^/]+)$/, '/2400px-$2');
+      if (/images\.unsplash\.com/.test(u)) return u.replace(/([?&])w=\d+/, '$1w=2400').replace(/([?&])q=\d+/, '$1q=85');
+    } catch (e) { /* 원래 주소 사용 */ }
+    return u;
+  };
+  L.artUrls = function (art, hires) {
     if (!art) return [];
     const urls = [art.im, art.th];
     // 렛츠아트가 R2에 올린 원본이 사라진 경우가 있어 위키미디어·오픈액세스 주소를 먼저 시도한다
-    return urls.filter(Boolean).sort((a, b) => {
+    const out = urls.filter(Boolean).sort((a, b) => {
       const good = (u) => (/upload\.wikimedia\.org|openaccess-cdn|artic\.edu|images\.metmuseum/.test(u) ? 0 : 1);
       return good(a) - good(b);
     });
+    if (!hires) return out;
+    const up = out.map(L.hiresUrl);
+    return Array.from(new Set(up.concat(out)));
   };
   L.artTile = function (t, seed = 0) {
     const lists = L.art.lists || {};
@@ -1466,34 +1489,49 @@
   };
 
   /* ---------------- 하단 미니 플레이어 (모든 화면 공용) ---------------- */
+  /* 취향 따봉 버튼 한 개 — 메인 화면 히어로와 같은 마크업(추천해요/별로예요) */
+  const THUMB_PATH = {
+    up: '<path d="M7 21V9l4.2-6 1.3 1a3 3 0 0 1 1 2.3V9h4.2a2 2 0 0 1 2 2.4l-1.2 7A2.2 2.2 0 0 1 16.3 20H7Z"/><path d="M3 9h4v12H3z"/>',
+    down: '<path d="M17 3v12l-4.2 6-1.3-1a3 3 0 0 1-1-2.3V15H6.3a2 2 0 0 1-2-2.4l1.2-7A2.2 2.2 0 0 1 7.7 4H17Z"/><path d="M21 15h-4V3h4z"/>',
+  };
+  L.singleThumb = function (t, val) {
+    const up = val === 1;
+    return '<span class="lauth-re big" data-re="' + L.esc(t.id) + '" data-lets-title="' + L.esc(t.titleKo || t.title) + '" data-lets-tags="' + L.esc(L.trackTags(t).join(',')) + '" role="group" aria-label="취향 표시">'
+      + '<button type="button" class="lauth-re-b ' + (up ? 'up' : 'down') + '" data-re-val="' + val + '" aria-pressed="false" aria-label="' + (up ? '추천해요' : '별로예요') + '" title="' + (up ? '추천해요 — 장르·템포·보컬·BPM·시대를 내 취향으로 학습합니다' : '별로예요 — 취향에서 덜어 내고 다음 곡으로 넘어갑니다') + '">'
+      + '<svg class="lauth-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (up ? THUMB_PATH.up : THUMB_PATH.down) + '</svg>'
+      + '</button></span>';
+  };
+
   L.miniPlayer = function () {
     if (document.querySelector('.miniplayer')) return;
     const P = L.player;
     const el = document.createElement('div');
     el.className = 'miniplayer';
+    /* 메인 화면 플레이어와 같은 순서·같은 아이콘: ♥ · 👎 · 이전 · 재생 · 다음 · 👍 — 전부 한 줄 */
     el.innerHTML = `
       <a class="mp-art" data-mp="art" href="#" aria-label="곡 상세"></a>
       <div class="mp-meta">
         <a class="mp-title" data-mp="title" href="#">—</a>
         <span class="mp-artist">재생할 곡을 골라 주세요</span>
       </div>
-      <div class="mp-seek"><input type="range" min="0" max="1000" value="0" aria-label="재생 위치"><span class="mp-time">0:00</span></div>
-      <span class="mp-like" data-mp="like"></span>
-      <span class="mp-re" data-mp="re" data-lm-skip></span>
+      <div class="mp-seek seekline"><span class="time mp-now" aria-live="off">0:00</span><input class="seek" type="range" min="0" max="1000" value="0" aria-label="재생 위치"><span class="time end mp-dur">0:00</span></div>
       <div class="mp-ctl">
-        <button type="button" data-mp="prev" aria-label="이전 곡"><svg viewBox="0 0 24 24"><path d="M7 6h2v12H7zM18 6v12l-9-6z"/></svg></button>
-        <button type="button" class="mp-play" data-mp="play" aria-label="재생"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></button>
-        <button type="button" data-mp="next" aria-label="다음 곡"><svg viewBox="0 0 24 24"><path d="M15 6h2v12h-2zM6 6v12l9-6z"/></svg></button>
+        <span class="mp-like lauth-slot" data-mp="like"></span>
+        <span class="mp-down lauth-slot" data-mp="down" data-lm-skip></span>
+        <button type="button" class="skip" data-mp="prev" aria-label="이전 곡"><svg viewBox="0 0 24 24"><path d="M7 6h2v12H7zM18 6v12l-9-6z"/></svg></button>
+        <button type="button" class="pbtn mp-play" data-mp="play" aria-label="재생"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></button>
+        <button type="button" class="skip" data-mp="next" aria-label="다음 곡"><svg viewBox="0 0 24 24"><path d="M15 6h2v12h-2zM6 6v12l9-6z"/></svg></button>
+        <span class="mp-up lauth-slot" data-mp="up" data-lm-skip></span>
       </div>
       <a class="mp-frame" data-mp="frame" href="frame.html" aria-label="액자 모드"><svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z"/></svg><span>액자</span></a>`;
     document.body.appendChild(el);
     document.body.classList.add('has-miniplayer');
     const q = (k) => el.querySelector('[data-mp="' + k + '"]');
-    const seek = el.querySelector('input');
+    const seek = el.querySelector('input.seek');
     q('play').addEventListener('click', () => P.toggle());
     q('prev').addEventListener('click', () => P.prev());
     q('next').addEventListener('click', () => P.next());
-    seek.addEventListener('input', (e) => P.seek(e.target.value / 1000));
+    seek.addEventListener('input', (e) => { seek.style.setProperty('--p', (e.target.value / 10) + '%'); P.seek(e.target.value / 1000); });
     const paint = (t) => {
       if (!t) return;
       el.classList.add('on');
@@ -1505,9 +1543,10 @@
       el.querySelector('.mp-artist').textContent = [t.composerKo || t.composer, t.artist].filter(Boolean).join(' · ') || t.genreKo || '';
       q('frame').href = L.frameHref('shelf:classic', { theme: (localStorage.getItem('letsmusic.frameTheme') || 'lp'), go: 1, start: t.id });
       if (window.LetsAuth) {
-        const re = q('re'); const lk = q('like');
-        if (lk) lk.innerHTML = LetsAuth.likeButton(t.id, { title: t.titleKo || t.title, subtitle: t.composerKo || t.composer || '', url: L.trackHref(t) });
-        if (re) re.innerHTML = LetsAuth.prefBar(t.id, { title: t.titleKo || t.title, tags: L.trackTags(t), url: L.trackHref(t) });
+        const lk = q('like');
+        if (lk) lk.innerHTML = LetsAuth.likeButton(t.id, { cls: 'big', title: t.titleKo || t.title, subtitle: t.composerKo || t.composer || '', url: L.trackHref(t) });
+        q('down').innerHTML = L.singleThumb(t, -1);
+        q('up').innerHTML = L.singleThumb(t, 1);
         LetsAuth.repaint(el);
       }
     };
@@ -1520,16 +1559,17 @@
     });
     P.on('time', (cur) => {
       const d = P.audio.duration || (P.current && P.current.dur) || 0;
-      seek.value = d ? Math.round((cur / d) * 1000) : 0;
-      el.querySelector('.mp-time').textContent = L.fmt(cur) + ' / ' + L.fmt(d);
+      const v = d ? Math.round((cur / d) * 1000) : 0;
+      seek.value = v;
+      seek.style.setProperty('--p', (v / 10) + '%');
+      el.querySelector('.mp-now').textContent = L.fmt(cur);
+      el.querySelector('.mp-dur').textContent = L.fmt(d);
     });
-    // 미니 플레이어에도 같은 로딩 표시 (재생 버튼 둘레 고리). 시간 문구는 time 핸들러가
-    // 매번 덮어쓰므로 건드리지 않는다.
+    // 미니 플레이어에도 같은 로딩 표시 (재생 버튼 둘레 고리).
     P.on('loading', (on) => { q('play').classList.toggle('is-loading', !!on); });
     if (P.current) { paint(P.current); el.classList.toggle('playing', P.playing); }
-    document.addEventListener('lets:reactions', () => {
-      if (window.LetsAuth && P.current) { const re = q('re'); if (re) { re.innerHTML = LetsAuth.reactionBar(P.current.id); LetsAuth.repaint(re); } }
-    });
+    document.addEventListener('lets:prefs', () => { if (window.LetsAuth) LetsAuth.repaint(el); });
+    document.addEventListener('lets:likes', () => { if (window.LetsAuth) LetsAuth.repaint(el); });
   };
 
   L.trackHref = (t) => 'player.html?id=' + encodeURIComponent(t.id);

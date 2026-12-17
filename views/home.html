@@ -33,6 +33,7 @@
       <div class="deck-modes" id="deckModes" role="group" aria-label="턴테이블 판 선택">
         <button type="button" class="dm-btn on" data-deck="lp" aria-pressed="true" title="바이닐 LP판">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3.4" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg><span>LP판</span>
+          <span class="dm-sw" id="lpNoise" role="switch" tabindex="0" aria-checked="true" title="LP 노이즈 — 바이닐 특유의 은은한 지직 소리를 얹습니다(LP판에서만 들립니다)"><em>노이즈</em><i></i></span>
         </button>
         <button type="button" class="dm-btn" data-deck="cd" aria-pressed="false" title="은빛 홀로그램 CD판">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M12 3a9 9 0 0 1 7.8 4.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><span>CD판</span>
@@ -40,7 +41,6 @@
         <button type="button" class="dm-btn" data-deck="dj" aria-pressed="false" title="DJ 스크래치 · 피치">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14a8 8 0 0 1 16 0" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 14V8M9 5l3-2 3 2M12 10l4 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="14" r="2.2" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span>DJ판</span>
       </button>
-      <button class="dm-btn noise-btn" id="lpNoise" type="button" aria-pressed="true" title="LP판에서만 은은한 바이닐 노이즈를 얹습니다">LP 노이즈</button>
       </div>
       <p class="plinth-note" id="plinthNote">원반을 올리는 중…</p>
 
@@ -92,10 +92,16 @@
             <span class="lauth-slot" id="heroUp"></span>
             <!-- 파형 선택 — player.html 과 같은 자리(따봉 오른쪽, 재생 버튼 우측) -->
             <div class="vizpick" id="vizPick"></div>
-            <label class="vol">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 9h3l4-3v12l-4-3H4z"/><path d="M15.5 8.5a5 5 0 010 7"/></svg>
-              <input type="range" id="vol" min="0" max="100" value="90" aria-label="음량">
-            </label>
+            <div class="volctl" id="volCtl">
+              <button type="button" class="volbtn" id="volBtn" aria-haspopup="true" aria-expanded="false" aria-label="음량 조절" title="음량">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h3l4-3v12l-4-3H4z"/><path class="vw1" d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path class="vw2" d="M18 6.5a7.6 7.6 0 0 1 0 11"/></svg>
+              </button>
+              <div class="volpop" id="volPop" role="group" aria-label="음량" hidden>
+                <output class="volnum" id="volNum" for="vol">90</output>
+                <input type="range" id="vol" class="volrange" min="0" max="100" value="90" step="1" aria-label="음량" orient="vertical">
+                <button type="button" class="volmute" id="volMute" aria-pressed="false">음소거</button>
+              </div>
+            </div>
           </div>
         </div>
       </div>

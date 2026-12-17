@@ -97,16 +97,26 @@
       b.setAttribute('aria-pressed', String(on));
     });
     const dj = $('#djPanel'); if (dj) dj.hidden = deckMode !== 'dj';
-    const nb = $('#lpNoise'); if (nb) { nb.hidden = deckMode !== 'lp'; nb.setAttribute('aria-pressed', String(lpNoise)); }
+    const nb = $('#lpNoise'); if (nb) nb.setAttribute('aria-checked', String(lpNoise));
     if (P.setVinylNoise) P.setVinylNoise(deckMode === 'lp' && lpNoise);
     if (deckMode !== 'dj') stopReverse();
     setDeckRate(djRate, false);
     if (announce) toast(DECK_LABEL[deckMode] + ' 모드' + (deckMode === 'dj' ? ' — 원반을 드래그해 스크래치' : deckMode === 'cd' ? ' — 은빛 CD가 돌아갑니다' : ' — 바이닐 LP가 돌아갑니다'));
   }
+  function toggleLpNoise() {
+    lpNoise = !lpNoise;
+    try { localStorage.setItem('letsmusic.lpNoise', lpNoise ? '1' : '0'); } catch (err) { /* 무시 */ }
+    applyDeckMode(deckMode, false);
+    toast(lpNoise ? 'LP 노이즈 켬 — 은은한 바이닐 질감' : 'LP 노이즈 끔');
+  }
+  LMS.onDoc('keydown', (e) => {
+    if ((e.key === ' ' || e.key === 'Enter') && e.target && e.target.id === 'lpNoise') { e.preventDefault(); e.stopImmediatePropagation(); toggleLpNoise(); }
+  });
   LMS.onDoc('click', (e) => {
+    if (e.target.closest && e.target.closest('#lpNoise')) { e.preventDefault(); e.stopPropagation(); toggleLpNoise(); return; }
     const m = e.target.closest && e.target.closest('#deckModes [data-deck]');
     if (m) { applyDeckMode(m.dataset.deck, true); return; }
-    if (e.target.closest && e.target.closest('#lpNoise')) { lpNoise = !lpNoise; try { localStorage.setItem('letsmusic.lpNoise', lpNoise ? '1' : '0'); } catch (err) { /* 무시 */ } applyDeckMode(deckMode, false); toast(lpNoise ? 'LP 노이즈 켬 — 은은한 바이닐 질감' : 'LP 노이즈 끔'); return; }
+
     const pad = e.target.closest && e.target.closest('[data-dj-rate]');
     if (pad) { stopReverse(); setDeckRate(parseFloat(pad.dataset.djRate)); return; }
     if (e.target.closest && e.target.closest('#djRev')) { if (revTimer) stopReverse(); else startReverse(); return; }
@@ -263,7 +273,33 @@
   $('#prevBtn').addEventListener('click', () => P.prev());
   $('#nextBtn').addEventListener('click', () => P.next());
   $('#seek').addEventListener('input', (e) => P.seek(e.target.value / 1000));
-  $('#vol').addEventListener('input', (e) => P.setVolume(e.target.value / 100));
+  /* 음량 — 버튼을 누르면 세로 슬라이더(수치 표시)가 열린다 */
+  (function () {
+    const vol = $('#vol'), num = $('#volNum'), btn = $('#volBtn'), pop = $('#volPop'), mute = $('#volMute'), ctl = $('#volCtl');
+    if (!vol) return;
+    let saved = 90, last = 90;
+    try { const v = parseInt(localStorage.getItem('letsmusic.vol') || '90', 10); if (v >= 0 && v <= 100) saved = v; } catch (e) { /* 무시 */ }
+    last = saved || 90;
+    const paint = () => {
+      const v = parseInt(vol.value, 10);
+      num.textContent = String(v);
+      vol.style.setProperty('--p', v + '%');
+      btn.classList.toggle('muted', v === 0);
+      btn.classList.toggle('low', v > 0 && v < 40);
+      mute.setAttribute('aria-pressed', String(v === 0));
+      mute.textContent = v === 0 ? '음소거 해제' : '음소거';
+      btn.title = '음량 ' + v;
+    };
+    const set = (v) => { vol.value = String(v); P.setVolume(v / 100); try { localStorage.setItem('letsmusic.vol', String(v)); } catch (e) { /* 무시 */ } paint(); };
+    const open = (on) => { pop.hidden = !on; btn.setAttribute('aria-expanded', String(on)); };
+    vol.addEventListener('input', () => { const v = parseInt(vol.value, 10); if (v > 0) last = v; set(v); });
+    btn.addEventListener('click', (e) => { e.stopPropagation(); open(pop.hidden); });
+    mute.addEventListener('click', () => { set(parseInt(vol.value, 10) === 0 ? last : 0); });
+    vol.addEventListener('wheel', (e) => { e.preventDefault(); set(Math.max(0, Math.min(100, parseInt(vol.value, 10) + (e.deltaY < 0 ? 5 : -5)))); }, { passive: false });
+    document.addEventListener('click', (e) => { if (!pop.hidden && !ctl.contains(e.target)) open(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !pop.hidden) { open(false); btn.focus(); } });
+    set(saved);
+  })();
   LMS.onDoc('keydown', (e) => {
     if (e.code === 'Space' && !/INPUT|BUTTON|SUMMARY|A|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); P.toggle(); }
   });
