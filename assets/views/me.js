@@ -3,6 +3,9 @@
   const L = window.LM;
   const toast = L.toast;
   let tab = 'prefs';
+  let prefTab = 'up'; /* 선호/비선호 2단 탭 */
+  const selectedPrefs = new Set();
+  let undoTimer = null;
   let views = null;       // 최근 본은 탭을 열 때 받는다
   let viewsLoading = false;
 
@@ -76,30 +79,40 @@
     const cnt = $('[data-metab="prefs"] .num');
     if (cnt) cnt.textContent = list.length ? String(list.length) : '';
     if (!list.length) {
-      return `<div class="me-empty"><b>아직 취향을 표시한 곡이 없습니다</b>
-        <p>곡 카드나 플레이어에서 <b>👍 추천해요 · 👎 별로예요</b>를 누르면 여기에 모입니다. 곡의 장르·템포·보컬·BPM·시대 정보가 취향 프로필에 학습됩니다.</p>
-        <a class="tbtn" href="explore.html">곡 둘러보기</a></div>`;
+      return '<div class="me-empty"><b>아직 취향을 표시한 곡이 없습니다</b><p>곡 카드나 플레이어에서 <b>👍 추천해요 · 👎 별로예요</b>를 누르면 여기에 모입니다. 곡의 장르·템포·보컬·BPM·시대 정보가 취향 프로필에 학습됩니다.</p><a class="tbtn" href="explore.html">곡 둘러보기</a></div>';
     }
-    const rows = list.map((x) => {
+    const upList = list.filter((x) => x.value === 1);
+    const downList = list.filter((x) => x.value === -1);
+    const shown = prefTab === 'down' ? downList : upList;
+    Array.from(selectedPrefs).forEach((id) => { if (!shown.some((x) => x.id === id)) selectedPrefs.delete(id); });
+    const tabs = '<div class="me-preftabs" role="tablist" aria-label="선호 구분">' +
+      '<button type="button" role="tab" data-me-preftab="up" aria-selected="' + (prefTab === 'up') + '">👍 선호 ' + upList.length + '곡</button>' +
+      '<button type="button" role="tab" data-me-preftab="down" aria-selected="' + (prefTab === 'down') + '">👎 비선호 ' + downList.length + '곡</button></div>';
+    const allOn = shown.length > 0 && shown.every((x) => selectedPrefs.has(x.id));
+    const bulk = '<div class="me-bulkbar"><label><input type="checkbox" class="me-check" data-me-check-all ' + (allOn ? 'checked' : '') + ' aria-label="현재 탭 전체 선택"> 전체 선택</label><span data-me-selcount>' + selectedPrefs.size + '곡 선택</span><span class="sp"></span>' +
+      '<button type="button" data-me-bulk="1" ' + (selectedPrefs.size ? '' : 'disabled') + '>👍 선호로</button>' +
+      '<button type="button" data-me-bulk="-1" ' + (selectedPrefs.size ? '' : 'disabled') + '>👎 비선호로</button>' +
+      '<button type="button" data-me-bulk="0" ' + (selectedPrefs.size ? '' : 'disabled') + '>해제</button></div>';
+    if (!shown.length) return tasteSummaryHtml() + tabs + bulk + '<div class="me-empty"><b>' + (prefTab === 'down' ? '비선호로 표시한 곡이 없습니다' : '선호로 표시한 곡이 없습니다') + '</b><p>다른 탭에서 곡을 골라 일괄로 옮길 수 있습니다.</p></div>';
+    const rows = shown.map((x) => {
       const val = x.value;
       const tags = (x.tags && x.tags.length ? x.tags : (trackOf(x.id) ? L.trackTags(trackOf(x.id)) : [])).slice(0, 8);
-      return `<li class="me-row" data-pref-id="${esc(x.id)}">
-        <a class="me-link" href="${esc(hrefOf(x.id, x.meta))}">${coverOf(x.id, x.meta)}
-          <span class="me-tx">
-            <span class="me-k ${val === 1 ? 'up' : 'down'}">${val === 1 ? '👍 추천해요' : '👎 별로예요'}</span>
-            <b>${esc(titleOf(x.id, x.meta))}</b>
-            <span class="me-sub">${esc(subOf(x.id, x.meta))}</span>
-            <span class="me-tags">${tags.map((tg) => `<em>${esc(tg)}</em>`).join('')}</span>
-          </span>
-        </a>
-        <div class="me-prefctl" role="group" aria-label="취향 변경">
-          <button type="button" class="me-pb up ${val === 1 ? 'on' : ''}" data-mepref="${esc(x.id)}" data-meval="1" aria-pressed="${val === 1}" title="추천해요로 바꾸기">👍</button>
-          <button type="button" class="me-pb down ${val === -1 ? 'on' : ''}" data-mepref="${esc(x.id)}" data-meval="-1" aria-pressed="${val === -1}" title="별로예요로 바꾸기">👎</button>
-          <button type="button" class="me-pb clear" data-mepref="${esc(x.id)}" data-meval="0" title="취향 표시 해제">해제</button>
-        </div>
-      </li>`;
+      return '<li class="me-row" data-pref-id="' + esc(x.id) + '">' +
+        '<input type="checkbox" class="me-check" data-me-check="' + esc(x.id) + '" ' + (selectedPrefs.has(x.id) ? 'checked' : '') + ' aria-label="' + esc(titleOf(x.id, x.meta)) + ' 선택">' +
+        '<a class="me-link" href="' + esc(hrefOf(x.id, x.meta)) + '">' + coverOf(x.id, x.meta) +
+          '<span class="me-tx">' +
+            '<span class="me-k ' + (val === 1 ? 'up' : 'down') + '">' + (val === 1 ? '👍 추천해요' : '👎 별로예요') + '</span>' +
+            '<b>' + esc(titleOf(x.id, x.meta)) + '</b>' +
+            '<span class="me-sub">' + esc(subOf(x.id, x.meta)) + '</span>' +
+            '<span class="me-tags">' + tags.map((tg) => '<em>' + esc(tg) + '</em>').join('') + '</span>' +
+          '</span></a>' +
+        '<div class="me-prefctl" role="group" aria-label="취향 변경">' +
+          '<button type="button" class="me-pb up ' + (val === 1 ? 'on' : '') + '" data-mepref="' + esc(x.id) + '" data-meval="1" aria-pressed="' + (val === 1) + '" title="추천해요로 바꾸기">👍</button>' +
+          '<button type="button" class="me-pb down ' + (val === -1 ? 'on' : '') + '" data-mepref="' + esc(x.id) + '" data-meval="-1" aria-pressed="' + (val === -1) + '" title="별로예요로 바꾸기">👎</button>' +
+          '<button type="button" class="me-pb clear" data-mepref="' + esc(x.id) + '" data-meval="0" title="취향 표시 해제">해제</button>' +
+        '</div></li>';
     }).join('');
-    return tasteSummaryHtml() + `<ul class="me-list">${rows}</ul>`;
+    return tasteSummaryHtml() + tabs + bulk + '<ul class="me-list">' + rows + '</ul>';
   }
 
   /* ---- 좋아요(♥) ---- */
@@ -185,34 +198,55 @@
     LMS.$$('[data-metab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.metab === tab)));
   }
 
+  function metaFor(id) {
+    const a = A(); const t = trackOf(id); const prevMeta = (a && a.prefFor(id)) || {};
+    return { title: titleOf(id, prevMeta), subtitle: subOf(id, prevMeta), tags: t ? L.trackTags(t) : (prevMeta.tags || []), url: hrefOf(id, prevMeta), image: (t && t.img) || prevMeta.image_url || '', target_url: hrefOf(id, prevMeta), image_url: (t && t.img) || prevMeta.image_url || '' };
+  }
+  async function setAbsolute(id, target) {
+    const a = A(); if (!a || !a.token) return null;
+    const cur = a.prefValue(id); if (cur === target) return cur;
+    return target === 0 ? a.setPref(id, cur, metaFor(id)) : a.setPref(id, target, metaFor(id));
+  }
+  function showUndoToast(msg, prev) {
+    const old = document.querySelector('.me-undo-toast'); if (old) old.remove();
+    if (undoTimer) { clearInterval(undoTimer); undoTimer = null; }
+    const el = document.createElement('div'); el.className = 'me-undo-toast'; el.setAttribute('role', 'status');
+    el.innerHTML = '<span class="msg"></span><span class="cnt">10초</span><button type="button">되돌리기</button><span class="bar"><i style="width:100%"></i></span>';
+    el.querySelector('.msg').textContent = msg;
+    document.body.appendChild(el);
+    let left = 10;
+    const cnt = el.querySelector('.cnt'); const bar = el.querySelector('.bar i');
+    undoTimer = setInterval(() => { left -= 1; if (left <= 0) { clearInterval(undoTimer); undoTimer = null; el.remove(); return; } cnt.textContent = left + '초'; bar.style.width = (left * 10) + '%'; }, 1000);
+    el.querySelector('button').addEventListener('click', async () => {
+      if (undoTimer) { clearInterval(undoTimer); undoTimer = null; } el.remove();
+      for (const p of prev) await setAbsolute(p.id, p.from);
+      selectedPrefs.clear(); render(); if (L.toast) L.toast('되돌렸습니다');
+    });
+  }
+  async function applyPrefs(ids, target, label) {
+    const a = A(); if (!a || !a.token || !ids.length) return;
+    const prev = ids.map((id) => ({ id, from: a.prefValue(id) })).filter((p) => p.from !== target);
+    if (!prev.length) { if (L.toast) L.toast('이미 그 상태입니다'); return; }
+    for (const p of prev) await setAbsolute(p.id, target);
+    selectedPrefs.clear(); render();
+    showUndoToast(label + ' · ' + prev.length + '곡', prev);
+  }
+  function paintBulk() {
+    const c = document.querySelector('[data-me-selcount]'); if (c) c.textContent = selectedPrefs.size + '곡 선택';
+    document.querySelectorAll('[data-me-bulk]').forEach((b) => { b.disabled = !selectedPrefs.size; });
+    const boxes = Array.from(document.querySelectorAll('[data-me-check]'));
+    const all = document.querySelector('[data-me-check-all]'); if (all) all.checked = boxes.length > 0 && boxes.every((b) => b.checked);
+  }
   async function changePref(id, value) {
-    const a = A();
-    if (!a || !a.token) return;
-    const t = trackOf(id);
-    const cur = a.prefValue(id);
-    const prevMeta = a.prefFor(id) || {};
-    const meta = {
-      title: titleOf(id, prevMeta),
-      subtitle: subOf(id, prevMeta),
-      tags: t ? L.trackTags(t) : (prevMeta.tags || []),
-      url: hrefOf(id, prevMeta),
-      image: (t && t.img) || prevMeta.image_url || '',
-      target_url: hrefOf(id, prevMeta),
-      image_url: (t && t.img) || prevMeta.image_url || '',
-    };
-    let v;
-    if (value === 0) {
-      if (cur === 0) return;
-      v = await a.setPref(id, cur, meta); // 같은 값 다시 누르면 해제(0)
-    } else {
-      if (cur === value) { render(); return; }
-      v = await a.setPref(id, value, meta);
-    }
-    if (v === null) return;
-    if (L.toast) L.toast(v === 1 ? '👍 추천해요로 바꿨습니다' : v === -1 ? '👎 별로예요로 바꿨습니다' : '취향 표시를 해제했습니다');
-    render();
+    await applyPrefs([id], value, value === 1 ? '👍 추천해요로 바꿨습니다' : value === -1 ? '👎 별로예요로 바꿨습니다' : '취향 표시를 해제했습니다');
   }
 
+  LMS.onDoc('change', (e) => {
+    const all = e.target.closest && e.target.closest('[data-me-check-all]');
+    if (all) { document.querySelectorAll('[data-me-check]').forEach((b) => { b.checked = all.checked; if (all.checked) selectedPrefs.add(b.dataset.meCheck); else selectedPrefs.delete(b.dataset.meCheck); }); paintBulk(); return; }
+    const box = e.target.closest && e.target.closest('[data-me-check]');
+    if (box) { if (box.checked) selectedPrefs.add(box.dataset.meCheck); else selectedPrefs.delete(box.dataset.meCheck); paintBulk(); }
+  });
   LMS.onDoc('click', (e) => {
     const tabBtn = e.target.closest && e.target.closest('[data-metab]');
     if (tabBtn) {
@@ -222,6 +256,10 @@
       if (tab === 'views' && !views && !viewsLoading) { viewsPane().then(() => { if (LMS.alive() && tab === 'views') render(); }); }
       return;
     }
+    const preftabBtn = e.target.closest && e.target.closest('[data-me-preftab]');
+    if (preftabBtn) { prefTab = preftabBtn.dataset.mePreftab; selectedPrefs.clear(); render(); return; }
+    const bulkBtn = e.target.closest && e.target.closest('[data-me-bulk]');
+    if (bulkBtn) { const v = Number(bulkBtn.dataset.meBulk); applyPrefs(Array.from(selectedPrefs), v, v === 1 ? '👍 선호로 바꿨습니다' : v === -1 ? '👎 비선호로 바꿨습니다' : '취향 표시를 해제했습니다'); return; }
     const pb = e.target.closest && e.target.closest('[data-mepref]');
     if (pb) {
       e.preventDefault();

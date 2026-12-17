@@ -13,6 +13,7 @@
     });
     $('#plgrid').innerHTML = data.map((p, i) => `
       <article class="plcard" data-pl="${p.id}">
+      <div class="pl-thumb" aria-hidden="true">${p.list.slice(0, 4).map((t) => `<span class="pl-face">${LM.cover(t)}</span>`).join('')}</div>
         <span class="no">${String(i + 1).padStart(2, '0')} · ${p.list.length}곡 · ${LM.fmtLong(p.secs)}</span>
         <h2>${LM.esc(p.name)}</h2>
         <p>${LM.esc(p.desc)}</p>

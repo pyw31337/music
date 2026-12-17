@@ -34,6 +34,7 @@
   const DECK_LABEL = { lp: 'LP판', cd: 'CD판', dj: 'DJ판' };
   let deckMode = localStorage.getItem(DECK_KEY) || 'lp';
   if (DECK_MODES.indexOf(deckMode) < 0) deckMode = 'lp';
+  let lpNoise = true; try { lpNoise = localStorage.getItem('letsmusic.lpNoise') !== '0'; } catch (e) { /* 무시 */ }
   let djRate = parseFloat(localStorage.getItem(DJ_RATE_KEY) || '1');
   if (!(djRate >= 0.75 && djRate <= 1.5)) djRate = 1;
   let revTimer = null;
@@ -90,12 +91,14 @@
     if (!tt) return;
     DECK_MODES.forEach((m) => tt.classList.toggle('mode-' + m, m === deckMode));
     tt.dataset.mode = deckMode;
-    LMS.$$('#deckModes .dm-btn').forEach((b) => {
+    LMS.$$('#deckModes .dm-btn[data-deck]').forEach((b) => {
       const on = b.dataset.deck === deckMode;
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', String(on));
     });
     const dj = $('#djPanel'); if (dj) dj.hidden = deckMode !== 'dj';
+    const nb = $('#lpNoise'); if (nb) { nb.hidden = deckMode !== 'lp'; nb.setAttribute('aria-pressed', String(lpNoise)); }
+    if (P.setVinylNoise) P.setVinylNoise(deckMode === 'lp' && lpNoise);
     if (deckMode !== 'dj') stopReverse();
     setDeckRate(djRate, false);
     if (announce) toast(DECK_LABEL[deckMode] + ' 모드' + (deckMode === 'dj' ? ' — 원반을 드래그해 스크래치' : deckMode === 'cd' ? ' — 은빛 CD가 돌아갑니다' : ' — 바이닐 LP가 돌아갑니다'));
@@ -103,6 +106,7 @@
   LMS.onDoc('click', (e) => {
     const m = e.target.closest && e.target.closest('#deckModes [data-deck]');
     if (m) { applyDeckMode(m.dataset.deck, true); return; }
+    if (e.target.closest && e.target.closest('#lpNoise')) { lpNoise = !lpNoise; try { localStorage.setItem('letsmusic.lpNoise', lpNoise ? '1' : '0'); } catch (err) { /* 무시 */ } applyDeckMode(deckMode, false); toast(lpNoise ? 'LP 노이즈 켬 — 은은한 바이닐 질감' : 'LP 노이즈 끔'); return; }
     const pad = e.target.closest && e.target.closest('[data-dj-rate]');
     if (pad) { stopReverse(); setDeckRate(parseFloat(pad.dataset.djRate)); return; }
     if (e.target.closest && e.target.closest('#djRev')) { if (revTimer) stopReverse(); else startReverse(); return; }
@@ -430,7 +434,7 @@
     const mid = kind + ':' + (mix.genre || 'all');
     mixIds[mid] = ids;
     const arts = ids.slice(0, 4).map((x) => LM.byId[x]).filter(Boolean).map(mixArt).join('') || '<span class="mix-face mix-face-empty">♪</span>';
-    const kindLabel = kind === 'taste' ? '👍 취향 믹스' : '♥ 좋아요 믹스';
+    const kindLabel = kind === 'suggest' ? '✦ 제안 믹스' : kind === 'taste' ? '👍 취향 믹스' : '♥ 좋아요 믹스';
     const share = LM.shareBtn({ url: 'index.html?mix=' + encodeURIComponent(mid), title: mix.title + ' — 렛츠뮤직', text: kindLabel + ' · ' + (mix.sub || sub || (ids.length + '곡')) + ' · ' + (mix.genre || '전체 장르'), ariaLabel: mix.title + ' 공유하기', iconOnly: true }, 'mix-share');
     return `<article class="mixcard ${kind}" data-mix-kind="${kind}" data-mix-id="${LM.esc(mid)}">
       ${share}
@@ -441,26 +445,26 @@
       <div class="mix-meta">
         <b class="mix-title">${LM.esc(mix.title)}</b>
         <span class="mix-sub">${LM.esc(mix.sub || sub || (ids.length + '곡'))}</span>
-        <span class="mix-kind">${kind === 'taste' ? '👍 취향 믹스' : '♥ 좋아요 믹스'} · ${mix.genre ? LM.esc(mix.genre) : '전체 장르'} · ${ids.length}곡</span>
+        <span class="mix-kind">${kind === 'suggest' ? '✦ 제안 믹스' : kind === 'taste' ? '👍 취향 믹스' : '♥ 좋아요 믹스'} · ${mix.genre ? LM.esc(mix.genre) : '전체 장르'} · ${ids.length}곡</span>
       </div>
     </article>`;
+  }
+  function suggestMixesHtml() {
+    if (!LM.tracks || !LM.tracks.length) return '<p class="mix-load">제안 믹스를 준비하는 중…</p>';
+    const cards = [];
+    try { const d = LM.daily(); const ids = (d.tracks || []).map((t) => t.id).filter((id) => LM.byId[id]); if (ids.length) cards.push(mixCardHtml('suggest', { key: 'today', title: '오늘의 믹스', sub: d.label || '오늘의 추천', genre: '오늘' }, ids, ids.length + '곡')); } catch (e) { /* 무시 */ }
+    try { (LM.buildShelves(14) || []).slice(0, 7).forEach((s) => { if (s.ids && s.ids.length) cards.push(mixCardHtml('suggest', { key: s.id, title: s.name + ' 믹스', sub: s.desc, genre: s.name }, s.ids, s.ids.length + '곡')); }); } catch (e) { /* 무시 */ }
+    if (!cards.length) return '';
+    return '<div class="mix-axis suggest"><div class="mix-axis-h"><span class="mix-axis-t">✦ 제안 믹스</span><span class="mix-axis-s">취향이 쌓이기 전에도 바로 들을 수 있게 오늘의 곡과 테마 선반으로 채웠습니다</span></div><div class="mix-rail">' + cards.join('') + '</div></div>';
   }
   function paintMixes() {
     const root = $('#mixRoot');
     if (!root) return;
     const A = window.LetsAuth;
     if (!A || !A.token) {
-      root.innerHTML = `<div class="mix-guest">
-        <div class="mix-guest-card">
-          <b>로그인하면 나를 위한 믹스가 열립니다</b>
-          <p>👍 추천해요·👎 별로예요로 취향을 알려 주거나 ♥ 좋아요로 곡을 모으면, 전체 장르와 장르별 자동 믹스가 여기에 생깁니다.</p>
-          <button type="button" class="btn" data-lauth="login">로그인 · 회원가입</button>
-        </div>
-        <a class="mix-guest-card" href="taste.html">
-          <b>내 취향 지도</b>
-          <p>취향 분석 화면에서 장르·국가·언어·보컬·비트별 가중치를 볼 수 있습니다.</p>
-        </a>
-      </div>`;
+      mixIds = {};
+      root.innerHTML = suggestMixesHtml() + '<div class="mix-suggest-note"><b>로그인하면 나를 위한 믹스가 열립니다</b><span>👍 추천해요·👎 별로예요와 ♥ 좋아요로 취향을 알려 주면 전체 장르와 장르별 자동 믹스가 생깁니다.</span><button type="button" class="btn" data-lauth="login">로그인 · 회원가입</button></div>';
+      applyMixDeepLink();
       return;
     }
     if (!LM.analysisReady || !LM.tracks.length) { root.innerHTML = '<p class="mix-load">믹스를 준비하는 중…</p>'; return; }
@@ -474,15 +478,18 @@
       }
       return `<div class="mix-axis ${kind}">
         <div class="mix-axis-h">
-          <span class="mix-axis-t">${kind === 'taste' ? '👍 취향 믹스' : '♥ 좋아요 믹스'}</span>
+          <span class="mix-axis-t">${kind === 'suggest' ? '✦ 제안 믹스' : kind === 'taste' ? '👍 취향 믹스' : '♥ 좋아요 믹스'}</span>
           <span class="mix-axis-s">${ax && ax.overall ? LM.esc(ax.overall.sub) : ''}</span>
         </div>
         ${cards.length ? `<div class="mix-rail">${cards.join('')}</div>` : `<p class="mix-hint">${LM.esc(hint)}</p>`}
       </div>`;
     };
+    const hasTaste = !!(M.taste && M.taste.overall && M.taste.overall.ids && M.taste.overall.ids.length);
+    const hasLikes = !!(M.likes && M.likes.overall && M.likes.overall.ids && M.likes.overall.ids.length);
     root.innerHTML =
-      axis('taste', '', M.taste, A.token ? '아직 취향이 없습니다 — 곡의 👍 추천해요·👎 별로예요를 누르면 장르·템포·보컬·BPM·시대를 학습한 믹스가 만들어집니다.' : '') +
-      axis('likes', '', M.likes, A.token ? '아직 좋아요한 곡이 없습니다 — 곡의 ♥를 누르면 좋아요 믹스가 만들어집니다.' : '');
+      axis('taste', '', M.taste, '아직 취향이 없습니다 — 곡의 👍 추천해요·👎 별로예요를 누르면 장르·템포·보컬·BPM·시대를 학습한 믹스가 만들어집니다.') +
+      axis('likes', '', M.likes, '아직 좋아요한 곡이 없습니다 — 곡의 ♥를 누르면 좋아요 믹스가 만들어집니다.') +
+      ((!hasTaste || !hasLikes) ? suggestMixesHtml() : '');
     applyMixDeepLink();
   }
 
