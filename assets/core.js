@@ -672,11 +672,11 @@
       });
       a.addEventListener('durationchange', () => this.emit('meta', a.duration));
       a.addEventListener('ended', () => this.next(true));
-      a.addEventListener('play', () => { this.viz.forEach((v) => v.setPlaying(true)); this.emit('state', 'playing'); });
+      a.addEventListener('play', () => { this.viz.forEach((v) => v.setPlaying(true)); this._vinylSync(); this.emit('state', 'playing'); });
       a.addEventListener('playing', () => this._setLoading(false));
       a.addEventListener('waiting', () => { if (!a.paused) this._setLoading(true); });
       a.addEventListener('stalled', () => { if (!a.paused) this._setLoading(true); });
-      a.addEventListener('pause', () => { this.viz.forEach((v) => v.setPlaying(false)); this._setLoading(false); this.emit('state', 'paused'); });
+      a.addEventListener('pause', () => { this.viz.forEach((v) => v.setPlaying(false)); this._setLoading(false); this._vinylSync(); this.emit('state', 'paused'); });
       a.addEventListener('error', () => this._fail());
       if ('mediaSession' in navigator) {
         navigator.mediaSession.setActionHandler('play', () => this.toggle());
@@ -826,7 +826,36 @@
       this.play();
     }
     seek(ratio) { if (!isFinite(this.audio.duration)) return; this.audio.currentTime = Math.max(0, Math.min(0.995, ratio)) * this.audio.duration; }
-    setVolume(v) { this.audio.volume = Math.max(0, Math.min(1, v)); }
+    setVolume(v) { this.audio.volume = Math.max(0, Math.min(1, v)); this._vinylSync(); }
+    /* LP 노이즈 — 음악 경로는 건드리지 않고 병렬로만 얹는다. 백색소음은 거칠어 핑크 계열로 눌러
+       320Hz 하이패스(웅웅거림 제거)·4.2kHz 로우패스(쉬익거림 제거)를 거치고, 팝은 드물게만 넣는다.
+       게인은 볼륨 비례 0.018로 조용한 도입부에서만 은은히 들리는 수준. 재생 중에만, 램프로 켜고 끈다. */
+    setVinylNoise(on) { this._vinylOn = !!on; this._vinylSync(); }
+    _vinylSync() {
+      try {
+        const want = !!(this._vinylOn && this.playing);
+        if (!want) { if (this._vinylGain) this._vinylGain.gain.setTargetAtTime(0, this._vinylGain.context.currentTime, 0.12); return; }
+        let ctx = this.ctx || this._noiseCtx;
+        if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; ctx = this._noiseCtx = new AC(); }
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        if (!this._vinylSrc || this._vinylGain.context !== ctx) {
+          const len = ctx.sampleRate * 4;
+          const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+          const d = buf.getChannelData(0);
+          let last = 0;
+          for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; last = (last + 0.02 * w) / 1.02; d[i] = last * 3.2; }
+          for (let p = 0; p < 22; p++) { const pos = Math.floor(Math.random() * (len - 240)); const amp = (0.3 + Math.random() * 0.55) * (Math.random() < 0.5 ? -1 : 1); for (let j = 0; j < 200; j++) d[pos + j] += amp * Math.exp(-j / 26) * (Math.random() * 2 - 1); }
+          for (let i = 0; i < len; i++) d[i] = Math.max(-1, Math.min(1, d[i]));
+          const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+          const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 320;
+          const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 4200; lp.Q.value = 0.4;
+          const gain = ctx.createGain(); gain.gain.value = 0;
+          src.connect(hp); hp.connect(lp); lp.connect(gain); gain.connect(ctx.destination);
+          src.start(); this._vinylSrc = src; this._vinylGain = gain;
+        }
+        this._vinylGain.gain.setTargetAtTime(0.018 * this.audio.volume, ctx.currentTime, 0.18);
+      } catch (e) { /* 노이즈 실패가 재생을 막지 않는다 */ }
+    }
   }
   L.Player = Player;
   L.player = new Player();
@@ -1616,6 +1645,6 @@
 /* 서비스 워커 등록 — /music/ 스코프(파일 위치 기준). 실패해도 화면에는 영향 없다. */
 (function () {
   if (!('serviceWorker' in navigator)) return;
-  var go = function () { navigator.serviceWorker.register('sw.js?v=20261217a').catch(function () {}); };
+  var go = function () { navigator.serviceWorker.register('sw.js?v=20261217b').catch(function () {}); };
   if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
 })();

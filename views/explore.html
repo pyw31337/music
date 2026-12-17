@@ -3,11 +3,7 @@
   </div>
 
   <div class="filters" id="filters">
-    <label class="searchfield">
-      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="6"/><path d="M13.5 13.5L18 18"/></svg>
-      <input id="q" type="search" placeholder="곡·작곡가·연주자 검색" autocomplete="off">
-    </label>
-    <div class="fgroup" id="genreGroup"><span>장르</span></div>
+        <div class="fgroup" id="genreGroup"><span>장르</span></div>
     <div class="fgroup" id="scopeGroup"><span>범위</span>
       <button class="chip" type="button" data-scope="region">국내</button>
       <button class="chip" type="button" data-scope="scene">현대</button>
@@ -17,20 +13,26 @@
     <div class="fgroup" id="licGroup"><span>라이선스</span></div>
   </div>
 
-  <div class="count-line">
-    <span id="countLine">불러오는 중…</span>
-    <span style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-      <a class="chip" id="playFiltered" href="#">이 목록 재생</a>
-      <a class="chip" id="frameFiltered" href="#">액자 모드로</a>
-      <select id="sort" aria-label="정렬" style="border:1px solid var(--rule-2);background:transparent;border-radius:999px;padding:4px 10px;font-size:12px;color:var(--muted)">
-        <option value="reco">추천 순</option>
-        <option value="old">연대 순</option>
-        <option value="new">최근 연대 순</option>
-        <option value="title">제목 순</option>
-        <option value="dur">짧은 곡 순</option>
-      </select>
-    </span>
-  </div>
+  <div class="count-line explore-toolbar">
+  <span class="toolbar-actions">
+    <a class="chip" id="playFiltered" href="#">이 목록 재생</a>
+    <a class="chip" id="frameFiltered" href="#">액자 모드로</a>
+  </span>
+  <span id="countLine">불러오는 중…</span>
+  <span class="toolbar-right">
+    <label class="searchfield">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="6"/><path d="M13.5 13.5L18 18"/></svg>
+      <input id="q" type="search" placeholder="곡·작곡가·연주자 검색" autocomplete="off">
+    </label>
+    <select id="sort" aria-label="정렬">
+      <option value="reco">추천 순</option>
+      <option value="old">연대 순</option>
+      <option value="new">최근 연대 순</option>
+      <option value="title">제목 순</option>
+      <option value="dur">짧은 곡 순</option>
+    </select>
+  </span>
+</div>
 
   <section class="album-head" id="albumHead" hidden></section>
 
