@@ -7,7 +7,7 @@
 
   const state = {
     q: LM.qs('q', ''), genre: LM.qs('g', ''), era: LM.qs('era', ''), mood: LM.qs('mood', ''),
-    lic: LM.qs('lic', ''), region: LM.qs('region', ''), scene: LM.qs('scene', ''), album: LM.qs('album', ''), sort: LM.qs('sort', 'reco'), shown: PAGE,
+    region: LM.qs('region', ''), scene: LM.qs('scene', ''), album: LM.qs('album', ''), sort: LM.qs('sort', 'reco'), shown: PAGE,
   };
   let filtered = [];
 
@@ -36,15 +36,15 @@
     let box = $('#mfilters');
     if (!box) { box = document.createElement('div'); box.id = 'mfilters'; box.className = 'mfilters'; $('#filters').before(box); }
     const scopeVal = [state.region ? '국내' : '', state.scene ? '현대' : ''].filter(Boolean).join(' · ');
-    const cur = { genre: state.genre, scope: scopeVal, era: state.era, mood: state.mood, lic: state.lic };
-    const names = { genre: '장르', scope: '범위', era: '시대', mood: '무드', lic: '라이선스' };
+    const cur = { genre: state.genre, scope: scopeVal, era: state.era, mood: state.mood };
+    const names = { genre: '장르', scope: '범위', era: '시대', mood: '무드' };
     box.innerHTML = Object.keys(names).map((k) => `<button type="button" class="mf-row${cur[k] ? ' set' : ''}" data-mf="${k}" aria-haspopup="dialog">
       <span class="mf-l">${names[k]}</span><span class="mf-v">${LM.esc(cur[k] || '전체')}</span>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>`).join('');
   }
   function openSheet(k) {
-    const names = { genre: '장르', scope: '범위', era: '시대', mood: '무드', lic: '라이선스' };
-    const items = k === 'scope' ? [['국내', 0], ['현대', 0]] : (groups[k] || []);
+    const names = { genre: '장르', scope: '범위', era: '시대', mood: '무드' };
+    const items = k === 'scope' ? [['국내',(LM.tracks||[]).filter((t)=>t.region==='KR').length],['현대',(LM.tracks||[]).filter((t)=>t.scene==='현대').length]] : (groups[k] || []);
     const isOn = (n) => k === 'scope' ? (n === '국내' ? !!state.region && !state.scene : !!state.scene && !state.region) : state[k] === n;
     const none = k === 'scope' ? !state.region && !state.scene : !state[k];
     const sh = document.createElement('div');
@@ -72,15 +72,15 @@
 
   function buildFilters() {
     const m = LM.meta || {};
-    groups.genre = (m.genres || []).filter(([, c]) => c > 2).slice(0, 10);
-    groups.era = (m.decades || []).filter(([d]) => d >= 1900).slice(-8).map(([d, c]) => [d + '년대', c]);
-    groups.mood = (m.moods || []).slice(0, 6);
-    groups.lic = (m.licenses || []).map(([name, c]) => [name, c]);
+    const base=(except)=>{const s={...state};s[except]='';const keep={...state};Object.assign(state,s);const list=(LM.tracks||[]).filter(matches);Object.assign(state,keep);return list;};     const countBy=(list,fn)=>{const map=new Map();list.forEach((t)=>{const v=fn(t);(Array.isArray(v)?v:[v]).forEach((x)=>{if(x!=null&&x!=='')map.set(x,(map.get(x)||0)+1);});});return [...map.entries()].sort((a,b)=>b[1]-a[1]);};     groups.genre = countBy(base('genre'),(t)=>t.genreKo).filter(([,c])=>c>2).slice(0,10);
+    groups.era = countBy(base('era'),(t)=>t.year?Math.floor(t.year/10)*10:null).filter(([d])=>d>=1900).sort((a,b)=>a[0]-b[0]).map(([d,c])=>[d+'년대',c]);
+    groups.mood = countBy(base('mood'),(t)=>t.moods||[]).slice(0,6);
+
     paintMobile();
-    chips($('#genreGroup'), (m.genres || []).filter(([, c]) => c > 2).slice(0, 10), 'genre');
+    chips($('#genreGroup'), groups.genre, 'genre');
     const decades = (m.decades || []).filter(([d]) => d >= 1900);
     chips($('#eraGroup'), decades.slice(-8).map(([d, c]) => [d + '년대', c]), 'era');
-    chips($('#moodGroup'), (m.moods || []).slice(0, 6), 'mood');
+    chips($('#moodGroup'), groups.mood, 'mood');
     const lic = (m.licenses || []).map(([name, c]) => [name, c]);
     chips($('#licGroup'), lic, 'lic');
   }
@@ -92,7 +92,7 @@
       if (String(dec) !== String(state.era).replace('년대', '')) return false;
     }
     if (state.mood && !(t.moods || []).includes(state.mood)) return false;
-    if (state.lic && t.lic !== state.lic) return false;
+
     if (state.region && t.region !== 'KR') return false;
     if (state.scene && t.scene !== '현대') return false;
     if (state.q) {
@@ -117,7 +117,7 @@
 
   function sync() {
     const u = new URLSearchParams();
-    for (const [k, v] of Object.entries({ q: state.q, g: state.genre, era: state.era, mood: state.mood, lic: state.lic, region: state.region, scene: state.scene, album: state.album, sort: state.sort })) {
+    for (const [k, v] of Object.entries({ q: state.q, g: state.genre, era: state.era, mood: state.mood, region: state.region, scene: state.scene, album: state.album, sort: state.sort })) {
       if (v && !(k === 'sort' && v === 'reco')) u.set(k, v);
     }
     history.replaceState(null, '', location.pathname + (u.toString() ? '?' + u.toString() : ''));
@@ -127,7 +127,7 @@
     render();
     $('#tickerText').innerHTML = `카탈로그 <b class="num">${LM.nf(m.total)}</b>곡 · 모두 즉시 재생`;
     $('#footCounts').innerHTML = `전체 <b class="num">${LM.nf(m.total)}</b>곡 · 지금 조건 <b class="num">${LM.nf(filtered.length)}</b>곡`;
-    $('#frameFiltered').href = LM.frameHref('query:' + encodeURIComponent(JSON.stringify({ g: state.genre, era: state.era, mood: state.mood, lic: state.lic, q: state.q, region: state.region, scene: state.scene })), { theme: 'mood', go: 1 });
+    $('#frameFiltered').href = LM.frameHref('query:' + encodeURIComponent(JSON.stringify({ g: state.genre, era: state.era, mood: state.mood, q: state.q, region: state.region, scene: state.scene })), { theme: 'mood', go: 1 });
     LMS.$$('[data-scope]').forEach((b) => {
       const k = b.dataset.scope;
       b.setAttribute('aria-pressed', String(!!state[k]));
