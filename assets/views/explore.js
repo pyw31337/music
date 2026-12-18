@@ -79,10 +79,10 @@
     paintMobile();
     chips($('#genreGroup'), groups.genre, 'genre');
     const decades = (m.decades || []).filter(([d]) => d >= 1900);
-    chips($('#eraGroup'), decades.slice(-8).map(([d, c]) => [d + '년대', c]), 'era');
+    chips($('#eraGroup'), groups.era, 'era');
     chips($('#moodGroup'), groups.mood, 'mood');
     const lic = (m.licenses || []).map(([name, c]) => [name, c]);
-    chips($('#licGroup'), lic, 'lic');
+    const licEl=$('#licGroup'); if(licEl){licEl.innerHTML=''; const sec=licEl.closest('section'); if(sec)sec.hidden=true;}
   }
 
   function matches(t) {
