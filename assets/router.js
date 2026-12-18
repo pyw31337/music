@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   const L = window.LM;
-  const V = '20261217h';
+  const V = '20261218a';
   const ROUTES = {
     home:      { file: 'index.html',     tpl: 'views/home.html',      js: 'assets/views/home.js',      cls: 'wrap',       id: '',    title: '렛츠뮤직 — 턴테이블 라운지' },
     explore:   { file: 'explore.html',   tpl: 'views/explore.html',   js: 'assets/views/explore.js',   cls: 'wrap',       id: '',    title: '탐색 — 렛츠뮤직' },
