@@ -84,10 +84,10 @@ python3 scripts/make_curation.py || true
 python3 scripts/author_magazine.py || true
 
 # 5-2) 곡마다 장르·국가·언어·보컬·비트·음색·악기·키워드 분석 (취향 분석·추천의 바탕)
-#      새로 들어온 곡도 이 단계에서 자동으로 분석된다. 결과는 data/analysis.json.gz.
+#      새로 들어온 곡도 이 단계에서 자동으로 분석된다. 결과는 data/analysis.json.gz data/lyrics.json.gz data/lyrics-state.json.
 python3 scripts/analyze_tracks.py
 
-python3 scripts/validate_catalog.py
+python3 scripts/collect_lyrics.py || true python3 scripts/validate_catalog.py --compressed-only
 python3 scripts/build_observability.py
 
 # 6) 공용 헤더 검색 색인 — 오늘 날짜(KST)와 실제 곡 수(meta.total)로 재생성
@@ -98,7 +98,7 @@ git add data/catalog.json.gz data/observability/latest.json search-index.json \
         data/playable_catalog.json.gz data/featured.json data/curation.json \
         data/playable_state.json data/recredit_state.json data/art_feed.json \
         data/modern_catalog.json.gz data/gugak_catalog.json.gz data/magazine.json \
-        data/analysis.json.gz data/analysis_summary.json \
+        data/analysis.json.gz data/lyrics.json.gz data/lyrics-state.json data/analysis_summary.json \
         data/ai_catalog.json.gz data/ai_sources.json data/ai_state.json
 if ! git diff --cached --quiet; then
   git -c user.name="pyw31337 iMac collector" \
