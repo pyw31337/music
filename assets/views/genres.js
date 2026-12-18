@@ -80,7 +80,6 @@
                 <button class="play" type="button" data-play="${t.id}" aria-label="${LM.esc(t.titleKo || t.title)} 재생">
                   <svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>
                 </button>
-                <button class="add" type="button" data-add="${t.id}">＋ 담기</button>
                 <div class="card-acts">${LM.acts(t, { small: true })}</div>
               </div>
               <h4>${LM.esc(t.titleKo || t.title)}</h4>

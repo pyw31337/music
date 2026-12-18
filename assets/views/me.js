@@ -2,7 +2,7 @@
   const $ = LMS.$;
   const L = window.LM;
   const toast = L.toast;
-  let tab = 'prefs';
+  let tab = /pls|mypl/.test(location.hash) ? 'pls' : 'prefs';
   let prefTab = 'up'; /* 선호/비선호 2단 탭 */
   const selectedPrefs = new Set();
   let undoTimer = null;
@@ -187,10 +187,15 @@
     if (!a || !a.token) {
       $('[data-metab="prefs"] .num').textContent = '';
       $('[data-metab="likes"] .num').textContent = '';
+      if (tab === 'pls') { if (!document.getElementById('mypl')) root.innerHTML = '<section class="mypl-sec" id="mypl"></section>'; if (window.LetsPlaylists) window.LetsPlaylists.render(); return; }
       root.innerHTML = guestView();
       return;
     }
     let html;
+    if (tab === 'pls') {
+      if (!document.getElementById('mypl')) { root.innerHTML = '<section class="mypl-sec" id="mypl"></section>'; if (window.LetsPlaylists) window.LetsPlaylists.render(); }
+      return;
+    }
     if (tab === 'likes') html = likesPane();
     else if (tab === 'views') html = viewsPane();
     else html = prefsPane();
@@ -289,6 +294,7 @@
   LMS.authOn('prefs', () => render());
   LMS.authOn('likes', () => render());
 
+  paintTabs();
   render();
   /* 곡 정보(제목·표지)가 늦게 로드되는 경우를 위해 전체 카탈로그가 오면 다시 그린다 */
   L.loadAll().then(() => { if (LMS.alive()) render(); });
