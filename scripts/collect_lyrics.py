@@ -15,7 +15,7 @@ from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 
 ROOT = Path(__file__).resolve().parent.parent
-CATALOG = ROOT / 'data' / 'catalog.json.gz'
+CATALOG = ROOT / 'data' / 'playable_catalog.json.gz'
 OUT = ROOT / 'data' / 'lyrics.json.gz'
 STATE = ROOT / 'data' / 'lyrics-state.json'
 LIMIT = int(os.environ.get('LYRICS_LIMIT', '1500'))
