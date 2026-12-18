@@ -60,6 +60,22 @@
     const style = `--cg-bg:${bg};--cg-ink:${ink};--cg-paper:${paper}`;
     if (t && t.source_type === 'ai') {
       const ini = L.initials(t.title || t.album || 'AI');
+
+/* 주요 메뉴: 탐색·장르·매거진·플레이리스트·액자 */
+(function(){
+ function fixNav(){
+  var items=[['explore.html','탐색'],['genres.html','장르'],['magazine.html','매거진'],['playlists.html','플레이리스트'],['frame.html','액자']];
+  document.querySelectorAll('nav').forEach(function(nav){
+   var links=nav.querySelectorAll('a'); if(!links.length)return;
+   var has=false; links.forEach(function(a){if(/explore|genres|magazine|playlists|frame|me\.html/.test(a.getAttribute('href')||''))has=true;});
+   if(!has||nav.dataset.menuFixed)return; nav.dataset.menuFixed='1';
+   var cur=location.pathname.split('/').pop()||'index.html';
+   nav.innerHTML=items.map(function(it){return '<a href="'+it[0]+'"'+(cur===it[0]?' aria-current="page" class="on"':'')+'>'+it[1]+'</a>';}).join('');
+  });
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fixNav);else fixNav();
+ new MutationObserver(fixNav).observe(document.documentElement,{childList:true,subtree:true});
+})();
       return `<div class="cover-gen ai ${extraClass || ''}" style="${style}">
         <span class="cg-imp">AI · ${L.esc(t.lic || 'CC0')}</span>
         <span class="cg-ini">${L.esc(ini)}</span><span class="cg-rule"></span>
