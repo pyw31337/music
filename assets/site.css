@@ -1288,3 +1288,17 @@ input[type="range"].volrange.lds-range::-moz-range-thumb{width:14px;height:14px;
   .miniplayer .mp-like,.miniplayer .mp-down,.miniplayer .mp-up{display:none}
   .miniplayer .mp-ctl .pbtn{width:42px;height:42px}
 }
+
+/* 7) 롤오버 + · 플레이리스트 드래그 · 미니플레이어 라인 SVG */
+.acts{display:flex;align-items:center;gap:2px}
+.acts .roll-add{margin-left:auto;width:34px;height:34px;border-radius:50%;font-size:20px;line-height:1;color:var(--ink-2);opacity:0;transition:opacity .15s,background .15s,color .15s;cursor:grab}
+*:hover>.acts .roll-add,.acts:hover .roll-add,.acts:focus-within .roll-add{opacity:1}
+@media(hover:none){.acts .roll-add{opacity:.75}}
+.acts .roll-add:hover{background:rgba(0,0,0,.06);color:var(--ink)}
+.miniplayer .mp-plist{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2)}
+.miniplayer .mp-plist:hover{background:rgba(0,0,0,.06);color:var(--ink)}
+.miniplayer .mp-plist svg,.miniplayer .mp-fold svg,.miniplayer .mp-close svg{width:18px;height:18px;display:block}
+.miniplayer .mp-ctl .skip svg{fill:none}
+.mpl-trash{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:120;padding:14px 22px;border:2px dashed var(--accent,#b3543f);border-radius:999px;background:var(--paper,#fff);color:var(--ink);font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.mpl-drop-on{outline:2px dashed var(--accent,#b3543f)!important;outline-offset:2px}
+.mpl-row[draggable="true"]{cursor:grab}
