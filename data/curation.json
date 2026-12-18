@@ -10,7 +10,7 @@
   "ia-78_kol-nidrei-part-1_lauri-kennedy-dorothy-kennedy-max-bruch_gbia0197107b",
   "ia-78_dov-lindiana-bruna-bell-song-act-2_amelita-galli-curci-lo-delibes_gbia0295598a",
   "ia-78_stars-and-stripes-forever_coast-artillery-band-sousa_gbia0045315a",
-  "ia-78_memphis-blues_lanins-southern-serenaders-w-c-handy_gbia0397162b",
+  "ia-loc-jukebox-275361-the-memphis-blues",
   "ia-78_margie_bix-beiderbecke-and-his-gang-davis-conrad-robinson-bix-beiderbecke-bill-rank_gbia0039276b",
   "ia-TheCarterFamilyWildwoodFlower-1"
  ],
@@ -64,7 +64,7 @@
    "part": "《아테네의 폐허》 부수음악 중 (1811)",
    "note": "베토벤이 빈의 궁정극장 개관을 위해 쓴 부수음악에서 나온 곡입니다. 당시 유행하던 ‘터키 음악’의 북소리와 심벌 리듬을 피아노로 옮겨, 단순하지만 걸음걸이가 또렷한 행진이 됩니다."
   },
-  "ia-78_minuet-in-g_fritz-kreisler-paderewski-kreisler_gbia0125028a": {
+  "ia-loc-jukebox-71193-minuet-in-g": {
    "composer": "Ludwig van Beethoven",
    "titleKo": "사장조 미뉴에트",
    "composerKo": "루트비히 판 베토벤",
@@ -98,7 +98,7 @@
    "part": "세 개의 야상곡 중 3번 (1850)",
    "note": "독일 시를 바탕으로 한 세 곡의 야상곡 중 마지막 곡입니다. 넓게 흐르는 선율과 중간부의 열정이 대비를 이루며, 마지막 화음은 아주 여리게 사라집니다."
   },
-  "ia-78_hungarian-dance-no-5_san-francisco-symphony-orchestra-brahms-alfred-hertz_gbia0176376a": {
+  "ia-loc-jukebox-658594-hungarian-dance-no-5-in-g-minor": {
    "titleKo": "헝가리 춤곡 5번",
    "composerKo": "요하네스 브람스",
    "life": "1833–1897",
@@ -171,7 +171,7 @@
    "part": "오페레타 《엘 캐피탄》 (1896)",
    "note": "수자가 직접 쓴 오페레타의 주제를 행진곡으로 다시 만든 곡입니다. 경쾌한 첫 주제와 노래하듯 흐르는 트라이오가 대비를 이룹니다."
   },
-  "ia-78_memphis-blues_lanins-southern-serenaders-w-c-handy_gbia0397162b": {
+  "ia-loc-jukebox-275361-the-memphis-blues": {
    "composer": "W.C. Handy",
    "titleKo": "멤피스 블루스",
    "composerKo": "W. C. 핸디",
