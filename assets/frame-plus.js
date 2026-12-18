@@ -15,7 +15,7 @@ style.textContent=[
 '.bottombar .transport{order:2}.fp-time{order:3;font-variant-numeric:tabular-nums;opacity:.85}',
 '.fp-seek{order:0;flex:1 1 100%;width:100%;accent-color:var(--accent,#c9a86a);cursor:pointer}',
 '.fp-lyrics{position:fixed;left:18px;bottom:204px;z-index:40;max-width:min(520px,86vw);padding:14px 16px;border-radius:16px;background:rgba(10,10,14,.55);backdrop-filter:blur(10px);color:#fff;line-height:1.55}',
-'.fp-lyrics h3{margin:0 0 6px;font-size:.8em;letter-spacing:.12em;opacity:.7}',
+'.fp-lyrics:empty{display:none}.fp-lyrics h3{margin:0 0 6px;font-size:.8em;letter-spacing:.12em;opacity:.7}',
 '.fp-cur{font-size:1.15em;font-weight:700}.fp-next{opacity:.65;margin-top:4px}.fp-ko{opacity:.8;font-size:.92em;margin-top:4px}',
 'body.fp-art-off .caption{display:none!important}',
 '.sheetBody{display:flex;flex-direction:column}.sheetBody dl{order:1}.sheetBody p{order:2}',
