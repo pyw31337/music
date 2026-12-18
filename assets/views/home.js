@@ -470,7 +470,7 @@
     const mid = kind + ':' + (mix.genre || 'all');
     mixIds[mid] = ids;
     const arts = ids.slice(0, 4).map((x) => LM.byId[x]).filter(Boolean).map(mixArt).join('') || '<span class="mix-face mix-face-empty">♪</span>';
-    const kindLabel = kind === 'suggest' ? '✦ 제안 믹스' : kind === 'taste' ? '👍 취향 믹스' : '♥ 좋아요 믹스';
+    const kindLabel = kind === 'suggest' ? '✦ 제안 믹스' : kind === 'taste' ? LM.thumbSvg('up') + ' 취향 믹스' : '♥ 좋아요 믹스';
     const share = LM.shareBtn({ url: 'index.html?mix=' + encodeURIComponent(mid), title: mix.title + ' — 렛츠뮤직', text: kindLabel + ' · ' + (mix.sub || sub || (ids.length + '곡')) + ' · ' + (mix.genre || '전체 장르'), ariaLabel: mix.title + ' 공유하기', iconOnly: true }, 'mix-share');
     return `<article class="mixcard ${kind}" data-mix-kind="${kind}" data-mix-id="${LM.esc(mid)}">
       ${share}
@@ -481,7 +481,7 @@
       <div class="mix-meta">
         <b class="mix-title">${LM.esc(mix.title)}</b>
         <span class="mix-sub">${LM.esc(mix.sub || sub || (ids.length + '곡'))}</span>
-        <span class="mix-kind">${kind === 'suggest' ? '✦ 제안 믹스' : kind === 'taste' ? '👍 취향 믹스' : '♥ 좋아요 믹스'} · ${mix.genre ? LM.esc(mix.genre) : '전체 장르'} · ${ids.length}곡</span>
+        <span class="mix-kind">${kind === 'suggest' ? '✦ 제안 믹스' : kind === 'taste' ? LM.thumbSvg('up') + ' 취향 믹스' : '♥ 좋아요 믹스'} · ${mix.genre ? LM.esc(mix.genre) : '전체 장르'} · ${ids.length}곡</span>
       </div>
     </article>`;
   }
@@ -499,7 +499,7 @@
     const A = window.LetsAuth;
     if (!A || !A.token) {
       mixIds = {};
-      root.innerHTML = suggestMixesHtml() + '<div class="mix-suggest-note"><b>로그인하면 나를 위한 믹스가 열립니다</b><span>👍 추천해요·👎 별로예요와 ♥ 좋아요로 취향을 알려 주면 전체 장르와 장르별 자동 믹스가 생깁니다.</span><button type="button" class="btn" data-lauth="login">로그인 · 회원가입</button></div>';
+      root.innerHTML = suggestMixesHtml() + '<div class="mix-suggest-note"><b>로그인하면 나를 위한 믹스가 열립니다</b><span>' + LM.thumbSvg('up') + ' 추천해요·' + LM.thumbSvg('down') + ' 별로예요와 ♥ 좋아요로 취향을 알려 주면 전체 장르와 장르별 자동 믹스가 생깁니다.</span><button type="button" class="btn" data-lauth="login">로그인 · 회원가입</button></div>';
       applyMixDeepLink();
       return;
     }
@@ -514,7 +514,7 @@
       }
       return `<div class="mix-axis ${kind}">
         <div class="mix-axis-h">
-          <span class="mix-axis-t">${kind === 'suggest' ? '✦ 제안 믹스' : kind === 'taste' ? '👍 취향 믹스' : '♥ 좋아요 믹스'}</span>
+          <span class="mix-axis-t">${kind === 'suggest' ? '✦ 제안 믹스' : kind === 'taste' ? LM.thumbSvg('up') + ' 취향 믹스' : '♥ 좋아요 믹스'}</span>
           <span class="mix-axis-s">${ax && ax.overall ? LM.esc(ax.overall.sub) : ''}</span>
         </div>
         ${cards.length ? `<div class="mix-rail">${cards.join('')}</div>` : `<p class="mix-hint">${LM.esc(hint)}</p>`}
@@ -523,8 +523,8 @@
     const hasTaste = !!(M.taste && M.taste.overall && M.taste.overall.ids && M.taste.overall.ids.length);
     const hasLikes = !!(M.likes && M.likes.overall && M.likes.overall.ids && M.likes.overall.ids.length);
     root.innerHTML =
-      axis('taste', '', M.taste, '아직 취향이 없습니다 — 곡의 👍 추천해요·👎 별로예요를 누르면 장르·템포·보컬·BPM·시대를 학습한 믹스가 만들어집니다.') +
-      axis('likes', '', M.likes, '아직 좋아요한 곡이 없습니다 — 곡의 ♥를 누르면 좋아요 믹스가 만들어집니다.') +
+      (hasTaste ? axis('taste', '', M.taste, '') : '') +
+      (hasLikes ? axis('likes', '', M.likes, '') : '') +
       ((!hasTaste || !hasLikes) ? suggestMixesHtml() : '');
     applyMixDeepLink();
   }

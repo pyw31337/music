@@ -23,7 +23,7 @@
     const h = Math.floor((s || 0) / 3600), m = Math.round(((s || 0) % 3600) / 60);
     return h ? `${h}시간 ${m}분` : `${m}분`;
   };
-  L.nf = (n) => (n == null ? '—' : Number(n).toLocaleString('ko-KR'));
+  L.nf = (n) => (n == null ? '—' : Number(n).toLocaleString('ko-KR')); L.thumbSvg = (dir) => '<svg class="thumb-ico' + (dir === 'down' ? ' thumb-down' : '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>';
   L.initials = (name) => {
     if (!name) return 'LM';
     const parts = String(name).replace(/[^\p{L}\s]/gu, '').split(/\s+/).filter(Boolean);
@@ -1390,7 +1390,7 @@
           .slice(0, 4)
           .map((x) => ({ genre: x.g, title: x.g + ' 취향 믹스', ids: pickDiverse(x.items, 20, 20), w: x.w }))
           .filter((x) => x.ids.length >= 4);
-        if (overall.length) res.taste = { up, down, overall: { title: '👍 취향 믹스', sub: `추천해요 ${up}곡 · 별로예요 ${down}곡의 장르·템포·보컬·BPM·시대를 학습한 믹스`, ids: overall }, genres };
+        if (overall.length) res.taste = { up, down, overall: { title: '취향 믹스', sub: `추천해요 ${up}곡 · 별로예요 ${down}곡의 장르·템포·보컬·BPM·시대를 학습한 믹스`, ids: overall }, genres };
       }
     }
 
