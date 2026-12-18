@@ -946,8 +946,7 @@ def main() -> int:
             if not docs and docs is not None: state["cursors"][src["key"]] = 1; break
               
             todo = [d for d in (docs or []) if d.get("identifier") and d["identifier"] not in seen]
-            stats["candidates"] += len(todo)
-              why = "none"
+            stats["candidates"] += len(todo); why = "none"
             with cf.ThreadPoolExecutor(max_workers=10) as ex:
                 futs = {ex.submit(process_item, d, src, comp_full, comp_surname): d for d in todo}
                 for fut in cf.as_completed(futs):
