@@ -7,7 +7,7 @@
   L.meta = L.meta || {};
   L.tracks = [];
   L.byId = {};
-  L.ready = false;
+  L.ready = false;   /* 주요 메뉴: 탐색·장르·매거진·플레이리스트·액자 */   (function(){function fixNav(){var items=[['explore.html','탐색'],['genres.html','장르'],['magazine.html','매거진'],['playlists.html','플레이리스트'],['frame.html','액자']];document.querySelectorAll('nav').forEach(function(nav){var links=nav.querySelectorAll('a');if(!links.length||nav.dataset.menuFixed)return;var has=false;links.forEach(function(a){if(/explore|genres|magazine|playlists|frame|me\.html/.test(a.getAttribute('href')||''))has=true;});if(!has)return;nav.dataset.menuFixed='1';var cur=location.pathname.split('/').pop()||'index.html';nav.innerHTML=items.map(function(it){return '<a href="'+it[0]+'"'+(cur===it[0]?' aria-current="page" class="on"':'')+'>'+it[1]+'</a>';}).join('');});}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fixNav);else fixNav();new MutationObserver(fixNav).observe(document.documentElement,{childList:true,subtree:true});})();
 
   /* ---------------- 기본 유틸 ---------------- */
   L.qs = (k, d) => new URLSearchParams(location.search).get(k) ?? d;
