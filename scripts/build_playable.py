@@ -724,7 +724,7 @@ def search(src: dict, page: int) -> list[dict]:
         data = json.loads(http_get(url))
         return data.get("response", {}).get("docs", [])
     except Exception as e:  # noqa: BLE001
-        log("  search failed", src["key"], page, e)
+        log("  search failed", src["key"], page, e); return None
         return []
 
 
@@ -941,12 +941,13 @@ def main() -> int:
         pages = args.pages or src["pages"]
         start = int(state["cursors"].get(src["key"], 1))
         log(f"[{src['key']}] pages {start}..{start + pages - 1} — {src['label']}")
-        for page in range(start, start + pages):
+        for page in ([1] + list(range(start, start + pages)) if start > 1 else range(start, start + pages)):
             docs = search(src, page)
-            if not docs:
-                break
-            todo = [d for d in docs if d.get("identifier") and d["identifier"] not in seen]
+            if not docs and docs is not None: state["cursors"][src["key"]] = 1; break
+              
+            todo = [d for d in (docs or []) if d.get("identifier") and d["identifier"] not in seen]
             stats["candidates"] += len(todo)
+              why = "none"
             with cf.ThreadPoolExecutor(max_workers=10) as ex:
                 futs = {ex.submit(process_item, d, src, comp_full, comp_surname): d for d in todo}
                 for fut in cf.as_completed(futs):
@@ -966,7 +967,7 @@ def main() -> int:
             checkpoint()
             log(f"  page {page}: +{stats['added']} total {len(tracks)} ({why})")
             time.sleep(0.25)
-        state["cursors"][src["key"]] = start + pages
+        state["cursors"][src["key"]] = 1 if state["cursors"].get(src["key"]) == 1 and start > 1 else start + pages
 
     tracks_list = merge_curation(normalize_tracks(list(tracks.values())))
     tracks_list.sort(key=lambda t: (t.get("genreKo") or "", -(t.get("year") or 0), t.get("title") or ""))

@@ -50,7 +50,7 @@
   }
 
   function card(p) {
-    return `<article class="mpl-card" data-open="${p.id}" tabindex="0" role="button" aria-label="${esc(p.name)} 열기">
+    return `<article class="mpl-card" data-open="${p.id}" data-drop-pl="${p.id}" title="곡을 끌어다 놓으면 담깁니다" tabindex="0" role="button" aria-label="${esc(p.name)} 열기">
       <div class="mpl-cname">${esc(p.name)}</div>
       <div class="mpl-cmeta">${p.count}곡${p.desc ? ' · ' + esc(p.desc) : ''}</div>
       <div class="mpl-cact">
@@ -113,7 +113,7 @@
         <button type="button" class="mpl-b1" data-all ${tracks.length ? '' : 'disabled'}>전체 재생</button>
         <a class="mpl-b2" href="${L.frameHref('mypl:' + id, { theme: 'lp', go: 1 })}">액자로 열기</a>
       </div>
-      ${tracks.length ? tracks.map((t, i) => `<div class="mpl-row">
+      ${tracks.length ? tracks.map((t, i) => `<div class="mpl-row" draggable="true" data-drag-track="${t.id}" data-from-pl="${id}" title="끌어다 빼거나 다른 플레이리스트에 넣기">
           <span class="n num">${String(i + 1).padStart(2, '0')}</span>
           <span class="th" data-tid="${t.id}">${L.cover(t)}</span>
           <div class="meta"><a href="${L.trackHref(t)}">${esc(t.titleKo || t.title)}</a><span>${esc(t.composerKo || t.composer || t.artist || '—')} · ${esc(t.genreKo || '')}</span></div>
@@ -143,10 +143,10 @@
     const body = m.querySelector('[data-body]');
     const list = await A.myPlaylists(true).catch(() => []);
     body.innerHTML = `
-      <div class="mpl-pick">${list.map((p) => `<button type="button" class="mpl-prow" data-add="${p.id}"><span>${esc(p.name)}</span><span class="mpl-mut">${p.count}곡</span></button>`).join('') || '<p class="mpl-mut">아직 플레이리스트가 없습니다.</p>'}</div>
+      <div class="mpl-pick">${list.map((p) => `<button type="button" class="mpl-prow" data-addto="${p.id}" data-drop-pl="${p.id}" title="클릭하면 담기·열기, 곡을 끌어다 놓아도 담깁니다"><span>${esc(p.name)}</span><span class="mpl-mut">${p.count}곡</span></button>`).join('') || '<p class="mpl-mut">아직 플레이리스트가 없습니다.</p>'}</div>
       <form class="mpl-newform"><input class="lauth-in" name="name" maxlength="60" placeholder="새 플레이리스트 이름"><button type="submit" class="lauth-b1">만들고 담기</button></form>`;
-    body.querySelectorAll('[data-add]').forEach((b) => b.addEventListener('click', async () => {
-      await A.addToPlaylist(b.dataset.add, item);
+    body.querySelectorAll('[data-addto]').forEach((b) => b.addEventListener('click', async () => {
+      if(item){await A.addToPlaylist(b.dataset.addto, item);}else{location.href='me.html#mypl';return;}
       L.toast('담았습니다');
       close();
     }));
@@ -155,7 +155,7 @@
       const name = e.target.name.value.trim();
       if (!name) return;
       const pl = await A.createPlaylist(name);
-      await A.addToPlaylist(pl.id, item);
+      if(item)await A.addToPlaylist(pl.id, item);
       L.toast('새 플레이리스트에 담았습니다');
       close();
     });
@@ -163,13 +163,13 @@
 
   // 목록의 '＋ 담기' — 로그인 상태면 서버 플레이리스트를 고르게 한다
   document.addEventListener('click', (e) => {
-    const add = e.target.closest('[data-add]');
+    const add = e.target.closest('[data-add]'); if(add&&add.closest('.mpl-picker'))return;
     if (!add || !A || !A.token) return;
     e.preventDefault(); e.stopPropagation();
     picker(add.dataset.add);
   }, true);
 
-  window.LetsPlaylists = { render, picker };
+  document.addEventListener('lets:open-playlists',(e)=>picker(e.detail&&e.detail.id));document.addEventListener('mouseover',(e)=>{const b=e.target.closest&&e.target.closest('.roll-add');if(b)b.draggable=true;});let dragData=null,trash=null;document.addEventListener('dragstart',(e)=>{const row=e.target.closest&&e.target.closest('[data-drag-track]');const add=e.target.closest&&e.target.closest('.roll-add');if(!row&&!add)return;dragData={id:row?row.dataset.dragTrack:add.dataset.add,from:row?row.dataset.fromPl:null};try{e.dataTransfer.setData('text/plain',dragData.id);e.dataTransfer.effectAllowed='copyMove';}catch(_){}if(dragData.from){trash=document.createElement('div');trash.className='mpl-trash';trash.textContent='여기에 놓으면 플레이리스트에서 빼기';document.body.appendChild(trash);}});document.addEventListener('dragend',()=>{dragData=null;if(trash)trash.remove();trash=null;document.querySelectorAll('.mpl-drop-on').forEach((x)=>x.classList.remove('mpl-drop-on'));});document.addEventListener('dragover',(e)=>{const t=e.target.closest&&e.target.closest('[data-drop-pl],.mpl-trash');if(!t||!dragData)return;e.preventDefault();t.classList.add('mpl-drop-on');});document.addEventListener('dragleave',(e)=>{const t=e.target.closest&&e.target.closest('[data-drop-pl],.mpl-trash');if(t)t.classList.remove('mpl-drop-on');});document.addEventListener('drop',async(e)=>{const t=e.target.closest&&e.target.closest('[data-drop-pl],.mpl-trash');if(!t||!dragData||!A||!A.token)return;e.preventDefault();const d=dragData;dragData=null;if(trash)trash.remove();trash=null;if(t.classList.contains('mpl-trash')){if(d.from){await A.removeFromPlaylist(d.from,d.id);L.toast('플레이리스트에서 뺐습니다');if(sec()){current=null;render();}}return;}const target=t.dataset.dropPl;if(d.from&&d.from!==target)await A.removeFromPlaylist(d.from,d.id);if(d.from!==target){await A.addToPlaylist(target,d.id);L.toast(d.from?'다른 플레이리스트로 옮겼습니다':'플레이리스트에 담았습니다');}if(sec())render();const pick=t.closest('.mpl-picker');if(pick)pick.remove();});window.LetsPlaylists = { render, picker };
   document.addEventListener('DOMContentLoaded', () => {
     if (sec()) render();
     A && A.on && A.on('auth', () => { if (sec()) { current = null; render(); } });

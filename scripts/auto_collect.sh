@@ -4,15 +4,15 @@
 
 set -euo pipefail
 
-REPO="/Users/pyw31337/Developer/music"
-VAULT="/Volumes/LETS-Developer/LETS_DATA_VAULT/music"
-RAW_CATALOG="$VAULT/catalog.json"
-OPS_RUNTIME="/Users/pyw31337/Developer/ops/runtime"
+REPO="${LETS_MUSIC_REPO:-$(cd "$(dirname "$0")/.." && pwd)}"
+VAULT="${LETS_MUSIC_VAULT:-/Volumes/LETS-Developer/LETS_DATA_VAULT/music}"
+RAW_CATALOG="${LETS_MUSIC_RAW_CATALOG:-$VAULT/catalog.json}"
+OPS_RUNTIME="${LETS_OPS_RUNTIME:-${TMPDIR:-/tmp}/music-ops}"
 LOCK_DIR="$OPS_RUNTIME/.music-collector.lock"
 
 if [[ ! -d "$VAULT" || ! -f "$RAW_CATALOG" ]]; then
-  echo "External LETS data volume or raw catalog is unavailable; skipping collection."
-  exit 0
+  echo "External LETS data volume or raw catalog is unavailable; skipping legacy steps, playable collection continues."
+  : # do not stop playable collection when the external vault is missing
 fi
 
 mkdir -p "$OPS_RUNTIME"
@@ -41,12 +41,12 @@ if [[ -n "$(git status --porcelain)" ]]; then
 fi
 
 git pull --rebase origin main
-export LETS_MUSIC_SOURCE_CATALOG="$RAW_CATALOG"
+if [[ -f "$RAW_CATALOG" ]]; then export LETS_MUSIC_SOURCE_CATALOG="$RAW_CATALOG"; fi
 
 # 1) 기존 원장(legacy) 쪽 유지보수
-python3 scripts/collect_large.py
-python3 scripts/classify_legacy_content.py
-python3 scripts/translate_titles_local.py
+if [[ -f "$RAW_CATALOG" ]]; then python3 scripts/collect_large.py; python3 scripts/classify_legacy_content.py; python3 scripts/translate_titles_local.py; fi
+: # legacy classify runs below only when the raw catalog exists
+: # legacy translate runs below only when the raw catalog exists
 
 # 2) 본서비스 카탈로그 — 재생 검증된 곡만 (초기 백필 이후에는 신규분만)
 #    LETS_MUSIC_BACKFILL_PAGES 를 주면 그만큼 깊게(백필), 없으면 기본 증분 페이지 수
@@ -90,7 +90,11 @@ python3 scripts/analyze_tracks.py
 python3 scripts/validate_catalog.py
 python3 scripts/build_observability.py
 
-git add data/catalog.json.gz data/observability/latest.json \
+# 6) 공용 헤더 검색 색인 — 오늘 날짜(KST)와 실제 곡 수(meta.total)로 재생성
+#    (iMac 수집에서 외부 lets 경로 없이 돈다. 실패해도 그날 수집·커밋은 계속)
+python3 scripts/build_search_index.py || true
+
+git add data/catalog.json.gz data/observability/latest.json search-index.json \
         data/playable_catalog.json.gz data/featured.json data/curation.json \
         data/playable_state.json data/recredit_state.json data/art_feed.json \
         data/modern_catalog.json.gz data/gugak_catalog.json.gz data/magazine.json \

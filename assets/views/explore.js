@@ -23,7 +23,7 @@
     items.forEach(([name, count]) => {
       const b = document.createElement('button');
       b.className = 'chip'; b.type = 'button';
-      b.textContent = `${name} ${count}`;
+      b.innerHTML = LM.esc(name) + ' <span class="chip-count">' + count + '</span>';
       b.setAttribute('aria-pressed', String(state[key] === name));
       b.addEventListener('click', () => { state[key] = state[key] === name ? '' : name; state.shown = PAGE; sync(); });
       el.appendChild(b);
