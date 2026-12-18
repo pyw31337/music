@@ -35,7 +35,7 @@
       e.stopPropagation();
       const pl = await A.playlistItems(b.dataset.playPl);
       if (!pl.items.length) return L.toast('아직 곡이 없습니다');
-      L.player.play(pl.items[0], pl.items);
+      L.player.play(pl.items[0], pl.items, { id: b.dataset.playPl, name: pl.playlist && pl.playlist.name });
     }));
     el.querySelectorAll('[data-ren]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); rename(b.dataset.ren); }));
     el.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async (e) => {
@@ -121,8 +121,8 @@
           <button type="button" class="mpl-mini danger" data-rm="${t.id}" aria-label="빼기">빼기</button>
         </div>`).join('') : '<p class="mpl-mut">아직 곡이 없습니다. 곡 상세에서 ＋ 플레이리스트로 담아 보세요.</p>'}`;
     const all = detail.querySelector('[data-all]');
-    if (all) all.addEventListener('click', () => { if (tracks.length) L.player.play(tracks[0].id, tracks.map((t) => t.id)); });
-    detail.querySelectorAll('[data-p]').forEach((b) => b.addEventListener('click', () => L.player.play(b.dataset.p, tracks.map((t) => t.id))));
+    if (all) all.addEventListener('click', () => { if (tracks.length) L.player.play(tracks[0].id, tracks.map((t) => t.id), { id, name: pl.playlist.name }); });
+    detail.querySelectorAll('[data-p]').forEach((b) => b.addEventListener('click', () => L.player.play(b.dataset.p, tracks.map((t) => t.id), { id, name: pl.playlist.name })));
     detail.querySelectorAll('[data-rm]').forEach((b) => b.addEventListener('click', async () => {
       await A.removeFromPlaylist(id, b.dataset.rm);
       L.toast('플레이리스트에서 뺐습니다');
