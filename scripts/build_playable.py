@@ -943,8 +943,8 @@ def main() -> int:
         log(f"[{src['key']}] pages {start}..{start + pages - 1} — {src['label']}")
         for page in ([1] + list(range(start, start + pages)) if start > 1 else range(start, start + pages)):
             docs = search(src, page)
-            if not docs and docs is not None: state["cursors"][src["key"]] = 1
-                break
+            if not docs and docs is not None: state["cursors"][src["key"]] = 1; break
+              
             todo = [d for d in (docs or []) if d.get("identifier") and d["identifier"] not in seen]
             stats["candidates"] += len(todo)
             with cf.ThreadPoolExecutor(max_workers=10) as ex:
