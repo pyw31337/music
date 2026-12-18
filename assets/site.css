@@ -631,10 +631,10 @@ body.has-miniplayer{padding-bottom:92px}
 .plcard h2{font-family:var(--serif);font-size:var(--lds-fs-h2, 24px);font-weight:400;line-height:1.15;letter-spacing:-.01em;margin:0}
 .plcard p{margin:0;font-size:var(--lds-fs-caption, 12px);line-height:1.7;color:var(--muted)}
 .plcard .meta{margin-top:auto;display:flex;gap:var(--lds-sp-4, 16px);font-size:var(--lds-fs-caption, 12px);color:var(--faint);font-variant-numeric:tabular-nums}
-.plcard .acts{display:flex;gap:var(--lds-sp-2, 8px);margin-top:var(--lds-sp-4, 16px);flex-wrap:wrap}
-.plcard .acts button,.plcard .acts a{display:inline-flex;align-items:center;gap:var(--lds-sp-2, 8px);height:34px;padding:0 var(--lds-sp-3, 12px);border-radius:var(--lds-r-full, 999px);font-size:var(--lds-fs-caption, 12px);color:var(--ink-2);border:1px solid var(--rule-2)}
-.plcard .acts .play{background:var(--ink);color:var(--paper);border-color:var(--ink);font-weight:600}
-.plcard .acts svg{width:12px;height:12px;fill:currentColor}
+.plcard .lm-acts{display:flex;gap:var(--lds-sp-2, 8px);margin-top:var(--lds-sp-4, 16px);flex-wrap:wrap}
+.plcard .lm-acts button,.plcard .lm-acts a{display:inline-flex;align-items:center;gap:var(--lds-sp-2, 8px);height:34px;padding:0 var(--lds-sp-3, 12px);border-radius:var(--lds-r-full, 999px);font-size:var(--lds-fs-caption, 12px);color:var(--ink-2);border:1px solid var(--rule-2)}
+.plcard .lm-acts .play{background:var(--ink);color:var(--paper);border-color:var(--ink);font-weight:600}
+.plcard .lm-acts svg{width:12px;height:12px;fill:currentColor}
 
 /* 엑스플로어 확장 칩 */
 .chip.warm{border-color:rgba(107,58,40,.45);color:var(--kr)}
@@ -1156,8 +1156,8 @@ section.band{padding:clamp(56px,7.5vw,100px) 0}
 .pl-thumb .cover-gen{font-size:7px;letter-spacing:0}
 .pl-thumb .cg-ini{font-size:18px}
 .pl-thumb .cg-imp,.pl-thumb .cg-rule,.pl-thumb .cg-name{display:none}
-.plcard .acts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex-wrap:nowrap;gap:6px}
-.plcard .acts button,.plcard .acts a{justify-content:center;padding:0 6px;white-space:nowrap;min-width:0;font-size:12px}
+.plcard .lm-acts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex-wrap:nowrap;gap:6px}
+.plcard .lm-acts button,.plcard .lm-acts a{justify-content:center;padding:0 6px;white-space:nowrap;min-width:0;font-size:12px}
 .mixcard.suggest .mix-kind{color:var(--accent);font-weight:700}
 .mix-suggest-note{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px;padding:14px 16px;border:1px solid var(--rule);border-radius:14px;background:var(--paper-3);font-size:13px;color:var(--muted)}
 .mix-suggest-note b{color:var(--ink)}
@@ -1290,11 +1290,11 @@ input[type="range"].volrange.lds-range::-moz-range-thumb{width:14px;height:14px;
 }
 
 /* 7) 롤오버 + · 플레이리스트 드래그 · 미니플레이어 라인 SVG */
-.acts{display:flex;align-items:center;gap:2px}
-.acts .roll-add{margin-left:auto;width:34px;height:34px;border-radius:50%;font-size:20px;line-height:1;color:var(--ink-2);opacity:0;transition:opacity .15s,background .15s,color .15s;cursor:grab}
-*:hover>.acts .roll-add,.acts:hover .roll-add,.acts:focus-within .roll-add{opacity:1}
-@media(hover:none){.acts .roll-add{opacity:.75}}
-.acts .roll-add:hover{background:rgba(0,0,0,.06);color:var(--ink)}
+.lm-acts{display:flex;width:100%;align-items:center;gap:2px}
+.lm-acts .roll-add{margin-left:auto;width:34px;height:34px;border-radius:50%;font-size:20px;line-height:1;color:var(--ink-2);opacity:0;transition:opacity .15s,background .15s,color .15s;cursor:grab}
+*:hover>.lm-acts .roll-add,.lm-acts:hover .roll-add,.lm-acts:focus-within .roll-add{opacity:1}
+@media(hover:none){.lm-acts .roll-add{opacity:.75}}
+.lm-acts .roll-add:hover{background:rgba(0,0,0,.06);color:var(--ink)}
 .miniplayer .mp-plist{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2)}
 .miniplayer .mp-plist:hover{background:rgba(0,0,0,.06);color:var(--ink)}
 .miniplayer .mp-plist svg,.miniplayer .mp-fold svg,.miniplayer .mp-close svg{width:18px;height:18px;display:block}
