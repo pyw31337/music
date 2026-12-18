@@ -9,17 +9,17 @@ style.textContent=[
 '.frame.idle .bottombar{opacity:1!important;pointer-events:auto!important}',
 '.bottombar{flex-wrap:wrap;row-gap:6px}',
 '.fp-info{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 220px;order:1}',
-'.fp-info img{width:44px;height:44px;border-radius:8px;object-fit:cover}',
+'.fp-info img{width:44px;height:44px;border-radius:8px;object-fit:cover}.fp-info img[hidden]{display:none}',
 '.fp-meta{min-width:0}.fp-title{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
 '.fp-artist{opacity:.75;font-size:.85em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
 '.bottombar .transport{order:2}.fp-time{order:3;font-variant-numeric:tabular-nums;opacity:.85}',
 '.fp-seek{order:0;flex:1 1 100%;width:100%;accent-color:var(--accent,#c9a86a);cursor:pointer}',
-'.fp-lyrics{position:fixed;left:18px;bottom:118px;z-index:40;max-width:min(520px,86vw);padding:14px 16px;border-radius:16px;background:rgba(10,10,14,.55);backdrop-filter:blur(10px);color:#fff;line-height:1.55}',
+'.fp-lyrics{position:fixed;left:18px;bottom:204px;z-index:40;max-width:min(520px,86vw);padding:14px 16px;border-radius:16px;background:rgba(10,10,14,.55);backdrop-filter:blur(10px);color:#fff;line-height:1.55}',
 '.fp-lyrics h3{margin:0 0 6px;font-size:.8em;letter-spacing:.12em;opacity:.7}',
 '.fp-cur{font-size:1.15em;font-weight:700}.fp-next{opacity:.65;margin-top:4px}.fp-ko{opacity:.8;font-size:.92em;margin-top:4px}',
 'body.fp-art-off .caption{display:none!important}',
 '.sheetBody{display:flex;flex-direction:column}.sheetBody dl{order:1}.sheetBody p{order:2}',
-'@media(max-width:640px){.fp-lyrics{bottom:150px;left:10px;right:10px}}'
+'@media(max-width:640px){.fp-lyrics{bottom:236px;left:10px;right:10px}}'
 ].join('\n');document.head.appendChild(style);
 function applyArt(){document.body.classList.toggle('fp-art-off',!artOn);var b=$('#fpArtBtn');if(b)b.setAttribute('aria-pressed',artOn?'true':'false');var c=$('#fpArtChk');if(c)c.checked=artOn;try{localStorage.setItem('letsmusic.frameArtInfo',artOn?'1':'0')}catch(e){}}
 var lyricsMap=null,lyricsLoading=null;
