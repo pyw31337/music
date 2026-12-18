@@ -87,7 +87,7 @@ python3 scripts/author_magazine.py || true
 #      새로 들어온 곡도 이 단계에서 자동으로 분석된다. 결과는 data/analysis.json.gz data/lyrics.json.gz data/lyrics-state.json.
 python3 scripts/analyze_tracks.py
 
-python3 scripts/collect_lyrics.py || true python3 scripts/validate_catalog.py --compressed-only
+python3 scripts/collect_lyrics.py || true; python3 scripts/validate_catalog.py --compressed-only
 python3 scripts/build_observability.py
 
 # 6) 공용 헤더 검색 색인 — 오늘 날짜(KST)와 실제 곡 수(meta.total)로 재생성
