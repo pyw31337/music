@@ -90,7 +90,11 @@ python3 scripts/analyze_tracks.py
 python3 scripts/validate_catalog.py
 python3 scripts/build_observability.py
 
-git add data/catalog.json.gz data/observability/latest.json \
+# 6) 공용 헤더 검색 색인 — 오늘 날짜(KST)와 실제 곡 수(meta.total)로 재생성
+#    (iMac 수집에서 외부 lets 경로 없이 돈다. 실패해도 그날 수집·커밋은 계속)
+python3 scripts/build_search_index.py || true
+
+git add data/catalog.json.gz data/observability/latest.json search-index.json \
         data/playable_catalog.json.gz data/featured.json data/curation.json \
         data/playable_state.json data/recredit_state.json data/art_feed.json \
         data/modern_catalog.json.gz data/gugak_catalog.json.gz data/magazine.json \

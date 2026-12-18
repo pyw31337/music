@@ -11,6 +11,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 RAW = Path(os.environ.get("LETS_MUSIC_SOURCE_CATALOG", ROOT / "data/catalog.json"))
 PUBLIC = ROOT / "data/catalog.json.gz"
+PLAYABLE = ROOT / "data/playable_catalog.json.gz"
+PLAYABLE_STATE = ROOT / "data/playable_state.json"
 OUTPUT = ROOT / "data/observability/latest.json"
 
 
@@ -33,12 +35,16 @@ def _needs_rights_review(recording):
 
 
 def main():
-    raw_bytes = RAW.read_bytes()
-    catalog = json.loads(raw_bytes)
     packed_bytes = PUBLIC.read_bytes()
     public_catalog = json.loads(gzip.decompress(packed_bytes))
-    if catalog != public_catalog:
-        raise SystemExit("External raw source and public compressed catalog differ")
+    if RAW.exists():
+        raw_bytes = RAW.read_bytes()
+        catalog = json.loads(raw_bytes)
+        if catalog != public_catalog:
+            raise SystemExit("External raw source and public compressed catalog differ")
+    else:
+        # 공개 압축본만 있는 환경(로컬 검증)에서는 공개본을 그대로 쓴다. iMac 수집은 RAW 가 있어 대조한다.
+        catalog = public_catalog
 
     works = catalog.get("works")
     if not isinstance(works, list) or len(works) != catalog.get("total_works"):
@@ -72,11 +78,37 @@ def main():
         if any(marker in title for marker in ("Ã", "Â", "�")):
             issues.append("legacy_mojibake_title")
     no_recording = len(works) - recording_count
+
+    # 본서비스(재생 카탈로그) 수치 — 헤더·허브가 실제 곡 수와 매일 증분을 보도록 이 값을 기록한다.
+    playable = json.loads(gzip.decompress(PLAYABLE.read_bytes()))
+    pmeta = playable.get("meta") or {}
+    tracks = playable.get("tracks") or []
+    playable_total = int(pmeta.get("total") or len(tracks))
+    if pmeta.get("total") is not None and int(pmeta["total"]) != len(tracks):
+        raise SystemExit("Playable catalog count contract failed")
+    state_runs = []
+    if PLAYABLE_STATE.exists():
+        state_runs = json.loads(PLAYABLE_STATE.read_text(encoding="utf-8")).get("runs") or []
+    # 수집 직후 합치기(--skip-collect) 회차가 added 0 으로 한 번 더 기록되므로 신규가 있는 마지막 수집 회차를 쓴다.
+    last_added_run = next((r for r in reversed(state_runs) if int(r.get("added") or 0) > 0),
+                          state_runs[-1] if state_runs else {})
+    playable_increment = int(last_added_run.get("added") or 0)
+    playable_updated = pmeta.get("updated")
+    try:
+        _p, _o = (datetime.fromisoformat(str(playable_updated).replace("Z", "+00:00")) if playable_updated else None,
+                  datetime.fromisoformat(str(observed_at).replace("Z", "+00:00")) if observed_at else None)
+        if _p and (_o is None or _p > _o):
+            observed_at = playable_updated
+    except ValueError:
+        if playable_updated and (not observed_at or playable_updated > observed_at):
+            observed_at = playable_updated
     timestamp_id = observed_at.replace(":", "").replace("-", "")
-    run_hash = hashlib.sha256(f"{observed_at}:{len(works)}".encode()).hexdigest()[:10]
+    run_hash = hashlib.sha256(f"{observed_at}:{playable_total}".encode()).hexdigest()[:10]
     failures_value = latest.get("request_failures") if not maintenance_is_newer else None
     request_failures = int(failures_value) if failures_value is not None else None
     collect_status = "observed" if maintenance_is_newer else ("degraded" if request_failures and request_failures > 0 else "success")
+    if playable_increment > 0:
+        collect_status = "success"
     quality_issue_count = len(issues) + no_recording + rights_review_count + spoken_word_count + unverified_creator_count
     payload = {
         "schema_version": "1.0.0",
@@ -87,15 +119,16 @@ def main():
         "stages": {
             "collect": {
                 "status": collect_status,
-                "ok": 0 if maintenance_is_newer else int(latest.get("added", catalog.get("last_added", 0)) or 0),
+                "ok": playable_increment,
                 "fail": request_failures,
                 "source_requests_succeeded": None if maintenance_is_newer else latest.get("request_successes"),
                 "failed_sources": [] if maintenance_is_newer else latest.get("failed_sources") or [],
                 "filtered_spoken_word": 0 if maintenance_is_newer else int(latest.get("filtered_spoken_word") or 0),
-                "detail": "Content, rights, or language quality maintenance; no external collection was performed." if maintenance_is_newer else None,
+                "detail": f"재생 카탈로그 수집 — 신규 {playable_increment:,}곡 (총 {playable_total:,}곡)"
+                          + (" · 콘텐츠·권리 품질 유지보수" if maintenance_is_newer else ""),
                 "artifact": True,
             },
-            "analyze": {"status": "success", "ok": len(works), "fail": 0},
+            "analyze": {"status": "success", "ok": playable_total, "fail": 0},
             "quality": {
                 "blocking_issue_count": 0,
                 "quality_issue_count": quality_issue_count,
@@ -114,17 +147,20 @@ def main():
             "publish": {"status": "prepared", "artifact": "data/catalog.json.gz"},
         },
         "counts": {
-            "records": len(works),
-            "increment": 0 if maintenance_is_newer else int(latest.get("added", catalog.get("last_added", 0)) or 0),
+            "records": playable_total,
+            "increment": playable_increment,
             "recordings": sum(len(work.get("recordings") or []) for work in works),
             "compressed_bytes": len(packed_bytes),
+            "playable_tracks": len(tracks),
+            "playable_catalog_bytes": PLAYABLE.stat().st_size,
+            "legacy_records": len(works),
         },
     }
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     temp = OUTPUT.with_suffix(".json.tmp")
     temp.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     os.replace(temp, OUTPUT)
-    print(f"Observability written: {payload['run_id']} ({len(works):,} records)")
+    print(f"Observability written: {payload['run_id']} ({playable_total:,} playable tracks)")
 
 
 if __name__ == "__main__":
