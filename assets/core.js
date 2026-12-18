@@ -683,7 +683,7 @@
       this.audio.preload = 'metadata';
       if (!/nocors/.test(location.search)) this.audio.crossOrigin = 'anonymous';
       this.audio.volume = 0.9;
-      this.queue = []; this.index = -1; this.ctx = null; this.analyser = null;
+      this.queue = []; this.index = -1; this.hist = []; try { this._shuffle = localStorage.getItem('lm_shuffle') === '1'; } catch (e) { this._shuffle = false; } this.ctx = null; this.analyser = null;
       this.viz = []; this.mode = 'idle'; this.listeners = {};
       this._loading = false; this._failAttempts = 0;
       const a = this.audio;
@@ -712,8 +712,54 @@
     emit(ev, arg) { (this.listeners[ev] || []).forEach((f) => { try { f(arg); } catch (e) { console.warn(e); } }); }
     get current() { return this.queue[this.index] ? L.byId[this.queue[this.index]] : null; }
     get playing() { return !this.audio.paused && !this.audio.ended; }
-    setQueue(ids, at = 0) { this.queue = ids.slice(); this.index = Math.max(0, Math.min(at, ids.length - 1)); }
-    add(id) { if (!L.byId[id] || this.queue.includes(id)) return false; this.queue.push(id); if (this.index < 0) this.index = 0; this.emit('queue', this.queue); return true; }
+    /* 재생 목록은 최대 500곡 — 넘치면 지금 곡 주변을 남기고 자른다 */
+    setQueue(ids, at = 0) {
+      let list = ids.slice(), i = Math.max(0, Math.min(at, ids.length - 1));
+      if (list.length > L.MAX_Q) {
+        const from = Math.max(0, Math.min(i - 20, list.length - L.MAX_Q));
+        list = list.slice(from, from + L.MAX_Q); i -= from;
+        L.toast && L.toast('재생 목록은 최대 ' + L.MAX_Q + '곡까지 담깁니다');
+      }
+      this.queue = list; this.index = i; this.hist = [];
+    }
+    add(id) {
+      if (!L.byId[id] || this.queue.includes(id)) return false;
+      if (this.queue.length >= L.MAX_Q) { L.toast && L.toast('재생 목록은 최대 ' + L.MAX_Q + '곡까지 담을 수 있습니다'); return false; }
+      this.queue.push(id); if (this.index < 0) this.index = 0; this.emit('queue', this.queue); return true;
+    }
+    /* 여러 곡을 뒤에 붙인다(중복 제외, 500곡 한도) — 실제로 붙은 개수를 돌려준다 */
+    addMany(ids) {
+      let n = 0;
+      for (const id of ids) { if (this.queue.length >= L.MAX_Q) break; if (L.byId[id] && !this.queue.includes(id)) { this.queue.push(id); n++; } }
+      if (this.index < 0 && this.queue.length) this.index = 0;
+      if (n) this.emit('queue', this.queue);
+      return n;
+    }
+    /* 끌어서 순서 바꾸기 — 재생 중인 곡은 그대로 이어진다 */
+    moveItem(from, to) {
+      const n = this.queue.length;
+      if (from === to || from < 0 || to < 0 || from >= n || to >= n) return false;
+      const cur = this.queue[this.index];
+      const [x] = this.queue.splice(from, 1); this.queue.splice(to, 0, x);
+      this.index = Math.max(0, this.queue.indexOf(cur));
+      this.emit('queue', this.queue); return true;
+    }
+    /* 셔플 — 켜면 아직 안 들은 곡 중에서 무작위로 다음 곡을 고른다(한 바퀴 돌면 처음부터) */
+    get shuffle() { return !!this._shuffle; }
+    setShuffle(on) {
+      this._shuffle = !!on; this.hist = [];
+      try { localStorage.setItem('lm_shuffle', on ? '1' : '0'); } catch (e) { /* 무시 */ }
+      this.emit('shuffle', this._shuffle);
+    }
+    _pickNext() {
+      const n = this.queue.length; if (n < 2) return 0;
+      this.hist = this.hist || [];
+      if (this.hist[this.hist.length - 1] !== this.index) this.hist.push(this.index);
+      const played = new Set(this.hist);
+      let pool = []; for (let i = 0; i < n; i++) if (!played.has(i)) pool.push(i);
+      if (!pool.length) { this.hist = [this.index]; for (let i = 0; i < n; i++) if (i !== this.index) pool.push(i); }
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
     /* 재생 목록에서 곡 빼기 — 재생 중인 곡을 빼면 다음 곡으로 이어 재생한다 */
     removeAt(i) {
       if (i < 0 || i >= this.queue.length) return;
@@ -851,14 +897,15 @@
     }
     next(auto) {
       if (!this.queue.length) return;
-      this.index = (this.index + 1) % this.queue.length;
+      this.index = this._shuffle ? this._pickNext() : (this.index + 1) % this.queue.length;
       this._loadedId = null;
       this.play();
     }
     prev() {
       if (!this.queue.length) return;
       if (this.audio.currentTime > 3) { this.audio.currentTime = 0; return; }
-      this.index = (this.index - 1 + this.queue.length) % this.queue.length;
+      if (this._shuffle && this.hist && this.hist.length > 1) { this.hist.pop(); this.index = this.hist[this.hist.length - 1]; }
+      else this.index = (this.index - 1 + this.queue.length) % this.queue.length;
       this._loadedId = null;
       this.play();
     }
@@ -1513,7 +1560,52 @@
     check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>',
     search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>',
     save: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg>',
+    grip: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>',
+    shuf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.8l2.4 4.4c1.1 1.8 2.3 2.8 4.3 2.8H21M3 17h3.5c1.4 0 2.4-.5 3.2-1.4M13.5 8.6C14.3 7.6 15.4 7 17 7h4"/><path d="m18.5 4.5 2.5 2.5-2.5 2.5M18.5 14.5l2.5 2.5-2.5 2.5"/></svg>',
+    pls: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 6h12M4 11h12M4 16h7"/><path d="M18 14v6M15 17h6"/></svg>',
+    play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>',
     eq: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="10" width="3" height="9" rx="1"/><rect x="10.5" y="5" width="3" height="14" rx="1"/><rect x="16" y="12" width="3" height="7" rx="1"/></svg>',
+  };
+  L.MAX_Q = 500;
+
+  /* 손잡이(⋮⋮)를 잡아 끌어 순서를 바꾸는 공용 도우미 — 마우스·터치 모두(Pointer Events).
+     opts: { rowSel, handleSel, onDrop(from, to) }  · 행의 순서는 DOM 순서가 곧 인덱스. */
+  L.dragSort = function (box, opts) {
+    let drag = null;
+    const rows = () => Array.from(box.querySelectorAll(opts.rowSel));
+    const clear = () => rows().forEach((r) => r.classList.remove('ds-over-a', 'ds-over-b'));
+    box.addEventListener('pointerdown', (e) => {
+      const h = e.target.closest(opts.handleSel); if (!h || (e.button && e.button !== 0)) return;
+      const row = h.closest(opts.rowSel); if (!row) return;
+      e.preventDefault();
+      const all = rows();
+      drag = { row, h, from: all.indexOf(row), to: all.indexOf(row), y0: e.clientY, id: e.pointerId, tops: all.map((r) => { const b = r.getBoundingClientRect(); return b.top + b.height / 2; }), sc: box.scrollTop, sc0: box.scrollTop };
+      try { h.setPointerCapture(e.pointerId); } catch (_) { /* 무시 */ }
+      row.classList.add('ds-drag'); box.classList.add('ds-active');
+    });
+    box.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dy = e.clientY - drag.y0 + (box.scrollTop - drag.sc0);
+      drag.row.style.transform = 'translateY(' + dy + 'px)';
+      // 가장자리에 가까우면 목록을 자동으로 스크롤
+      const br = box.getBoundingClientRect();
+      if (e.clientY < br.top + 36) box.scrollTop -= 10; else if (e.clientY > br.bottom - 36) box.scrollTop += 10;
+      const all = rows();
+      const y = e.clientY;
+      let to = drag.from;
+      all.forEach((r, i) => { if (r === drag.row) return; const b = r.getBoundingClientRect(); const mid = b.top + b.height / 2; if (i > drag.from && y > mid) to = i; if (i < drag.from && y < mid && to === drag.from) to = i; });
+      drag.to = to; clear();
+      if (to !== drag.from) all[to].classList.add(to > drag.from ? 'ds-over-b' : 'ds-over-a');
+    });
+    const end = (e, cancel) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const d = drag; drag = null;
+      try { d.h.releasePointerCapture(d.id); } catch (_) { /* 무시 */ }
+      d.row.classList.remove('ds-drag'); d.row.style.transform = ''; box.classList.remove('ds-active'); clear();
+      if (!cancel && d.to !== d.from) opts.onDrop(d.from, d.to);
+    };
+    box.addEventListener('pointerup', (e) => end(e, false));
+    box.addEventListener('pointercancel', (e) => end(e, true));
   };
   L.queuePanel = function (mini, listBtn) {
     const P = L.player;
@@ -1525,19 +1617,28 @@
     panel.innerHTML = `
       <div class="qp-head">
         <div class="qp-ttl"><b>재생 목록</b><span class="qp-count">0곡</span></div>
+        <button type="button" class="qp-ic qp-shuf" data-qp="shuffle" aria-pressed="false" aria-label="셔플" title="셔플 — 무작위 순서로 재생">${QI.shuf}</button>
+        <button type="button" class="qp-ic" data-qp="close" aria-label="재생 목록 닫기" title="닫기">${QI.x}</button>
         <span class="qp-src"></span>
-        <div class="qp-acts">
+      </div>
+      <div class="qp-tabs" role="tablist">
+        <button type="button" role="tab" data-qp="tab-q" aria-selected="true">지금 재생 목록</button>
+        <button type="button" role="tab" data-qp="tab-p" aria-selected="false">내 플레이리스트</button>
+      </div>
+      <div class="qp-pane qp-pane-q">
+        <div class="qp-tools">
           <button type="button" class="qp-btn" data-qp="save">${QI.save}<span>플레이리스트로 저장</span></button>
           <button type="button" class="qp-btn" data-qp="clear"><span>지금 곡만 남기기</span></button>
-          <button type="button" class="qp-ic" data-qp="close" aria-label="재생 목록 닫기" title="닫기">${QI.x}</button>
         </div>
+        <div class="qp-add">
+          ${QI.search}
+          <input type="search" class="qp-q" placeholder="곡·작곡가·연주자를 검색해 추가" aria-label="추가할 곡 검색" autocomplete="off">
+        </div>
+        <ul class="qp-res" hidden></ul>
+        <ol class="qp-list"></ol>
       </div>
-      <div class="qp-add">
-        ${QI.search}
-        <input type="search" class="qp-q" placeholder="곡·작곡가·연주자를 검색해 추가" aria-label="추가할 곡 검색" autocomplete="off">
-      </div>
-      <ul class="qp-res" hidden></ul>
-      <ol class="qp-list"></ol>`;
+      <div class="qp-pane qp-pane-p" hidden><div class="qp-pls"></div></div>`;
+
     document.body.appendChild(panel);
     const $ = (sel) => panel.querySelector(sel);
     const list = $('.qp-list'), res = $('.qp-res'), qin = $('.qp-q'), badge = listBtn.querySelector('.mp-listn');
@@ -1546,8 +1647,10 @@
     const norm = (x) => String(x || '').toLowerCase().replace(/\s+/g, '');
 
     function paintList() {
+      if (list.classList.contains('ds-active')) return;
       const n = P.queue.length;
-      $('.qp-count').textContent = n + '곡';
+      $('.qp-count').textContent = n + ' / ' + L.MAX_Q + '곡';
+      const sb = $('[data-qp="shuffle"]'); sb.setAttribute('aria-pressed', String(P.shuffle)); sb.classList.toggle('on', P.shuffle);
       badge.textContent = n > 99 ? '99+' : String(n);
       $('.qp-src').textContent = P.plId ? '내 플레이리스트 · ' + (P.plName || '') + ' — 편집이 바로 저장됩니다' : '';
       $('[data-qp="save"]').hidden = !!P.plId;
@@ -1557,6 +1660,7 @@
         if (!t) return '';
         const cur = i === P.index;
         return `<li class="qp-row${cur ? ' on' : ''}" data-i="${i}" data-id="${L.esc(id)}">
+          <span class="qp-grip" role="button" tabindex="-1" aria-label="끌어서 순서 바꾸기" title="끌어서 순서 바꾸기">${QI.grip}</span>
           <button type="button" class="qp-play" data-qp="go" aria-label="${L.esc(nameOf(t))} 재생">
             <span class="qp-th">${L.cover(t)}</span>
             <span class="qp-tx"><b>${L.esc(nameOf(t))}</b><em>${L.esc(subOf(t))}</em></span>
@@ -1595,13 +1699,18 @@
     }
     async function syncAdd(id) {
       if (!P.plId || !A() || !A().token) return;
+      if (P.queue.length > L.MAX_Q) return;
       try { await A().addToPlaylist(P.plId, id); } catch (e) { L.toast('내 플레이리스트에 담지 못했습니다. 잠시 후 다시 시도해 주세요.'); }
     }
     panel.addEventListener('click', async (e) => {
       e._inQP = true;   // 눌린 버튼이 다시 그려져 DOM 에서 빠져도 '바깥 클릭'으로 오해해 닫지 않는다
       const b = e.target.closest('[data-qp]'); if (!b) return;
       const act = b.dataset.qp;
+      if (act === 'login') { const lb = document.querySelector('[data-lauth="login"]'); if (lb) lb.click(); return; }
       if (act === 'close') { open(false); listBtn.focus(); return; }
+      if (act === 'shuffle') { P.setShuffle(!P.shuffle); paintList(); L.toast(P.shuffle ? '셔플 재생을 켰습니다' : '셔플 재생을 껐습니다'); return; }
+      if (act === 'tab-q' || act === 'tab-p') { showTab(act === 'tab-p' ? 'p' : 'q'); return; }
+      if (act === 'pl-play' || act === 'pl-shuf' || act === 'pl-add') { await plAction(b); return; }
       if (act === 'go') { const row = b.closest('.qp-row'); P.play(row.dataset.id); return; }
       if (act === 'rm') { const row = b.closest('.qp-row'); const id = row.dataset.id; P.removeAt(parseInt(row.dataset.i, 10)); syncRemove(id); if (!res.hidden) runSearch(); return; }
       if (act === 'add') {
@@ -1621,17 +1730,52 @@
         if (!name) return;
         try {
           const pl = await a.createPlaylist(name, '');
-          await a.setPlaylistItems(pl.id, P.queue.slice());
+          await a.setPlaylistItems(pl.id, P.queue.slice(0, L.MAX_Q));
           P.plId = pl.id; P.plName = name; paintList();
           L.toast('내 플레이리스트에 저장했습니다. 이제 편집이 바로 반영됩니다');
         } catch (err) { L.toast('저장하지 못했습니다. 잠시 후 다시 시도해 주세요.'); }
       }
     });
+    /* ---- 내 플레이리스트 탭: 다른 플레이리스트를 골라 일괄 재생·셔플 재생·뒤에 추가 ---- */
+    function showTab(k) {
+      panel.dataset.tab = k;
+      panel.querySelectorAll('.qp-tabs [role="tab"]').forEach((t) => t.setAttribute('aria-selected', String(t.dataset.qp === 'tab-' + k)));
+      panel.querySelector('.qp-pane-q').hidden = k !== 'q';
+      panel.querySelector('.qp-pane-p').hidden = k !== 'p';
+      if (k === 'p') paintPls();
+    }
+    async function paintPls() {
+      const box = $('.qp-pls'), a = A();
+      if (!a || !a.token) { box.innerHTML = '<p class="qp-empty">로그인하면 내가 만든 플레이리스트를 여기서 바로 재생할 수 있습니다.</p><button type="button" class="qp-btn qp-login" data-qp="login">로그인 · 회원가입</button>'; return; }
+      box.innerHTML = '<p class="qp-empty">불러오는 중…</p>';
+      let pls = []; try { pls = await a.myPlaylists(true); } catch (e) { box.innerHTML = '<p class="qp-empty">목록을 불러오지 못했습니다.</p>'; return; }
+      box.innerHTML = pls.length ? pls.map((p) => `<div class="qp-pl${P.plId === p.id ? ' on' : ''}" data-pl="${L.esc(p.id)}" data-name="${L.esc(p.name)}">
+          <div class="qp-pltx"><b>${L.esc(p.name)}</b><em>${p.count}곡${P.plId === p.id ? ' · 재생 중' : ''}</em></div>
+          <button type="button" class="qp-ic" data-qp="pl-play" aria-label="${L.esc(p.name)} 재생" title="바로 재생">${QI.play}</button>
+          <button type="button" class="qp-ic" data-qp="pl-shuf" aria-label="${L.esc(p.name)} 셔플 재생" title="셔플 재생">${QI.shuf}</button>
+          <button type="button" class="qp-ic" data-qp="pl-add" aria-label="${L.esc(p.name)}을 재생 목록 뒤에 추가" title="지금 재생 목록 뒤에 추가">${QI.plus}</button>
+        </div>`).join('') : '<p class="qp-empty">아직 만든 플레이리스트가 없습니다. 마이페이지에서 만들 수 있습니다.</p>';
+    }
+    async function plAction(b) {
+      const row = b.closest('.qp-pl'), a = A(), id = row.dataset.pl, name = row.dataset.name, act = b.dataset.qp;
+      let pl; try { pl = await a.playlistItems(id); } catch (e) { L.toast('플레이리스트를 불러오지 못했습니다'); return; }
+      const ids = (pl.items || []).filter((x) => L.byId[x]);
+      if (!ids.length) { L.toast('이 플레이리스트에는 아직 곡이 없습니다'); return; }
+      if (act === 'pl-add') { const n = P.addMany(ids); L.toast(n ? n + '곡을 재생 목록 뒤에 추가했습니다' : '이미 모두 담겨 있거나 500곡 한도에 도달했습니다'); return; }
+      if (act === 'pl-shuf') { P.setShuffle(true); }
+      const start = act === 'pl-shuf' ? ids[Math.floor(Math.random() * ids.length)] : ids[0];
+      P.play(start, ids, { id, name });
+      showTab('q'); L.toast(name + ' · ' + ids.length + '곡을 재생합니다');
+    }
+    L.dragSort(list, { rowSel: '.qp-row', handleSel: '.qp-grip', onDrop(from, to) {
+      if (!P.moveItem(from, to)) return;
+      if (P.plId && A() && A().token) { clearTimeout(list._sy); list._sy = setTimeout(() => { A().setPlaylistItems(P.plId, P.queue.slice()).catch(() => L.toast('순서를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.')); }, 500); }
+    } });
     function open(on) {
       panel.classList.toggle('on', on);
       listBtn.setAttribute('aria-expanded', String(on));
       listBtn.classList.toggle('open', on);
-      if (on) { list._userScrolled = false; paintList(); const o = list.querySelector('.qp-row.on'); if (o) o.scrollIntoView({ block: 'center' }); }
+      if (on) { list._userScrolled = false; showTab('q'); paintList(); const o = list.querySelector('.qp-row.on'); if (o) o.scrollIntoView({ block: 'center' }); }
     }
     listBtn.addEventListener('click', (e) => { e.stopPropagation(); open(!panel.classList.contains('on')); });
     document.addEventListener('click', (e) => { if (panel.classList.contains('on') && !e._inQP && !panel.contains(e.target) && !mini.contains(e.target)) open(false); });

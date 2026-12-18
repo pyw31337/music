@@ -30,8 +30,53 @@
     });
   }
 
+  /* ---- 모바일: 분류를 한 줄에 하나씩 보이고, 누르면 아래에서 올라오는 시트(백드롭)에서 하나씩 고른다 ---- */
+  const groups = {};
+  function paintMobile() {
+    let box = $('#mfilters');
+    if (!box) { box = document.createElement('div'); box.id = 'mfilters'; box.className = 'mfilters'; $('#filters').before(box); }
+    const scopeVal = [state.region ? '국내' : '', state.scene ? '현대' : ''].filter(Boolean).join(' · ');
+    const cur = { genre: state.genre, scope: scopeVal, era: state.era, mood: state.mood, lic: state.lic };
+    const names = { genre: '장르', scope: '범위', era: '시대', mood: '무드', lic: '라이선스' };
+    box.innerHTML = Object.keys(names).map((k) => `<button type="button" class="mf-row${cur[k] ? ' set' : ''}" data-mf="${k}" aria-haspopup="dialog">
+      <span class="mf-l">${names[k]}</span><span class="mf-v">${LM.esc(cur[k] || '전체')}</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>`).join('');
+  }
+  function openSheet(k) {
+    const names = { genre: '장르', scope: '범위', era: '시대', mood: '무드', lic: '라이선스' };
+    const items = k === 'scope' ? [['국내', 0], ['현대', 0]] : (groups[k] || []);
+    const isOn = (n) => k === 'scope' ? (n === '국내' ? !!state.region && !state.scene : !!state.scene && !state.region) : state[k] === n;
+    const none = k === 'scope' ? !state.region && !state.scene : !state[k];
+    const sh = document.createElement('div');
+    sh.className = 'fsheet';
+    sh.innerHTML = `<div class="fs-scrim" data-fs="x"></div><div class="fs-card" role="dialog" aria-modal="true" aria-label="${names[k]} 선택">
+      <div class="fs-grab"></div><div class="fs-head"><b>${names[k]}</b><button type="button" class="fs-close" data-fs="x" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+      <ul class="fs-list"><li><button type="button" data-v="" class="${none ? 'on' : ''}"><span>전체</span>${none ? '<i>✓</i>' : ''}</button></li>
+      ${items.map(([n, c]) => `<li><button type="button" data-v="${LM.esc(n)}" class="${isOn(n) ? 'on' : ''}"><span>${LM.esc(n)}</span>${c ? '<em>' + c + '</em>' : ''}${isOn(n) ? '<i>✓</i>' : ''}</button></li>`).join('')}</ul></div>`;
+    document.body.appendChild(sh);
+    document.body.classList.add('fs-open');
+    requestAnimationFrame(() => sh.classList.add('on'));
+    const close = () => { sh.classList.remove('on'); document.body.classList.remove('fs-open'); setTimeout(() => sh.remove(), 200); document.removeEventListener('keydown', esc); };
+    const esc = (e) => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', esc);
+    sh.addEventListener('click', (e) => {
+      if (e.target.closest('[data-fs="x"]')) { close(); return; }
+      const b = e.target.closest('[data-v]'); if (!b) return;
+      const v = b.dataset.v;
+      if (k === 'scope') { state.region = v === '국내' ? 'KR' : ''; state.scene = v === '현대' ? '현대' : ''; }
+      else state[k] = v;
+      state.shown = PAGE; sync(); close();
+    });
+  }
+  LMS.onDoc('click', (e) => { const r = e.target.closest && e.target.closest('[data-mf]'); if (r) openSheet(r.dataset.mf); });
+
   function buildFilters() {
     const m = LM.meta || {};
+    groups.genre = (m.genres || []).filter(([, c]) => c > 2).slice(0, 10);
+    groups.era = (m.decades || []).filter(([d]) => d >= 1900).slice(-8).map(([d, c]) => [d + '년대', c]);
+    groups.mood = (m.moods || []).slice(0, 6);
+    groups.lic = (m.licenses || []).map(([name, c]) => [name, c]);
+    paintMobile();
     chips($('#genreGroup'), (m.genres || []).filter(([, c]) => c > 2).slice(0, 10), 'genre');
     const decades = (m.decades || []).filter(([d]) => d >= 1900);
     chips($('#eraGroup'), decades.slice(-8).map(([d, c]) => [d + '년대', c]), 'era');
@@ -97,7 +142,6 @@
         <button class="play" type="button" data-play="${t.id}" aria-label="${LM.esc(t.titleKo || t.title)} 재생">
           <svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>
         </button>
-        <button class="add" type="button" data-add="${t.id}">＋ 담기</button>
         <div class="card-acts">${LM.acts(t, { small: true })}</div>
       </div>
       <h4><a href="${LM.trackHref(t)}">${LM.esc(t.titleKo || t.title)}</a></h4>
