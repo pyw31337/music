@@ -16,18 +16,23 @@ if [[ ! -d "$VAULT" || ! -f "$RAW_CATALOG" ]]; then
 fi
 
 mkdir -p "$OPS_RUNTIME"
-if ! mkdir "$LOCK_DIR" 2>/dev/null; then
-  old_pid=""
-  [[ -f "$LOCK_DIR/pid" ]] && old_pid="$(cat "$LOCK_DIR/pid")"
-  if [[ "$old_pid" =~ ^[0-9]+$ ]] && kill -0 "$old_pid" 2>/dev/null; then
-    echo "Another music collection is already running; skipping."
-    exit 0
+if [[ "${LETS_MUSIC_REEXEC:-}" == "1" ]]; then
+  # pull 로 이 스크립트가 바뀌어 새 파일로 exec 한 경우 — 같은 PID 가 락을 그대로 잡고 있다.
+  printf '%s\n' "$$" > "$LOCK_DIR/pid"
+else
+  if ! mkdir "$LOCK_DIR" 2>/dev/null; then
+    old_pid=""
+    [[ -f "$LOCK_DIR/pid" ]] && old_pid="$(cat "$LOCK_DIR/pid")"
+    if [[ "$old_pid" =~ ^[0-9]+$ ]] && kill -0 "$old_pid" 2>/dev/null; then
+      echo "Another music collection is already running; skipping."
+      exit 0
+    fi
+    rm -f "$LOCK_DIR/pid"
+    rmdir "$LOCK_DIR" 2>/dev/null || exit 0
+    mkdir "$LOCK_DIR"
   fi
-  rm -f "$LOCK_DIR/pid"
-  rmdir "$LOCK_DIR" 2>/dev/null || exit 0
-  mkdir "$LOCK_DIR"
+  printf '%s\n' "$$" > "$LOCK_DIR/pid"
 fi
-printf '%s\n' "$$" > "$LOCK_DIR/pid"
 trap 'rm -f "$LOCK_DIR/pid"; rmdir "$LOCK_DIR" 2>/dev/null || true' EXIT INT TERM
 
 cd "$REPO"
@@ -40,7 +45,16 @@ if [[ -n "$(git status --porcelain)" ]]; then
   exit 1
 fi
 
+HEAD_BEFORE_PULL="$(git rev-parse HEAD)"
 git pull --rebase origin main
+# bash 는 실행 중인 스크립트 파일을 조금씩 읽어 나간다. pull 이 이 파일 자체를 바꾸면 읽는 위치가 어긋나
+# 새로 들어온 단계를 통째로 건너뛴다(2026-12-19: collect_lyrics·build_search_index 단계를 건너뛰어 수집 커밋에
+# search-index.json 이 빠지고 25,813곡 색인이 27,307곡 카탈로그와 어긋났다). 바뀌었으면 새 파일로 다시 실행한다.
+if [[ "${LETS_MUSIC_REEXEC:-}" != "1" && "$(git rev-parse HEAD)" != "$HEAD_BEFORE_PULL" ]]; then
+  echo "auto_collect.sh: pull 로 수집 스크립트가 갱신되어 새 파일로 다시 시작합니다 ($HEAD_BEFORE_PULL -> $(git rev-parse HEAD))"
+  export LETS_MUSIC_REEXEC=1
+  exec bash "$0" "$@"
+fi
 if [[ -f "$RAW_CATALOG" ]]; then export LETS_MUSIC_SOURCE_CATALOG="$RAW_CATALOG"; fi
 
 # 1) 기존 원장(legacy) 쪽 유지보수
@@ -92,7 +106,9 @@ python3 scripts/build_observability.py
 
 # 6) 공용 헤더 검색 색인 — 오늘 날짜(KST)와 실제 곡 수(meta.total)로 재생성
 #    (iMac 수집에서 외부 lets 경로 없이 돈다. 실패해도 그날 수집·커밋은 계속)
-python3 scripts/build_search_index.py || true
+if ! python3 scripts/build_search_index.py; then
+  echo "::warning::공용 검색 색인(search-index.json) 재생성 실패 — 이번 수집 커밋에는 이전 색인이 남습니다" >&2
+fi
 
 git add data/catalog.json.gz data/observability/latest.json search-index.json \
         data/playable_catalog.json.gz data/featured.json data/curation.json \
