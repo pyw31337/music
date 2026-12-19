@@ -1482,3 +1482,47 @@ body.fs-open{overflow:hidden}
   body .miniplayer .mp-fold{display:none}
   body .miniplayer .mp-ctl .skip{width:30px}
 }
+
+
+/* ============================================================================
+   2026-12-19 UI 감사 4조 — 320/768 보완
+   ============================================================================ */
+.menote-fold { margin: 10px 0 0; }
+.menote-fold > summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; list-style: none; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.menote-fold > summary::-webkit-details-marker { display: none; }
+.menote-fold > summary::after { content: "＋"; margin-left: 6px; font-weight: 600; }
+.menote-fold[open] > summary::after { content: "－"; }
+.menote-fold .menote { margin-top: 6px; }
+
+@media (max-width: 760px) {
+  /* 머리말 터치 타깃 44px */
+  .top a.brand { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
+  .top .me-link { min-height: 44px; display: inline-flex; align-items: center; padding: 0 2px; }
+  .top .menubtn { width: 44px; height: 44px; display: inline-grid; place-items: center; }
+  .top .lauth-searchbtn, .lauth-btn { min-width: 44px; min-height: 44px; }
+  .mobilenav a { min-height: 44px; display: inline-flex; align-items: center; }
+
+  /* 마이페이지 탭 4개 — 가로 끌기 대신 2×2로 모두 보이게(§4-2) */
+  .metabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; overflow: visible; }
+  .metabs button { white-space: nowrap; min-height: 44px; width: 100%; }
+
+  /* 컨트롤 행: 음량 버튼 숨기고, 버튼 높이 44px 타격 확보 */
+  .ctr-side .volctl { display: none; }
+  .controls .lauth-slot .lauth-like.big, .controls .lauth-re.big .lauth-re-b,
+  .controls .skip, .controls .vz-toggle { position: relative; }
+  .controls .lauth-slot .lauth-like.big::after, .controls .lauth-re.big .lauth-re-b::after,
+  .controls .skip::after, .controls .vz-toggle::after { content: ""; position: absolute; inset: -5px; border-radius: 999px; }
+  .me-preftabs button { min-height: 44px; }
+  .me-bulkbar button { min-height: 36px; }
+  .me-undo-toast button { min-height: 40px; }
+}
+@media (max-width: 380px) {
+  .controls { gap: 4px; }
+  .ctr-main { gap: 6px; }
+  .ctr-main .pbtn { width: 50px; height: 50px; }
+  .ctr-main .skip { width: 32px; height: 32px; }
+  .lauth-slot .lauth-like.big, .lauth-re.big .lauth-re-b { width: 32px; height: 32px; }
+  .ctr-side { gap: 0; }
+  .vz-toggle { height: 30px; padding: 0 6px; }
+  .top .me-link { font-size: 11.5px; }
+}

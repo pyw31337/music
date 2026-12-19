@@ -551,7 +551,7 @@
     note.textContent = '음악 목록을 불러오지 못했습니다';
     const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
     let last = '';
-    try { const v = localStorage.getItem('lm.lastData'); const d = v ? new Date(v) : null; if (d && !isNaN(d)) last = ` <span class="lm-info" tabindex="0" role="button" aria-label="마지막으로 확인된 목록 날짜" data-tip="마지막으로 확인된 목록은 ${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')} 기준입니다."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span>`; } catch (_) { /* ignore */ }
+    try { const v = localStorage.getItem('lm.lastData'); const d = v ? new Date(v) : null; if (d && !isNaN(d)) last = ` <span class="lm-info" tabindex="0" role="button" aria-label="마지막으로 확인된 목록 날짜" data-tip="마지막으로 확인된 목록은 ${window.LdsDate ? window.LdsDate.dateOnly(d) : d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0')} 기준입니다."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span>`; } catch (_) { /* ignore */ }
     const box = document.createElement('div');
     box.id = 'lmLoadError';
     box.className = 'lm-load-error';

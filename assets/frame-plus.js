@@ -19,7 +19,8 @@ style.textContent=[
 '.fp-cur{font-size:1.15em;font-weight:700}.fp-next{opacity:.65;margin-top:4px}.fp-ko{opacity:.8;font-size:.92em;margin-top:4px}',
 'body.fp-art-off .caption{display:none!important}',
 '.sheetBody{display:flex;flex-direction:column}.sheetBody dl{order:1}.sheetBody p{order:2}',
-'@media(max-width:640px){.fp-lyrics{bottom:236px;left:10px;right:10px}}'
+'@media(max-width:640px){.fp-lyrics{bottom:236px;left:10px;right:10px}}',
+'body:not(.frame-running) .fp-lyrics{display:none!important}'
 ].join('\n');document.head.appendChild(style);
 function applyArt(){document.body.classList.toggle('fp-art-off',!artOn);var b=$('#fpArtBtn');if(b)b.setAttribute('aria-pressed',artOn?'true':'false');var c=$('#fpArtChk');if(c)c.checked=artOn;try{localStorage.setItem('letsmusic.frameArtInfo',artOn?'1':'0')}catch(e){}}
 var lyricsMap=null,lyricsLoading=null;
@@ -34,7 +35,7 @@ function setLyrics(t){
  var render=function(){
   if(curSynced.length){box.hidden=false;box.innerHTML='<h3>가사</h3><div class="fp-cur"></div><div class="fp-next"></div>';tick();return}
   if(curLines.length){box.hidden=false;box.innerHTML='<h3>가사</h3><div class="fp-cur">'+esc(curLines[0])+'</div>'+(curLines[1]?'<div class="fp-next">'+esc(curLines[1])+'</div>':'')+(curKo[0]?'<div class="fp-ko">'+esc(curKo[0])+'</div>':'');return}
-  box.hidden=false;box.innerHTML='<h3>가사</h3><div class="fp-next">가사를 수집하고 있습니다.</div>';
+  box.hidden=true;box.innerHTML='';
  };
  render();
  if(t&&!curLines.length){loadLyrics().then(function(map){var e=map[t.id];if(!e)return;curSynced=parseSynced(e.synced);curLines=e.plain?String(e.plain).split(/\n/).filter(Boolean):curSynced.map(function(l){return l.x});render()})}
@@ -56,7 +57,7 @@ function refresh(){
  var P=window.LM&&LM.player,t=P&&P.current;if(!t)return;
  var ti=$('#fpTitle'),ar=$('#fpArtist'),im=$('#fpCover');
  if(ti)ti.textContent=t.title||'';if(ar)ar.textContent=t.artist||'';
- if(im){var src=(window.LM&&LM.cover)?LM.cover(t):(t.cover||'');im.src=src||'';im.hidden=!src}
+ if(im){var src=t.img||t.cover||'';im.hidden=!src;if(src)im.src=src;}
  setLyrics(t);tick();
 }
 function build(){
