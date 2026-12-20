@@ -85,7 +85,8 @@
       ? `최근 갱신 ${updated.toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' })} · 모든 곡 즉시 재생 확인 완료`
       : '렛츠뮤직 카탈로그');
 
-    $('#statgrid').innerHTML = [
+    const sg = $('#statgrid');
+    sg.innerHTML = [
       ['카탈로그', LM.nf(total), '재생 가능한 곡', '곡'],
       ['작곡가', LM.nf(composerCount), '작곡가가 확인된 작품', '명'],
       ['총 재생 시간', LM.fmtLong(totalSec), `평균 ${LM.fmt(totalSec / Math.max(1, total))}`, ''],
@@ -95,7 +96,12 @@
       ['국내 음악', LM.nf(tracks.filter((t) => t.region === 'KR').length), '국악 · 한국 인디 · 힙합', '곡'],
       ['현대음악', LM.nf(tracks.filter((t) => t.scene === '현대').length), '앰비언트 · 시네마틱 · 로파이', '곡'],
       ['AI 음원', LM.nf(tracks.filter((t) => t.source_type === 'ai').length), 'CC0 · 장르·취향 안에서 함께 재생', '곡'],
-    ].map(([k, v, s]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
+    ].map(([k, v, s]) => {
+      const num = /^[\d,]+$/.test(v);
+      return `<div class="stat"><div class="k">${k}</div><div class="v"${num ? ` data-roll="${v}"` : ''}>${num ? '0' : v}</div><div class="s">${s}</div></div>`;
+    }).join('');
+    LM.rollNumbers(sg);
+    sg.removeAttribute('aria-busy');
 
     bars($('#genreChart'), (m.genres || []).slice(0, 12).map(([k, v]) => [k, v]).map((r) => r), { num: true });
     bars($('#decadeChart'), (m.decades || []).map(([d, c]) => [d + '년대', c]));
@@ -108,8 +114,9 @@
     bars($('#scopeChart'), scopes);
     bars($('#sourceChart'), (m.sources || []).map(([k, v]) => [k, v]), { num: true });
 
-    $('#tickerText').innerHTML = `카탈로그 <b class="num">${LM.nf(total)}</b>곡 · 모두 즉시 재생`;
-    $('#footCounts').innerHTML = `카탈로그 <b class="num">${LM.nf(total)}</b>곡 · 작곡가 <b class="num">${LM.nf(composerCount)}</b>명`;
+    const tk = $('#tickerText'), ft = $('#footCounts');
+    if (tk) { tk.innerHTML = `카탈로그 <b class="num" data-roll="${LM.nf(total)}">0</b>곡 · 모두 즉시 재생`; LM.rollNumbers(tk); }
+    if (ft) { ft.innerHTML = `카탈로그 <b class="num" data-roll="${LM.nf(total)}">0</b>곡 · 작곡가 <b class="num" data-roll="${LM.nf(composerCount)}">0</b>명`; LM.rollNumbers(ft); }
   }
   boot();
 })();

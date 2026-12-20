@@ -162,7 +162,7 @@ const srcName = (v) => { const name = v || 'Internet Archive'; const hit = SRC_S
     const td = LMS.byId('trackDown');
     const tu = LMS.byId('trackUp');
     const meta = { title: (t.titleKo || t.title || ''), subtitle: (t.composerKo || t.composer || ''), url: location.origin + location.pathname + '?id=' + encodeURIComponent(t.id) };
-    if (tl) tl.innerHTML = A2.likeButton(t.id, Object.assign({ cls: 'big' }, meta));
+    if (tl) tl.innerHTML = LM.likeBtn(t.id, Object.assign({ cls: 'big' }, meta));
     if (td) td.innerHTML = thumbHTML(t, -1);
     if (tu) tu.innerHTML = thumbHTML(t, 1);
     A2.repaint(document);

@@ -31,6 +31,7 @@
           ${LM.shareBtn({ url: 'playlists.html?pl=' + encodeURIComponent(p.id), title: p.name + ' — 렛츠뮤직 플레이리스트', text: p.desc || '', label: '공유', ariaLabel: p.name + ' 공유하기' }, 'pl-share')}
         </div>
       </article>`).join('');
+    const pg = $('#plgrid'); if (pg) pg.removeAttribute('aria-busy');
     applyPlaylistDeepLink();
   }
 
@@ -90,8 +91,9 @@
     render(); renderQueue();
     const full = await LM.loadAll();
     if (full.length) { render(); renderQueue(); }
-    $('#tickerText').innerHTML = `카탈로그 <b class="num">${LM.nf(LM.meta.total)}</b>곡 · 테마 ${LM.playlists.length}개`;
-    $('#footCounts').innerHTML = `플레이리스트 <b class="num">${LM.playlists.length}</b>개 · 카탈로그 <b class="num">${LM.nf(LM.meta.total)}</b>곡`;
+    const tk = $('#tickerText'), ft = $('#footCounts');
+    if (tk) { tk.innerHTML = `카탈로그 <b class="num" data-roll="${LM.nf(LM.meta.total)}">0</b>곡 · 테마 <b class="num" data-roll="${LM.playlists.length}">0</b>개`; LM.rollNumbers(tk); }
+    if (ft) { ft.innerHTML = `플레이리스트 <b class="num" data-roll="${LM.playlists.length}">0</b>개 · 카탈로그 <b class="num" data-roll="${LM.nf(LM.meta.total)}">0</b>곡`; LM.rollNumbers(ft); }
     LMS.playerOn('track', renderQueue);
     LMS.playerOn('state', () => {
       LMS.$$('.qrow').forEach((r) => r.classList.toggle('playing', P.playing && P.current && r.dataset.id === P.current.id));

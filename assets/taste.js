@@ -212,7 +212,7 @@
         <span class="rsub">${A.esc(t.composerKo || t.composer || t.artist || '—')} · ${A.esc(t.genreKo || '')}${t.year ? ' · ' + t.year : ''}</span>
         <span class="rwhy">${why}</span>
       </div>
-      <div class="ract">${A.likeButton(t.id, { cls: 'sm', title: (t.titleKo || t.title), subtitle: (t.composerKo || t.composer || ''), url: L.trackHref(t) })}${A.prefBar(t.id, { title: (t.titleKo || t.title), tags: trackTags(t) })}<span class="rdur num">${L.fmt(t.dur)}</span></div>
+      <div class="ract">${LM.likeBtn(t.id, { cls: 'sm', title: (t.titleKo || t.title), subtitle: (t.composerKo || t.composer || ''), url: L.trackHref(t) })}${A.prefBar(t.id, { title: (t.titleKo || t.title), tags: trackTags(t) })}<span class="rdur num">${L.fmt(t.dur)}</span></div>
     </article>`;
   }
 

@@ -42,7 +42,7 @@
       <span class="mf-l">${names[k]}</span><span class="mf-v">${LM.esc(cur[k] || '전체')}</span>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>`).join('');
   }
-  function openSheet(k) {
+  function openSheet(k, src) {
     const names = { genre: '장르', scope: '범위', era: '시대', mood: '무드' };
     const items = k === 'scope' ? [['국내',(LM.tracks||[]).filter((t)=>t.region==='KR').length],['현대',(LM.tracks||[]).filter((t)=>t.scene==='현대').length]] : (groups[k] || []);
     const isOn = (n) => k === 'scope' ? (n === '국내' ? !!state.region && !state.scene : !!state.scene && !state.region) : state[k] === n;
@@ -53,9 +53,13 @@
       <div class="fs-grab"></div><div class="fs-head"><b>${names[k]}</b><button type="button" class="fs-close" data-fs="x" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
       <ul class="fs-list"><li><button type="button" data-v="" class="${none ? 'on' : ''}"><span>전체</span>${none ? '<i>✓</i>' : ''}</button></li>
       ${items.map(([n, c]) => `<li><button type="button" data-v="${LM.esc(n)}" class="${isOn(n) ? 'on' : ''}"><span>${LM.esc(n)}</span>${c ? '<em>' + c + '</em>' : ''}${isOn(n) ? '<i>✓</i>' : ''}</button></li>`).join('')}</ul></div>`;
-    document.body.appendChild(sh);
-    document.body.classList.add('fs-open');
-    requestAnimationFrame(() => sh.classList.add('on'));
+    /* LDS §32-2 필터 버튼 자리에서 고르기 시트가 이어서 펼쳐진다 */
+    LM.motionOpen(src, () => {
+      document.body.appendChild(sh);
+      document.body.classList.add('fs-open');
+      requestAnimationFrame(() => sh.classList.add('on'));
+      return sh.querySelector('.fs-card');
+    });
     const close = () => { sh.classList.remove('on'); document.body.classList.remove('fs-open'); setTimeout(() => sh.remove(), 200); document.removeEventListener('keydown', esc); };
     const esc = (e) => { if (e.key === 'Escape') close(); };
     document.addEventListener('keydown', esc);
@@ -68,7 +72,7 @@
       state.shown = PAGE; sync(); close();
     });
   }
-  LMS.onDoc('click', (e) => { const r = e.target.closest && e.target.closest('[data-mf]'); if (r) openSheet(r.dataset.mf); });
+  LMS.onDoc('click', (e) => { const r = e.target.closest && e.target.closest('[data-mf]'); if (r) openSheet(r.dataset.mf, r); });
 
   function buildFilters() {
     const m = LM.meta || {};
@@ -125,8 +129,9 @@
     buildFilters();
     filtered = sortTracks((LM.tracks || []).filter(matches));
     render();
-    $('#tickerText').innerHTML = `카탈로그 <b class="num">${LM.nf(m.total)}</b>곡 · 모두 즉시 재생`;
-    $('#footCounts').innerHTML = `전체 <b class="num">${LM.nf(m.total)}</b>곡 · 지금 조건 <b class="num">${LM.nf(filtered.length)}</b>곡`;
+    const tk = $('#tickerText'), ft = $('#footCounts');
+    if (tk) { tk.innerHTML = `카탈로그 <b class="num" data-roll="${LM.nf(m.total)}">0</b>곡 · 모두 즉시 재생`; LM.rollNumbers(tk); }
+    if (ft) { ft.innerHTML = `전체 <b class="num" data-roll="${LM.nf(m.total)}">0</b>곡 · 지금 조건 <b class="num" data-roll="${LM.nf(filtered.length)}">0</b>곡`; LM.rollNumbers(ft); }
     $('#frameFiltered').href = LM.frameHref('query:' + encodeURIComponent(JSON.stringify({ g: state.genre, era: state.era, mood: state.mood, q: state.q, region: state.region, scene: state.scene })), { theme: 'mood', go: 1 });
     LMS.$$('[data-scope]').forEach((b) => {
       const k = b.dataset.scope;
@@ -176,7 +181,10 @@
     const list = filtered.slice(0, state.shown);
     paintAlbumHead();
     $('#grid').innerHTML = list.map(card).join('');
-    $('#countLine').textContent = `${LM.nf(filtered.length)}곡${filtered.length > state.shown ? ` · ${LM.nf(state.shown)}곡 표시 중` : ''}`;
+    const cl = $('#countLine');
+    cl.innerHTML = `<b class="num" data-roll="${LM.nf(filtered.length)}">0</b>곡${filtered.length > state.shown ? ` · ${LM.nf(state.shown)}곡 표시 중` : ''}`;
+    LM.rollNumbers(cl);
+    const g = $('#grid'); if (g) g.removeAttribute('aria-busy');
     $('#more').hidden = filtered.length <= state.shown;
     $('#empty').hidden = filtered.length > 0;
   }
@@ -219,6 +227,8 @@
   });
 
   async function paintMagazine() {
+    const mt = $('#magTease');
+    if (mt) mt.innerHTML = LM.skel(3);
     try {
       const r = await fetch('data/magazine.json?v=' + Date.now());
       const d = await r.json();
@@ -231,7 +241,7 @@
           <p>${LM.esc(a.dek)}</p>
           <div class="bottom"><span>약 ${a.minutes}분 · 곡 ${a.tracks.length}개</span><span class="playmini">읽기 →</span></div>
         </a>`).join('');
-    } catch (e) { /* 매거진이 없으면 밴드를 비워 둔다 */ }
+    } catch (e) { if (mt) mt.innerHTML = ''; /* 매거진이 없으면 밴드를 비워 둔다 */ }
   }
 
   (async function boot() {

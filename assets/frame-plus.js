@@ -65,7 +65,7 @@ function build(){
  var seek=document.createElement('input');seek.type='range';seek.id='fpSeek';seek.className='fp-seek';seek.min=0;seek.max=1000;seek.value=0;seek.setAttribute('aria-label','재생 위치');
  seek.addEventListener('input',function(){var P=window.LM&&LM.player;if(P&&P.audio&&P.audio.duration)P.audio.currentTime=seek.value/1000*P.audio.duration});
  var info=document.createElement('div');info.className='fp-info';
- info.innerHTML='<img id="fpCover" hidden onerror="this.hidden=true" alt=""><div class="fp-meta"><div class="fp-title" id="fpTitle"></div><div class="fp-artist" id="fpArtist"></div></div>';
+ info.innerHTML='<img id="fpCover" hidden onerror="this.hidden=true" data-lds-blur alt=""><div class="fp-meta"><div class="fp-title" id="fpTitle"></div><div class="fp-artist" id="fpArtist"></div></div>';
  var time=document.createElement('span');time.id='fpTime';time.className='fp-time';time.textContent='0:00 / 0:00';
  bar.insertBefore(seek,bar.firstChild);bar.insertBefore(info,bar.children[1]||null);bar.appendChild(time);
  var box=document.createElement('section');box.id='fpLyrics';box.className='fp-lyrics';box.setAttribute('aria-label','가사');document.body.appendChild(box);

@@ -18,7 +18,7 @@
     <a class="chip" id="playFiltered" href="#">이 목록 재생</a>
     <a class="chip" id="frameFiltered" href="#">액자 모드로</a>
   </span>
-  <span id="countLine">불러오는 중…</span>
+  <span id="countLine"><span class="lds-skeleton lds-skeleton--text" style="display:inline-block;width:120px;vertical-align:middle" aria-hidden="true"></span></span>
   <span class="toolbar-right">
     <label class="searchfield">
       <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="6"/><path d="M13.5 13.5L18 18"/></svg>
@@ -36,7 +36,7 @@
 
   <section class="album-head" id="albumHead" hidden></section>
 
-  <div class="grid" id="grid"></div>
+  <div class="grid" id="grid" aria-busy="true"><div class="lds-skeleton-group"><span class="lds-skeleton lds-skeleton--img" aria-hidden="true"></span><span class="lds-skeleton lds-skeleton--text" aria-hidden="true"></span><span class="lds-skeleton lds-skeleton--text" aria-hidden="true"></span></div><div class="lds-skeleton-group"><span class="lds-skeleton lds-skeleton--img" aria-hidden="true"></span><span class="lds-skeleton lds-skeleton--text" aria-hidden="true"></span><span class="lds-skeleton lds-skeleton--text" aria-hidden="true"></span></div><div class="lds-skeleton-group"><span class="lds-skeleton lds-skeleton--img" aria-hidden="true"></span><span class="lds-skeleton lds-skeleton--text" aria-hidden="true"></span><span class="lds-skeleton lds-skeleton--text" aria-hidden="true"></span></div><div class="lds-skeleton-group"><span class="lds-skeleton lds-skeleton--img" aria-hidden="true"></span><span class="lds-skeleton lds-skeleton--text" aria-hidden="true"></span><span class="lds-skeleton lds-skeleton--text" aria-hidden="true"></span></div></div>
   <button class="more" id="more" type="button">더 보기</button>
   <div class="empty" id="empty" hidden>조건에 맞는 곡이 없습니다. 필터를 풀어 보세요.</div>
 

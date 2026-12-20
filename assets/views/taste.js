@@ -150,7 +150,7 @@
     const box = $('#tasteRoot');
     if (!box) return;
     if (!A.token) { box.innerHTML = guest(); return; }
-    if (!taste) { box.innerHTML = '<p class="tskel">취향을 계산하는 중…</p>'; return; }
+    if (!taste) { box.innerHTML = '<div class="tskel" aria-busy="true" aria-label="불러오는 중">' + LM.skel(4) + '<p>취향을 계산하는 중…</p></div>'; return; }
     const { weights, common, recs, likes, dislikes } = taste;
     if (!likes.length && !dislikes.length) {
       box.innerHTML = `<div class="tempty">
@@ -212,7 +212,7 @@
         <span class="rsub">${A.esc(t.composerKo || t.composer || t.artist || '—')} · ${A.esc(t.genreKo || '')}${t.year ? ' · ' + t.year : ''}</span>
         <span class="rwhy">${why}</span>
       </div>
-      <div class="ract">${A.likeButton(t.id, { cls: 'sm', title: (t.titleKo || t.title), subtitle: (t.composerKo || t.composer || ''), url: L.trackHref(t) })}${A.prefBar(t.id, { title: (t.titleKo || t.title), tags: trackTags(t) })}<span class="rdur num">${L.fmt(t.dur)}</span></div>
+      <div class="ract">${LM.likeBtn(t.id, { cls: 'sm', title: (t.titleKo || t.title), subtitle: (t.composerKo || t.composer || ''), url: L.trackHref(t) })}${A.prefBar(t.id, { title: (t.titleKo || t.title), tags: trackTags(t) })}<span class="rdur num">${L.fmt(t.dur)}</span></div>
     </article>`;
   }
 
@@ -230,7 +230,8 @@
     if (!el) return;
     if (!A.token) { el.textContent = '로그인 전'; return; }
     if (!taste) { el.textContent = '계산 중'; return; }
-    el.innerHTML = `♥ 좋아요 <b class="num">${A.likeCount ? A.likeCount() : 0}</b> · 취향 👍<b class="num">${taste.likes.length}</b> 👎<b class="num">${taste.dislikes.length}</b>`;
+    el.innerHTML = `♥ 좋아요 <b class="num" data-roll="${A.likeCount ? A.likeCount() : 0}">0</b> · 취향 👍<b class="num" data-roll="${taste.likes.length}">0</b> 👎<b class="num" data-roll="${taste.dislikes.length}">0</b>`;
+    L.rollNumbers(el);
   }
 
   async function boot() {

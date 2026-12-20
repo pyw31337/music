@@ -7,17 +7,17 @@ const SRC_SYMBOL = [['Internet Archive', 'assets/brands/archive-org/symbol.png']
 const srcName = (v) => { const name = v || 'Internet Archive'; const hit = SRC_SYMBOL.find(([k]) => name.startsWith(k)); return hit ? `<span class="srcbrand"><img src="${hit[1]}" alt="" width="14" height="14" loading="lazy" onerror="this.remove()"><span>${LM.esc(name)}</span></span>` : LM.esc(name); };
 </script>
 <script>window.LETS_SEARCH={hide:'.searchbtn',more:'explore.html?q={q}'};</script>
-<script defer src="https://pyw31337.github.io/lets/sdk/lets-auth.js?v=20261219a"></script>
+<script defer src="https://pyw31337.github.io/lets/sdk/lets-auth.js?v=20261220a"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#F6F1E6">
 <title>마이페이지 — 렛츠뮤직</title>
 <meta name="description" content="렛츠뮤직에서 하트한 곡과 👍👎 취향 내역, 최근 본 기록을 보고 수정합니다.">
 <link rel="canonical" href="https://pyw31337.github.io/music/me.html">
-<link rel="stylesheet" href="https://pyw31337.github.io/lets/sdk/lds-tokens.css?v=1.0.0">
-<link rel="stylesheet" href="https://pyw31337.github.io/lets/sdk/lds-base.css?v=1.0.0">
+<link rel="stylesheet" href="https://pyw31337.github.io/lets/sdk/lds-tokens.css?v=5.9.0">
+<link rel="stylesheet" href="https://pyw31337.github.io/lets/sdk/lds-base.css?v=5.9.0">
 <link rel="stylesheet" href="assets/base.css?v=20261212a">
-<link rel="stylesheet" href="assets/site.css?v=20261219a">
+<link rel="stylesheet" href="assets/site.css?v=20261220b">
 <link rel="stylesheet" href="assets/lets-extras.css?v=20261212a">
 <link rel="stylesheet" href="assets/lds-controls.css?v=20261212a">
 <link rel="stylesheet" href="assets/taste.css?v=20261212a">
@@ -69,7 +69,7 @@ const srcName = (v) => { const name = v || 'Internet Archive'; const hit = SRC_S
 </header>
 
 <main class="wrap" id="lm-view">
-  <p style="padding:48px 0;color:var(--muted)">불러오는 중…</p>
+  <div class="lds-skeleton-group" aria-busy="true" aria-label="불러오는 중"><span class="lds-skeleton lds-skeleton--title" aria-hidden="true"></span><span class="lds-skeleton lds-skeleton--text" aria-hidden="true"></span><span class="lds-skeleton lds-skeleton--text" aria-hidden="true"></span><span class="lds-skeleton lds-skeleton--block" aria-hidden="true"></span></div>
 </main>
 
 <footer>
@@ -82,9 +82,9 @@ const srcName = (v) => { const name = v || 'Internet Archive'; const hit = SRC_S
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="assets/core.js?v=20261220a"></script>
-<script src="assets/myplaylists.js?v=20261218c"></script>
+<script src="assets/core.js?v=20261220b"></script>
+<script src="assets/myplaylists.js?v=20261220b"></script>
 <script src="assets/lds-controls.js?v=20261212a" defer></script>
-<script defer src="assets/router.js?v=20261219a"></script>
+<script defer src="assets/router.js?v=20261220b"></script>
 </body>
 </html>

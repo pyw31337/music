@@ -23,7 +23,92 @@
     const h = Math.floor((s || 0) / 3600), m = Math.round(((s || 0) % 3600) / 60);
     return h ? `${h}시간 ${m}분` : `${m}분`;
   };
-  L.nf = (n) => (n == null ? '—' : Number(n).toLocaleString('ko-KR')); L.thumbSvg = (dir) => '<svg class="thumb-ico' + (dir === 'down' ? ' thumb-down' : '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>';
+  L.nf = (n) => (n == null ? '—' : Number(n).toLocaleString('ko-KR'));
+
+  /* ---------------- LDS v5.9 §32 마이크로인터랙션 공용 SDK 도우미 ----------------
+     애니메이션 CSS/JS 는 복제하지 않는다. lets-auth.js 가 sdk/lds-common.css(§32 CSS)+sdk/lds-motion.js 를
+     비동기로 싣기 전에 호출해도 whenMotion 이 50ms 간격으로 재시도해 이어서 실행한다. */
+  var __ldsWaiters = [], __ldsTimer = 0;
+  L.motion = () => window.LDSMotion || window.LdsMotion || null;
+  L.whenMotion = function (fn, tries) {
+    if (typeof fn !== 'function') return;
+    var m = L.motion();
+    if (m) { try { fn(m); } catch (e) { /* SDK 오류가 화면을 막지 않는다 */ } return; }
+    __ldsWaiters.push(fn);
+    if (__ldsTimer) return;
+    var n = 0, max = tries || 120;
+    __ldsTimer = setInterval(function () {
+      var mm = L.motion();
+      if (mm || ++n > max) {
+        clearInterval(__ldsTimer); __ldsTimer = 0;
+        if (!mm) return;
+        __ldsWaiters.splice(0).forEach(function (f) { try { f(mm); } catch (e) { /* noop */ } });
+      }
+    }, 50);
+  };
+  /* 32-2 그 자리에서 펼치기 */
+  L.motionOpen = function (src, fn, target) {
+    var m = L.motion();
+    if (m && m.expandInPlace && src && src.getBoundingClientRect && !m.reducedMotion) {
+      try { return m.expandInPlace(src, fn, { target: target }); } catch (e) { /* 바로 연다 */ }
+    }
+    return Promise.resolve().then(fn);
+  };
+  /* 32-5 숫자 굴리기 — data-roll="1,234" 자리를 0 에서 목표 값까지 */
+  L.rollNumbers = function (root) {
+    root = root || document;
+    var els = root.querySelectorAll ? root.querySelectorAll('[data-roll]') : [root];
+    [].forEach.call(els, function (el) {
+      if (!el || el.__ldsRolled) return;
+      var raw = el.getAttribute('data-roll');
+      if (raw == null || raw === '') return;
+      el.__ldsRolled = true;
+      var tgt = String(raw).trim(), n = Number(tgt.replace(/,/g, ''));
+      var apply = function (m) {
+        if (!m || m.reducedMotion || !m.rollNumber) { el.textContent = tgt; return; }
+        el.textContent = '0';
+        if (isFinite(n) && /^[0-9,.]+$/.test(tgt)) {
+          var dec = (tgt.split('.')[1] || '').length;
+          m.rollNumber(el, n, { group: tgt.indexOf(',') >= 0, decimals: dec });
+        } else m.rollNumber(el, tgt);
+      };
+      if (L.motion()) apply(L.motion());
+      else { L.whenMotion(apply); setTimeout(function () { if (!L.motion()) el.textContent = tgt; }, 1500); }
+    });
+  };
+  /* 32-6 뼈대 먼저 보이기 */
+  L.skel = function (rows) {
+    rows = rows || 3;
+    var out = '<div class="lds-skeleton-group" aria-busy="true" aria-label="불러오는 중">';
+    out += '<span class="lds-skeleton lds-skeleton--title" aria-hidden="true"></span>';
+    for (var i = 0; i < rows; i++) out += '<span class="lds-skeleton lds-skeleton--text" aria-hidden="true"></span>';
+    return out + '</div>';
+  };
+  /* 32-7 당기면 늘어나기 */
+  L.bindPull = function (el, opts) {
+    if (!el) return;
+    L.whenMotion(function (m) {
+      if (!m.bindPull || el.__ldsPullBound) return;
+      var o = Object.assign({ threshold: 64 }, opts || {});
+      if (!o.content) o.content = document.documentElement;
+      m.bindPull(el, o);
+    });
+  };
+  /* 32-1 하트 터뜨리기 — 통합 로그인 좋아요 버튼에 공용 훅을 달고, 캐처 단계에서 먼저 터뜨린다
+     (lets-auth 가 캡처 단계에서 전파를 멈추므로 서비스 쪽 캡처 리스너가 먼저 실행돼야 한다). */
+  L.likeBtn = function (item, opts) {
+    var A = window.LetsAuth;
+    if (!A || typeof A.likeButton !== 'function' || !item) return '';
+    return A.likeButton(item, opts || '').replace('<button ', '<button data-lds-heart="true" ').replace('class="lauth-like', 'class="lauth-like lds-tap44');
+  };
+  document.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('[data-lets-like], [data-lets-save]') : null;
+    if (!btn || btn.getAttribute('aria-pressed') === 'true') return;
+    if (window.LetsAuth && !window.LetsAuth.token) return;
+    L.whenMotion(function (m) { if (m.heartBurst) m.heartBurst(btn, { size: 60 }); });
+  }, true);
+
+  L.thumbSvg = (dir) => '<svg class="thumb-ico' + (dir === 'down' ? ' thumb-down' : '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>';
   L.initials = (name) => {
     if (!name) return 'LM';
     const parts = String(name).replace(/[^\p{L}\s]/gu, '').split(/\s+/).filter(Boolean);
@@ -45,7 +130,8 @@
   L.cover = function (t, extraClass) {
     if (!t) return '';
     if (t.img) {
-      return `<img class="cover-img ${extraClass || ''}" src="${L.esc(t.img)}" alt="" loading="lazy" decoding="async" data-gen="1">`;
+      /* LDS §32-10 흐림에서 선명하게 — 앨범아트·표지 이미지에 공용 blur-up 훅 */
+      return `<img class="cover-img ${extraClass || ''}" src="${L.esc(t.img)}" alt="" loading="lazy" decoding="async" data-gen="1" data-lds-blur>`;
     }
     return L.genCover(t, extraClass);
   };
@@ -1570,7 +1656,7 @@
     const title = t.titleKo || t.title || '';
     const meta = { title, subtitle: (t.composerKo || t.composer || t.artist || ''), url: location.origin + location.pathname.replace(/[^/]*$/, '') + 'player.html?id=' + encodeURIComponent(t.id), image: (t.cover || t.art || '') };
     return '<span class="lm-acts' + (opts.cls ? ' ' + opts.cls : '') + '">' +
-      A.likeButton(t.id, Object.assign({ cls: opts.small ? 'sm' : '' }, meta)) +
+      L.likeBtn(t.id, Object.assign({ cls: opts.small ? 'sm' : '' }, meta)) +
       A.prefBar(t.id, { title: meta.title, tags: L.trackTags(t), url: meta.url }) +       '<button type="button" class="addbtn roll-add" data-add="' + L.esc(t.id) + '" aria-label="플레이리스트에 넣기" title="플레이리스트에 넣기">+</button>' +
       '</span>';
   };
@@ -1665,7 +1751,13 @@
       </div>
       <div class="qp-pane qp-pane-p" hidden><div class="qp-pls"></div></div>`;
 
+    /* LDS §32-3 뒤를 어둡게 — 재생목록 패널 뒤 배경 딤 */
+    const scrim = document.createElement('div');
+    scrim.className = 'qp-scrim';
+    scrim.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(scrim);
     document.body.appendChild(panel);
+    scrim.addEventListener('click', () => open(false));
     const $ = (sel) => panel.querySelector(sel);
     const list = $('.qp-list'), res = $('.qp-res'), qin = $('.qp-q'), badge = listBtn.querySelector('.mp-listn');
     const nameOf = (t) => t.titleKo || t.title || '';
@@ -1679,7 +1771,8 @@
       const sb = $('[data-qp="shuffle"]'); sb.setAttribute('aria-pressed', String(P.shuffle)); sb.classList.toggle('on', P.shuffle);
       badge.textContent = n > 99 ? '99+' : String(n);
       $('.qp-src').textContent = P.plId ? '내 플레이리스트 · ' + (P.plName || '') + ' — 편집이 바로 저장됩니다' : '';
-      $('[data-qp="save"]').hidden = !!P.plId;
+      const saveBtn = $('[data-qp="save"]');
+      if (saveBtn && !saveBtn.hasAttribute('data-lds-done')) saveBtn.hidden = !!P.plId;
       if (!n) { list.innerHTML = '<li class="qp-empty">재생 목록이 비어 있습니다. 위 검색창에서 곡을 추가해 보세요.</li>'; return; }
       list.innerHTML = P.queue.map((id, i) => {
         const t = L.byId[id];
@@ -1754,12 +1847,22 @@
         const d = new Date();
         const name = (window.prompt('저장할 플레이리스트 이름을 입력해 주세요', '재생 목록 ' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0')) || '').trim();
         if (!name) return;
+        L.whenMotion(function (m) { if (m.setButtonLoading) m.setButtonLoading(b, true); });
         try {
           const pl = await a.createPlaylist(name, '');
           await a.setPlaylistItems(pl.id, P.queue.slice(0, L.MAX_Q));
-          P.plId = pl.id; P.plName = name; paintList();
+          P.plId = pl.id; P.plName = name;
+          L.whenMotion(function (m) {
+            if (m.setButtonLoading) m.setButtonLoading(b, false);
+            if (m.setButtonDone) m.setButtonDone(b, { resetAfter: 1200 });
+          });
+          paintList();
+          setTimeout(paintList, 1300);
           L.toast('내 플레이리스트에 저장했습니다. 이제 편집이 바로 반영됩니다');
-        } catch (err) { L.toast('저장하지 못했습니다. 잠시 후 다시 시도해 주세요.'); }
+        } catch (err) {
+          L.whenMotion(function (m) { if (m.setButtonLoading) m.setButtonLoading(b, false); if (m.shake) m.shake(b); });
+          L.toast('저장하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+        }
       }
     });
     /* ---- 내 플레이리스트 탭: 다른 플레이리스트를 골라 일괄 재생·셔플 재생·뒤에 추가 ---- */
@@ -1799,11 +1902,17 @@
     } });
     function open(on) {
       panel.classList.toggle('on', on);
+      scrim.classList.toggle('on', on);
       listBtn.setAttribute('aria-expanded', String(on));
       listBtn.classList.toggle('open', on);
       if (on) { list._userScrolled = false; showTab('q'); paintList(); const o = list.querySelector('.qp-row.on'); if (o) o.scrollIntoView({ block: 'center' }); }
     }
-    listBtn.addEventListener('click', (e) => { e.stopPropagation(); open(!panel.classList.contains('on')); });
+    listBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (panel.classList.contains('on')) { open(false); return; }
+      /* LDS §32-2 누른 버튼 자리에서 재생목록 패널이 펼쳐진다 */
+      L.motionOpen(listBtn, () => open(true), panel);
+    });
     document.addEventListener('click', (e) => { if (panel.classList.contains('on') && !e._inQP && !panel.contains(e.target) && !mini.contains(e.target)) open(false); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && panel.classList.contains('on')) open(false); });
     list.addEventListener('scroll', () => { list._userScrolled = true; }, { passive: true });
@@ -1850,7 +1959,7 @@
       <button type="button" class="mp-list" data-mp="list" aria-haspopup="dialog" aria-expanded="false" aria-label="재생 목록 보기·편집" title="재생 목록"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h11M4 12h11M4 18h7"/><path d="m17 14 4 3-4 3z"/></svg><b class="mp-listn">0</b></button>
       <a class="mp-frame" data-mp="frame" href="frame.html" aria-label="액자 모드"><svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z"/></svg><span>액자</span></a>`;
     document.body.appendChild(el);
-    document.body.classList.add('has-miniplayer'); const foldBtn=document.createElement('button');foldBtn.type='button';foldBtn.className='mp-fold';foldBtn.dataset.mp='fold'; const closeBtn=document.createElement('button');closeBtn.type='button';closeBtn.className='mp-close';closeBtn.dataset.mp='close';closeBtn.setAttribute('aria-label','미니플레이어 닫기');closeBtn.title='닫기';closeBtn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>'; el.append(foldBtn,closeBtn); const setFolded=(folded)=>{el.classList.toggle('is-folded',folded);document.body.classList.toggle('has-miniplayer-folded',folded);foldBtn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+(folded?'M5 15l7-7 7 7':'M5 9l7 7 7-7')+'"/></svg>';foldBtn.setAttribute('aria-label',folded?'미니플레이어 펼치기':'미니플레이어 접기');foldBtn.title=folded?'펼치기':'접기';foldBtn.setAttribute('aria-expanded',String(!folded));try{localStorage.setItem('lm_mini_folded',folded?'1':'0');}catch(e){}}; try{setFolded(localStorage.getItem('lm_mini_folded')==='1');}catch(e){setFolded(false);} foldBtn.addEventListener('click',()=>setFolded(!el.classList.contains('is-folded'))); closeBtn.addEventListener('click',()=>{try{sessionStorage.setItem('lm_mini_closed','1');}catch(e){} if(P.audio&&!P.audio.paused)P.audio.pause(); el.classList.remove('on');document.body.classList.remove('has-miniplayer','has-miniplayer-folded');const qp=document.querySelector('.queue-panel');if(qp)qp.classList.remove('on');});
+    document.body.classList.add('has-miniplayer'); const foldBtn=document.createElement('button');foldBtn.type='button';foldBtn.className='mp-fold';foldBtn.dataset.mp='fold'; const closeBtn=document.createElement('button');closeBtn.type='button';closeBtn.className='mp-close';closeBtn.dataset.mp='close';closeBtn.setAttribute('aria-label','미니플레이어 닫기');closeBtn.title='닫기';closeBtn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>'; el.append(foldBtn,closeBtn); const setFolded=(folded)=>{el.classList.toggle('is-folded',folded);document.body.classList.toggle('has-miniplayer-folded',folded);foldBtn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+(folded?'M5 15l7-7 7 7':'M5 9l7 7 7-7')+'"/></svg>';foldBtn.setAttribute('aria-label',folded?'미니플레이어 펼치기':'미니플레이어 접기');foldBtn.title=folded?'펼치기':'접기';foldBtn.setAttribute('aria-expanded',String(!folded));try{localStorage.setItem('lm_mini_folded',folded?'1':'0');}catch(e){}}; try{setFolded(localStorage.getItem('lm_mini_folded')==='1');}catch(e){setFolded(false);} foldBtn.addEventListener('click',()=>setFolded(!el.classList.contains('is-folded'))); closeBtn.addEventListener('click',()=>{try{sessionStorage.setItem('lm_mini_closed','1');}catch(e){} if(P.audio&&!P.audio.paused)P.audio.pause(); el.classList.remove('on');document.body.classList.remove('has-miniplayer','has-miniplayer-folded');const qp=document.querySelector('.queue-panel');if(qp)qp.classList.remove('on');const qsc=document.querySelector('.qp-scrim');if(qsc)qsc.classList.remove('on');});
     const q = (k) => el.querySelector('[data-mp="' + k + '"]');
     const seek = el.querySelector('input.seek');
     L.queuePanel(el, q('list'));
@@ -1872,7 +1981,7 @@
       q('frame').href = L.frameHref('shelf:classic', { theme: (localStorage.getItem('letsmusic.frameTheme') || 'lp'), go: 1, start: t.id });
       if (window.LetsAuth) {
         const lk = q('like');
-        if (lk) lk.innerHTML = LetsAuth.likeButton(t.id, { cls: 'big', title: t.titleKo || t.title, subtitle: t.composerKo || t.composer || '', url: L.trackHref(t) });
+        if (lk) lk.innerHTML = L.likeBtn(t.id, { cls: 'big', title: t.titleKo || t.title, subtitle: t.composerKo || t.composer || '', url: L.trackHref(t) });
         q('down').innerHTML = L.singleThumb(t, -1);
         q('up').innerHTML = L.singleThumb(t, 1);
         LetsAuth.repaint(el);
@@ -2006,7 +2115,15 @@
     if (!b) return;
     e.preventDefault();
     e.stopPropagation();
-    L.share({ url: b.getAttribute('data-share-url'), title: b.getAttribute('data-share-title'), text: b.getAttribute('data-share-text') });
+    /* LDS §32-8/9 공유 버튼: 요청 중 스피너 → 복사·공유 완료 시 체크, 실패 시 흔들기 */
+    L.whenMotion(function (m) { if (m.setButtonLoading) m.setButtonLoading(b, true); });
+    Promise.resolve(L.share({ url: b.getAttribute('data-share-url'), title: b.getAttribute('data-share-title'), text: b.getAttribute('data-share-text') })).then(function (r) {
+      L.whenMotion(function (m) {
+        if (m.setButtonLoading) m.setButtonLoading(b, false);
+        if (r === 'copied' || r === 'shared') { if (m.setButtonDone) m.setButtonDone(b, { resetAfter: 1400 }); }
+        else if (r === 'failed' && m.shake) m.shake(b);
+      });
+    });
   }, true);
 })();
 

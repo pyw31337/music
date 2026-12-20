@@ -26,7 +26,7 @@
     const t = trackOf(id);
     if (t) return `<span class="me-art" data-tid="${esc(t.id)}">${L.cover(t)}</span>`;
     const img = meta && (meta.image_url || meta.image);
-    return `<span class="me-art">${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}</span>`;
+    return `<span class="me-art">${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-lds-blur>` : ''}</span>`;
   }
   function hrefOf(id, meta) {
     const t = trackOf(id);

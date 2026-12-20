@@ -114,8 +114,9 @@
     render();
     const full = await LM.loadAll();
     if (full.length) render();
-    $('#tickerText').innerHTML = `카탈로그 <b class="num">${LM.nf(LM.meta.total)}</b>곡 · 모두 즉시 재생`;
-    $('#footCounts').innerHTML = `카탈로그 <b class="num">${LM.nf(LM.meta.total)}</b>곡 · 국내 <b class="num">${LM.nf((LM.tracks || []).filter((t) => t.region === 'KR').length)}</b>곡`;
+    const tk = $('#tickerText'), ft = $('#footCounts');
+    if (tk) { tk.innerHTML = `카탈로그 <b class="num" data-roll="${LM.nf(LM.meta.total)}">0</b>곡 · 모두 즉시 재생`; LM.rollNumbers(tk); }
+    if (ft) { ft.innerHTML = `카탈로그 <b class="num" data-roll="${LM.nf(LM.meta.total)}">0</b>곡 · 국내 <b class="num" data-roll="${LM.nf((LM.tracks || []).filter((t) => t.region === 'KR').length)}">0</b>곡`; LM.rollNumbers(ft); }
   }
   boot();
 })();

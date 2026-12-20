@@ -215,7 +215,7 @@
     const like = LMS.byId('heroLike');
     const down = LMS.byId('heroDown');
     const up = LMS.byId('heroUp');
-    if (like) like.innerHTML = A.likeButton(t.id, Object.assign({ cls: 'big' }, meta));
+    if (like) like.innerHTML = LM.likeBtn(t.id, Object.assign({ cls: 'big' }, meta));
     if (down) down.innerHTML = singleThumb(t, -1);
     if (up) up.innerHTML = singleThumb(t, 1);
     A.repaint(document);
@@ -355,7 +355,7 @@
     $('#todayArt').href = LM.frameHref(shelfRef, { theme: 'mood', go: 1 });
     $('#todayArt').innerHTML = `
       <div class="tcard-h"><span class="eyebrow">오늘의 그림 · 렛츠아트</span><span class="tcard-n">액자 모드</span></div>
-      <div class="tart">${artUrl ? `<img src="${LM.esc(artUrl)}" alt="${LM.esc(art.t || '')}" loading="lazy" data-fallback="${LM.esc(LM.artUrls(art)[1] || '')}">` : '<span class="tart-empty">렛츠아트 피드</span>'}</div>
+      <div class="tart">${artUrl ? `<img src="${LM.esc(artUrl)}" alt="${LM.esc(art.t || '')}" loading="lazy" data-lds-blur data-fallback="${LM.esc(LM.artUrls(art)[1] || '')}">` : '<span class="tart-empty">렛츠아트 피드</span>'}</div>
       <h3>${LM.esc(art ? (art.t || '') : '그림과 함께')}</h3>
       <p class="tsub">${LM.esc(art ? [art.a, art.y, art.m].filter(Boolean).join(' · ') : '오늘의 그림을 불러오는 중')}</p>
       <span class="tmore">오늘의 선반을 그림과 함께 →</span>`;
@@ -429,8 +429,9 @@
   function updateTicker() {
     const m = LM.meta || {};
     paintWorlds();
-    $('#tickerText').innerHTML = `카탈로그 <b class="num">${LM.nf(m.total)}</b>곡 · 모두 즉시 재생`;
-    $('#footCounts').innerHTML = `카탈로그 <b class="num">${LM.nf(m.total)}</b>곡 · 작곡가 <b class="num">${LM.nf(m.composers || 0)}</b>명 · 재생 가능 <b class="num">100%</b>`;
+    const tk = $('#tickerText'), ft = $('#footCounts');
+    if (tk) { tk.innerHTML = `카탈로그 <b class="num" data-roll="${LM.nf(m.total)}">0</b>곡 · 모두 즉시 재생`; LM.rollNumbers(tk); }
+    if (ft) { ft.innerHTML = `카탈로그 <b class="num" data-roll="${LM.nf(m.total)}">0</b>곡 · 작곡가 <b class="num" data-roll="${LM.nf(m.composers || 0)}">0</b>명 · 재생 가능 <b class="num" data-roll="100">0</b>%`; LM.rollNumbers(ft); }
   }
 
   function paintDaily() {
@@ -485,7 +486,7 @@
     </article>`;
   }
   function suggestMixesHtml() {
-    if (!LM.tracks || !LM.tracks.length) return '<p class="mix-load">제안 믹스를 준비하는 중…</p>';
+    if (!LM.tracks || !LM.tracks.length) return LM.skel(3) + '<p class="mix-load">제안 믹스를 준비하는 중…</p>';
     const cards = [];
     try { const d = LM.daily(); const ids = (d.tracks || []).map((t) => t.id).filter((id) => LM.byId[id]); if (ids.length) cards.push(mixCardHtml('suggest', { key: 'today', title: '오늘의 믹스', sub: d.label || '오늘의 추천', genre: '오늘' }, ids, ids.length + '곡')); } catch (e) { /* 무시 */ }
     try { (LM.buildShelves(14) || []).slice(0, 7).forEach((s) => { if (s.ids && s.ids.length) cards.push(mixCardHtml('suggest', { key: s.id, title: s.name + ' 믹스', sub: s.desc, genre: s.name }, s.ids, s.ids.length + '곡')); }); } catch (e) { /* 무시 */ }
@@ -502,7 +503,7 @@
       applyMixDeepLink();
       return;
     }
-    if (!LM.analysisReady || !LM.tracks.length) { root.innerHTML = '<p class="mix-load">믹스를 준비하는 중…</p>'; return; }
+    if (!LM.analysisReady || !LM.tracks.length) { root.innerHTML = LM.skel(3) + '<p class="mix-load">믹스를 준비하는 중…</p>'; return; }
     const M = LM.buildMixes();
     mixIds = {};
     const axis = (kind, label, ax, hint) => {

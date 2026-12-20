@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   const L = window.LM;
-  const V = '20261219a';
+  const V = '20261220b';
   const ROUTES = {
     home:      { file: 'index.html',     tpl: 'views/home.html',      js: 'assets/views/home.js',      cls: 'wrap',       id: '',    title: '렛츠뮤직 — 턴테이블 라운지' },
     explore:   { file: 'explore.html',   tpl: 'views/explore.html',   js: 'assets/views/explore.js',   cls: 'wrap',       id: '',    title: '탐색 — 렛츠뮤직' },
@@ -129,6 +129,9 @@
     const prevScope = current && current.scope;
     if (prevScope) prevScope.dispose();
 
+    /* LDS §32-6 뼈대 먼저 보이기 — 화면 조각을 받는 동안 공용 .lds-skeleton 을 먼저 보인다 */
+    view.className = cfg.cls || 'wrap';
+    view.innerHTML = '<div class="lds-skeleton-group" aria-busy="true" aria-label="불러오는 중"><span class="lds-skeleton lds-skeleton--title" aria-hidden="true"></span><span class="lds-skeleton lds-skeleton--text" aria-hidden="true"></span><span class="lds-skeleton lds-skeleton--text" aria-hidden="true"></span><span class="lds-skeleton lds-skeleton--block" aria-hidden="true"></span></div>';
     let tpl, code;
     try {
       [tpl, code] = await Promise.all([
@@ -238,5 +241,15 @@
   const start = routeOf(location.href) || { key: 'home', url: new URL(basePath(), location.href) };
   const startRel = relOf(start.url) || ROUTES[start.key].file;
   L.router = { go, show, current: () => current && current.key, routes: ROUTES };
+  /* LDS §32-7 당기면 늘어나기 — SPA 셸(html)을 맨 위에서 당기면 지금 화면을 다시 그린다.
+     재생은 core.js 의 <audio> 가 셸 밖에 있어 끊기지 않는다. content 는 documentElement (fixed 모달 기준 유지). */
+  if (L.bindPull) L.bindPull(document.documentElement, {
+    content: document.documentElement,
+    onRefresh: function () {
+      var c = current;
+      if (!c) return;
+      show(c.key, c.rel || (ROUTES[c.key] && ROUTES[c.key].file), { keepScroll: true });
+    },
+  });
   show(start.key, startRel, { initial: true, keepTitle: start.key !== 'home' ? false : false });
 })();

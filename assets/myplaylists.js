@@ -83,11 +83,19 @@
     box.querySelector('[data-cancel]').addEventListener('click', () => box.remove());
     box.querySelector('form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const name = box.querySelector('input').value.trim();
-      if (!name) return;
-      await A.createPlaylist(name);
-      render();
-      L.toast('플레이리스트를 만들었습니다');
+      const inp = box.querySelector('input'), btn = box.querySelector('button[type="submit"]');
+      const name = inp.value.trim();
+      if (!name) { if (L && L.whenMotion) L.whenMotion((m) => m.shake && m.shake(inp)); inp.focus(); return; }
+      if (L && L.whenMotion) L.whenMotion((m) => m.setButtonLoading && m.setButtonLoading(btn, true));
+      try {
+        await A.createPlaylist(name);
+        if (L && L.whenMotion) L.whenMotion((m) => { m.setButtonLoading && m.setButtonLoading(btn, false); m.setButtonDone && m.setButtonDone(btn, { resetAfter: 1000 }); });
+        L.toast('플레이리스트를 만들었습니다');
+        setTimeout(render, 450);
+      } catch (err) {
+        if (L && L.whenMotion) L.whenMotion((m) => { m.setButtonLoading && m.setButtonLoading(btn, false); m.shake && m.shake(inp); });
+        L.toast('플레이리스트를 만들지 못했습니다. 잠시 후 다시 시도해 주세요.');
+      }
     });
   }
 
@@ -101,11 +109,19 @@
     box.querySelector('[data-cancel]').addEventListener('click', () => box.remove());
     box.querySelector('form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const name = box.querySelector('input').value.trim();
-      if (!name) return;
-      await A.renamePlaylist(id, name);
-      render();
-      L.toast('이름을 바꿨습니다');
+      const inp = box.querySelector('input'), btn = box.querySelector('button[type="submit"]');
+      const name = inp.value.trim();
+      if (!name) { if (L && L.whenMotion) L.whenMotion((m) => m.shake && m.shake(inp)); inp.focus(); return; }
+      if (L && L.whenMotion) L.whenMotion((m) => m.setButtonLoading && m.setButtonLoading(btn, true));
+      try {
+        await A.renamePlaylist(id, name);
+        if (L && L.whenMotion) L.whenMotion((m) => { m.setButtonLoading && m.setButtonLoading(btn, false); m.setButtonDone && m.setButtonDone(btn, { resetAfter: 1000 }); });
+        L.toast('이름을 바꿨습니다');
+        setTimeout(render, 450);
+      } catch (err) {
+        if (L && L.whenMotion) L.whenMotion((m) => { m.setButtonLoading && m.setButtonLoading(btn, false); m.shake && m.shake(inp); });
+        L.toast('이름을 바꾸지 못했습니다. 잠시 후 다시 시도해 주세요.');
+      }
     });
   }
 
@@ -114,7 +130,7 @@
     if (!detail) return;
     if (current === id) { detail.innerHTML = ''; current = null; return; }
     current = id;
-    detail.innerHTML = '<p class="mpl-mut">불러오는 중…</p>';
+    detail.innerHTML = (L && L.skel ? L.skel(3) : '') + '<p class="mpl-mut">불러오는 중…</p>';
     let pl;
     try { pl = await A.playlistItems(id); } catch (e) { detail.innerHTML = '<p class="mpl-mut">목록을 불러오지 못했습니다.</p>'; return; }
     const tracks = pl.items.map((x) => L.byId[x]).filter(Boolean);
@@ -184,12 +200,20 @@
     }));
     body.querySelector('form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const name = e.target.name.value.trim();
-      if (!name) return;
-      const pl = await A.createPlaylist(name);
-      if(item)await A.addToPlaylist(pl.id, item);
-      L.toast('새 플레이리스트에 담았습니다');
-      close();
+      const inp = e.target.querySelector('input'), btn = e.target.querySelector('button[type="submit"]');
+      const name = inp.value.trim();
+      if (!name) { if (L && L.whenMotion) L.whenMotion((m) => m.shake && m.shake(inp)); inp.focus(); return; }
+      if (L && L.whenMotion) L.whenMotion((m) => m.setButtonLoading && m.setButtonLoading(btn, true));
+      try {
+        const pl = await A.createPlaylist(name);
+        if (item) await A.addToPlaylist(pl.id, item);
+        if (L && L.whenMotion) L.whenMotion((m) => { m.setButtonLoading && m.setButtonLoading(btn, false); m.setButtonDone && m.setButtonDone(btn, { resetAfter: 900 }); });
+        L.toast('새 플레이리스트에 담았습니다');
+        setTimeout(close, 450);
+      } catch (err) {
+        if (L && L.whenMotion) L.whenMotion((m) => { m.setButtonLoading && m.setButtonLoading(btn, false); m.shake && m.shake(inp); });
+        L.toast('새 플레이리스트에 담지 못했습니다. 잠시 후 다시 시도해 주세요.');
+      }
     });
   }
 
