@@ -868,7 +868,7 @@
       const n = this.queue.length;
       if (from === to || from < 0 || to < 0 || from >= n || to >= n) return false;
       const cur = this.queue[this.index];
-      const [x] = this.queue.splice(from, 1); this.queue.splice(to, 0, x);
+      const [x] = this.queue.splice(from, 1); this.queue.splice(to, 0, x); this.hist = [];
       this.index = Math.max(0, this.queue.indexOf(cur));
       this.emit('queue', this.queue); return true;
     }
@@ -892,14 +892,14 @@
     removeAt(i) {
       if (i < 0 || i >= this.queue.length) return;
       const wasCur = i === this.index, wasPlaying = this.playing;
-      this.queue.splice(i, 1);
+      this.queue.splice(i, 1); this.hist = [];
       if (!this.queue.length) { this.index = -1; try { this.audio.pause(); } catch (e) { /* 무시 */ } this.emit('queue', this.queue); this.emit('state', 'paused'); return; }
       if (i < this.index) this.index--; else if (wasCur) this.index = i % this.queue.length;
       this.emit('queue', this.queue);
       if (wasCur) { if (wasPlaying) this.play(this.queue[this.index]); else this.emit('track', this.current); }
     }
     /* 지금 곡만 남기고 비운다 */
-    clearOthers() { const c = this.queue[this.index]; this.queue = c ? [c] : []; this.index = c ? 0 : -1; this.emit('queue', this.queue); }
+    clearOthers() { this.hist = []; const c = this.queue[this.index]; this.queue = c ? [c] : []; this.index = c ? 0 : -1; this.emit('queue', this.queue); }
     get loading() { return this._loading; }
     _setLoading(on) { if (this._loading === on) return; this._loading = on; this.emit('loading', on); }
     // play() 거절 사유를 구분한다 — 버퍼링 중 일시정지·곡 교체로 play()가 중단되는
@@ -1861,7 +1861,9 @@
         const a = A();
         if (!a || !a.token) { L.toast('로그인하면 내 플레이리스트로 저장할 수 있습니다'); const lb = document.querySelector('[data-lauth="login"]'); if (lb) lb.click(); return; }
         const d = new Date();
-        const name = (window.prompt('저장할 플레이리스트 이름을 입력해 주세요', '재생 목록 ' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0')) || '').trim();
+        const def = '재생 목록 ' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0');
+        const asked = window.LDSC ? await window.LDSC.prompt('저장할 플레이리스트 이름을 입력해 주세요', def, { title: '플레이리스트로 저장', okText: '저장' }) : window.prompt('저장할 플레이리스트 이름을 입력해 주세요', def);
+        const name = String(asked || '').trim().slice(0, 60);
         if (!name) return;
         L.whenMotion(function (m) { if (m.setButtonLoading) m.setButtonLoading(b, true); });
         try {
