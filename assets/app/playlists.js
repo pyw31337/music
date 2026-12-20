@@ -8,10 +8,11 @@
     } catch (_) { return []; }
   }
   function write(items) { localStorage.setItem(KEY, JSON.stringify(items)); }
-  function add(trackId, requestedName) {
+  async function add(trackId, requestedName) {
     const items = read();
     const menu = items.map(p => p.name).join(", ");
-    const name = (requestedName || prompt(`저장할 플레이리스트 이름을 입력하세요.${menu ? `\n기존 목록: ${menu}` : ""}`) || "").trim();
+    const asked = requestedName || (window.LdsControls ? await window.LdsControls.prompt(`저장할 플레이리스트 이름을 입력해 주세요.${menu ? `\n기존 목록: ${menu}` : ""}`, { title: "플레이리스트", ok: "담기" }) : "");
+    const name = (asked || "").trim();
     if (!name) return null;
     let list = items.find(p => p.name.toLocaleLowerCase() === name.toLocaleLowerCase());
     if (!list) {
