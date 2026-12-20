@@ -220,6 +220,11 @@
     'highlights': 'special/highlights', 'night': 'theme/night', 'calm': 'theme/m-calm',
     'dreamy': 'theme/m-dreamy', 'solitude': 'theme/m-solitude', 'warm': 'theme/m-warm',
     'rain': 'theme/w-rain', 'spring': 'theme/spring', 'sea': 'theme/p-sea', 'music': 'theme/m-music',
+    // Pexels 배경화면 테마(렛츠아트 wp-*) — 액자 '배경' 테마에서 고른다
+    'wallpapers': 'theme/wp-all', 'wp_dark': 'theme/wp-dark', 'wp_space': 'theme/wp-space',
+    'wp_nature': 'theme/wp-nature', 'wp_ocean': 'theme/wp-ocean', 'wp_sky': 'theme/wp-sky',
+    'wp_flowers': 'theme/wp-flowers', 'wp_city': 'theme/wp-city', 'wp_minimal': 'theme/wp-minimal',
+    'wp_pastel': 'theme/wp-pastel', 'wp_winter': 'theme/wp-winter',
   };
   L.loadArt = async function () {
     if (L.art.loaded) return L.art;
@@ -284,6 +289,11 @@
       if (/openaccess-cdn\.clevelandart\.org/.test(u)) return u.replace(/_web\.jpg$/, '_print.jpg');
       if (/upload\.wikimedia\.org\/wikipedia\/commons\/thumb\//.test(u)) return u.replace(/\/(\d+)px-([^/]+)$/, '/2400px-$2');
       if (/images\.unsplash\.com/.test(u)) return u.replace(/([?&])w=\d+/, '$1w=2400').replace(/([?&])q=\d+/, '$1q=85');
+      if (/images\.pexels\.com/.test(u)) {
+        let v = u.replace(/([?&])w=\d+/, '$1w=2400');
+        if (!/[?&]w=/.test(v)) v += (v.includes('?') ? '&' : '?') + 'auto=compress&cs=tinysrgb&w=2400';
+        return v;
+      }
     } catch (e) { /* 원래 주소 사용 */ }
     return u;
   };

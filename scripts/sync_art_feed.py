@@ -9,11 +9,12 @@
 from __future__ import annotations
 
 import json
+import os
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-BASE = "https://pyw31337.github.io/art/data/v2/lists/"
+BASE = os.environ.get("ART_BASE_URL", "https://pyw31337.github.io/art/data/v2/lists/")
 OUT = Path(__file__).resolve().parent.parent / "data" / "art_feed.json"
 UA = "letsmusic-art-sync/1.0 (+https://pyw31337.github.io/music/)"
 
@@ -29,7 +30,22 @@ LISTS = {
     "spring": "theme/spring",
     "sea": "theme/p-sea",
     "music": "theme/m-music",
+    # Pexels 배경화면(렛츠아트 배경화면 그룹 · wp-*) — 액자 모드 '배경' 테마에서 고른다
+    "wallpapers": "theme/wp-all",
+    "wp_dark": "theme/wp-dark",
+    "wp_space": "theme/wp-space",
+    "wp_nature": "theme/wp-nature",
+    "wp_ocean": "theme/wp-ocean",
+    "wp_sky": "theme/wp-sky",
+    "wp_flowers": "theme/wp-flowers",
+    "wp_city": "theme/wp-city",
+    "wp_minimal": "theme/wp-minimal",
+    "wp_pastel": "theme/wp-pastel",
+    "wp_winter": "theme/wp-winter",
 }
+# 목록별 모아 둘 장 수 (전체 피드가 너무 커지지 않게)
+LIMITS = {"wallpapers": 80}
+WP_LIMIT = 60
 
 
 def get_json(url: str):
@@ -51,7 +67,8 @@ def main() -> int:
             items = [slim(x) for x in (data.get("items") or []) if x.get("th") or x.get("im")]
             # 풍경형(가로가 긴) 그림을 조금 앞에 두되, 전체를 남긴다
             items.sort(key=lambda x: (0 if (x.get("r") or 1) >= 1.15 else 1, -(x.get("r") or 0)))
-            lists[key] = items[:90]
+            cap = LIMITS.get(key) or (WP_LIMIT if key.startswith("wp_") else 90)
+            lists[key] = items[:cap]
         except Exception as e:  # noqa: BLE001
             errors[key] = str(e)
     payload = {

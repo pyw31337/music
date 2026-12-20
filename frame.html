@@ -402,6 +402,27 @@
       <div class="set-lbl">시각화 스타일</div>
       <div class="vizgrid" id="vizGrid" role="radiogroup" aria-label="시각화 스타일"></div>
     </section>
+    <section class="set-sec">
+      <div class="set-lbl">배경 그림 (렛츠아트 배경화면)</div>
+      <div class="set-row">
+        <div><b>배경 테마</b><span>곡 무드에 맞추거나 렛츠아트의 Pexels 배경화면 테마를 골라 띄웁니다</span></div>
+        <select id="artThemeSel" aria-label="배경 그림 테마" style="max-width:170px;min-height:36px;padding:6px 10px;border:1px solid var(--rule-2);border-radius:var(--lds-r-md,10px);background:var(--paper,#fff);color:var(--ink);font-size:12px;font-weight:600">
+          <option value="">자동 · 곡 무드</option>
+          <option value="wallpapers">배경화면 전체</option>
+          <option value="wp_dark">어두운 밤·블랙</option>
+          <option value="wp_space">우주·별</option>
+          <option value="wp_nature">자연·풍경</option>
+          <option value="wp_ocean">바다·물결</option>
+          <option value="wp_sky">노을·하늘</option>
+          <option value="wp_flowers">꽃·정원</option>
+          <option value="wp_city">도시·건축</option>
+          <option value="wp_minimal">미니멀·추상</option>
+          <option value="wp_pastel">파스텔·따뜻한 감성</option>
+          <option value="wp_winter">겨울·눈</option>
+        </select>
+      </div>
+      <p style="margin-top:8px;font-size:11px;color:var(--faint)"><a href="https://pyw31337.github.io/art/wallpapers.html" target="_blank" rel="noopener" style="border-bottom:1px solid var(--rule-2)">렛츠아트에서 배경화면 비율별로 고르기 ↗</a></p>
+    </section>
   </div>
 
   <div class="sheet" id="sheet">
@@ -416,7 +437,7 @@
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="assets/core.js?v=20261218c"></script>
+<script src="assets/core.js?v=20261220a"></script>
 <script>
 (function () {
   const $ = (s) => document.querySelector(s);
@@ -442,10 +463,12 @@
   let bgFlip = false;
   let artTimer = null;
   let artPaused = false, artInterval = 20;
+  let artTheme = '';  // '' = 곡 무드 자동, 아니면 렛츠아트 배경화면 테마 키(lists 의 키)
   try {
     artPaused = localStorage.getItem('letsmusic.frameArtPaused') === '1';
     const iv0 = parseInt(localStorage.getItem('letsmusic.frameArtInterval') || '20', 10);
     if ([10, 20, 30, 60].indexOf(iv0) >= 0) artInterval = iv0;
+    artTheme = localStorage.getItem('letsmusic.frameArtTheme') || '';
   } catch (e) { /* 무시 */ }
   let settingsOpen = false;
 
@@ -665,6 +688,8 @@
   const MOOD_MAP = { '밤': 'night', '새벽': 'solitude', '집중': 'calm', '저녁': 'warm', '산책': 'spring', '주말 아침': 'spring' };
   function buildArtPool(t) {
     const lists = LM.art.lists || {};
+    // 사용자가 고른 렛츠아트 배경화면 테마가 있으면 그것을 먼저 쓴다 (Pexels 고화질 배경화면)
+    if (artTheme && lists[artTheme] && lists[artTheme].length) return lists[artTheme].slice(0, 60);
     let key = null;
     for (const m of (t && t.moods) || []) { if (lists[MOOD_MAP[m]]) { key = MOOD_MAP[m]; break; } }
     const pool = (key && lists[key]) || lists.highlights || lists.calm || [];
@@ -734,6 +759,17 @@
     toast('배경 그림 전환 간격 · ' + artInterval + '초');
     wake();
   });
+  const artSel = $('#artThemeSel');
+  if (artSel) {
+    artSel.value = artTheme;
+    artSel.addEventListener('change', (e) => {
+      artTheme = e.target.value || '';
+      try { localStorage.setItem('letsmusic.frameArtTheme', artTheme); } catch (err) { /* 무시 */ }
+      const nm = artSel.options[artSel.selectedIndex] ? artSel.options[artSel.selectedIndex].textContent : '자동';
+      toast('배경 그림 테마 · ' + nm);
+      if (theme === 'mood') startArt(true);
+    });
+  }
   paintArtCtl();
 
   /* ---------------- 재생 상태 ---------------- */
