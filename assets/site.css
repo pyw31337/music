@@ -1455,10 +1455,10 @@ body.has-miniplayer-folded .queue-panel{bottom:76px}
 .fs-list button.on{background:color-mix(in srgb,var(--accent) 10%,transparent);font-weight:700}
 body.fs-open{overflow:hidden}
 
-/* 미니플레이어 모바일·태블릿(≤1100px, 320px 포함): 한 줄 · 화면 밖으로 나가지 않음
+/* 미니플레이어 모바일·태블릿(≤1200px, 320px 포함): 한 줄 · 화면 밖으로 나가지 않음
    — 보이는 것: 표지 · 제목/아티스트 · 재생 · 다음 · 재생목록 · 접기 · 닫기, 재생 위치는 상단 가는 막대 */
 .miniplayer{max-width:100vw;box-sizing:border-box}
-@media (max-width:1100px){
+@media (max-width:1200px){
   body .miniplayer.on{display:flex;align-items:center;gap:6px;padding:8px 8px 8px 10px;overflow:hidden}
   body .miniplayer .mp-seek{display:block;position:absolute;left:0;right:0;top:-8px;height:16px;margin:0;padding:0;flex:none}
   body .miniplayer .mp-seek .time{display:none}
@@ -1468,7 +1468,10 @@ body.fs-open{overflow:hidden}
   body .miniplayer .mp-meta .mp-title,body .miniplayer .mp-meta .mp-artist{display:block;overflow:hidden;text-overflow:ellipsis;max-width:100%}
   body .miniplayer .mp-artist::before{content:none}
   body .miniplayer .mp-ctl{flex:none;gap:0}
-  body .miniplayer .mp-ctl>*:not([data-mp="play"]):not([data-mp="next"]){display:none}
+  /* 가장 좁은 폭(≤480px)은 재생·다음만, 481px 이상은 이전 곡, 761px 이상은 좋아요·선호·비선호까지 보인다 */
+  @media (max-width:480px){ body .miniplayer .mp-ctl>*:not([data-mp="play"]):not([data-mp="next"]){display:none} }
+  @media (min-width:481px) and (max-width:760px){ body .miniplayer .mp-ctl>*:not([data-mp="play"]):not([data-mp="next"]):not([data-mp="prev"]){display:none} }
+  @media (min-width:761px){ body .miniplayer .mp-ctl>*:not([data-mp="play"]):not([data-mp="next"]):not([data-mp="prev"]):not([data-mp="like"]):not([data-mp="down"]):not([data-mp="up"]){display:none} }
   body .miniplayer .mp-ctl .pbtn{width:40px;height:40px;margin:0 2px}
   body .miniplayer .mp-ctl .skip{width:34px;height:34px}
   body .miniplayer .mp-frame{display:none}
