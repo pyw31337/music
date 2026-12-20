@@ -1947,7 +1947,7 @@
         <a class="mp-title" data-mp="title" href="#">—</a>
         <span class="mp-artist">재생할 곡을 골라 주세요</span>
       </div>
-      <div class="mp-seek seekline"><span class="time mp-now" aria-live="off">0:00</span><input class="seek" type="range" min="0" max="1000" value="0" aria-label="재생 위치"><span class="time end mp-dur">0:00</span></div>
+      <div class="mp-seek seekline"><span class="time mp-now" aria-live="off">0:00</span><input class="seek" data-lds-native type="range" min="0" max="1000" value="0" aria-label="재생 위치"><span class="time end mp-dur">0:00</span></div>
       <div class="mp-ctl">
         <span class="mp-like lauth-slot" data-mp="like"></span>
         <span class="mp-down lauth-slot" data-mp="down" data-lm-skip></span>

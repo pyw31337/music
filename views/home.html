@@ -47,7 +47,7 @@
       <div class="djpanel" id="djPanel" hidden>
         <div class="dj-row dj-pitch">
           <span class="dj-lbl">피치 · 재생속도</span>
-          <input type="range" id="djPitch" min="0.75" max="1.5" step="0.05" value="1" aria-label="피치·재생속도">
+          <input type="range" data-lds-native id="djPitch" min="0.75" max="1.5" step="0.05" value="1" aria-label="피치·재생속도">
           <output class="dj-out" id="djPitchOut" for="djPitch">1.00x</output>
         </div>
         <div class="dj-row dj-pads" role="group" aria-label="DJ 패드">
@@ -69,7 +69,7 @@
       <div class="pbar">
         <div class="seekline">
           <span class="time" id="tNow" aria-live="polite">0:00</span>
-          <input class="seek" id="seek" type="range" min="0" max="1000" value="0" aria-label="재생 위치">
+          <input class="seek" id="seek" data-lds-native type="range" min="0" max="1000" value="0" aria-label="재생 위치">
           <span class="time end" id="tDur">0:00</span>
         </div>
         <div class="controls">
@@ -98,7 +98,7 @@
               </button>
               <div class="volpop" id="volPop" role="group" aria-label="음량" hidden>
                 <output class="volnum" id="volNum" for="vol">90</output>
-                <input type="range" id="vol" class="volrange" min="0" max="100" value="90" step="1" aria-label="음량" orient="vertical">
+                <input type="range" data-lds-native id="vol" class="volrange" min="0" max="100" value="90" step="1" aria-label="음량" orient="vertical">
                 <button type="button" class="volmute" id="volMute" aria-pressed="false">음소거</button>
               </div>
             </div>
