@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -59,14 +60,30 @@ def slim(item: dict) -> dict:
     return {k: item[k] for k in keys if item.get(k)}
 
 
+def norm(item: dict, key: str) -> dict:
+    """렛츠아트 배경화면 목록은 경량 항목(i·t·a·th·r·wp·wt·wo)이다 — 화면이 쓰는 m·im·y 를 채운다.
+    (2026-12-21 테마별 샤딩: lists/theme/wp-*.json 인덱스 0쪽에 상위 장이 들어 있다)"""
+    d = slim(item)
+    if key.startswith("wp_") or key == "wallpapers" or item.get("wp"):
+        d.setdefault("m", "Pexels")
+        if not d.get("y"):
+            d["y"] = ""
+        if not d.get("im") and d.get("th"):
+            d["im"] = re.sub(r"([?&])w=\d+", r"\1w=2400", d["th"])
+    return d
+
+
 def main() -> int:
     lists, errors = {}, {}
     for key, path in LISTS.items():
         try:
             data = get_json(BASE + path + ".json")
-            items = [slim(x) for x in (data.get("items") or []) if x.get("th") or x.get("im")]
-            # 풍경형(가로가 긴) 그림을 조금 앞에 두되, 전체를 남긴다
-            items.sort(key=lambda x: (0 if (x.get("r") or 1) >= 1.15 else 1, -(x.get("r") or 0)))
+            raw = [x for x in (data.get("items") or []) if x.get("th") or x.get("im")]
+            # 풍경형(가로가 긴) 그림을 조금 앞에 두되, 전체를 남긴다.
+            # 배경화면은 렛츠아트가 해상도 순으로 가로·세로를 번갈아 놓은 순서를 그대로 쓴다(세로 모바일 배경 포함).
+            if not (key.startswith("wp_") or key == "wallpapers" or any(x.get("wp") for x in raw[:3])):
+                raw.sort(key=lambda x: (0 if (x.get("r") or 1) >= 1.15 else 1, -(x.get("r") or 0)))
+            items = [norm(x, key) for x in raw]
             cap = LIMITS.get(key) or (WP_LIMIT if key.startswith("wp_") else 90)
             lists[key] = items[:cap]
         except Exception as e:  # noqa: BLE001

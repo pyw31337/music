@@ -314,9 +314,25 @@
   };
   L.loadArt = async function () {
     if (L.art.loaded) return L.art;
+    // 렛츠아트 배경화면 목록은 경량 항목(i·t·a·th·r·wp·wt·wo) — 화면이 쓰는 m·im·y 를 채운다(2026-12-21 샤딩).
+    const normArtItem = (k, x) => {
+      if (!x) return x;
+      const y = Object.assign({}, x);
+      if (y.wp || k === 'wallpapers' || k.startsWith('wp_')) {
+        if (!y.m) y.m = 'Pexels';
+        if (y.y == null) y.y = '';
+        if (!y.im && y.th) y.im = String(y.th).replace(/([?&])w=\d+/, '$1w=2400');
+      }
+      return y;
+    };
+    L._normArtItem = normArtItem;
     let local = null;
     try { local = await (await fetch('data/art_feed.json?v=' + (L.cacheKey || '1'))).json(); } catch (e) { /* 캐시 없음 */ }
-    if (local && local.lists) { L.art.lists = local.lists; L.art.source = local.source; }
+    if (local && local.lists) {
+      const ls = {};
+      for (const k of Object.keys(local.lists)) ls[k] = (local.lists[k] || []).map((x) => normArtItem(k, x));
+      L.art.lists = ls; L.art.source = local.source;
+    }
     L.art.loaded = true;
     // 온라인일 때 렛츠아트 최신 피드로 조용히 갱신한다 (화면을 기다리게 하지 않음)
     const keys = Object.keys(ART_PICK);
@@ -329,12 +345,12 @@
         if (!r.ok) return;
         const d = await r.json();
         if (d && d.items && d.items.length) {
-          L.art.lists[k] = d.items.slice(0, 80);
+          L.art.lists[k] = d.items.slice(0, 80).map((x) => normArtItem(k, x));
           window.dispatchEvent(new CustomEvent('lm:art', { detail: k }));
         }
       } catch (e) { /* CORS·오프라인 → 캐시 유지 */ }
     });
-    /* 배경 그림 10개 목록(합 800KB)은 첫 화면 뒤 유휴 시간에 받는다 */
+    /* 배경 그림 목록(합 1MB 내외)은 첫 화면 뒤 유휴 시간에 받는다 */
     if ('requestIdleCallback' in window) requestIdleCallback(refresh, { timeout: 5000 });
     else setTimeout(refresh, 2000);
     return L.art;
