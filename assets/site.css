@@ -1557,3 +1557,4 @@ body.fs-open{overflow:hidden}
 .miniplayer .mp-artist::before{content:none}
 /* 접기·닫기 버튼은 없앴다 */
 .miniplayer .mp-fold,.miniplayer .mp-close{display:none!important}
+.controls .lauth-slot{order:0} /* SDK 의 order:999 가 👎를 맨 끝으로 밀던 것 — 선언한 순서대로 */
