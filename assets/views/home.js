@@ -273,9 +273,9 @@
   $('#prevBtn').addEventListener('click', () => P.prev());
   $('#nextBtn').addEventListener('click', () => P.next());
   $('#seek').addEventListener('input', (e) => P.seek(e.target.value / 1000));
-  /* 음량 — 버튼을 누르면 세로 슬라이더(수치 표시)가 열린다 */
+  /* 음량 — 유튜브 뮤직처럼: 마우스를 올리면 가로 슬라이더(수치 표시)가 열리고, 아이콘을 누르면 음소거. 터치 화면은 누르면 열린다 */
   (function () {
-    const vol = $('#vol'), num = $('#volNum'), btn = $('#volBtn'), pop = $('#volPop'), mute = $('#volMute'), ctl = $('#volCtl');
+    const vol = $('#vol'), num = $('#volNum'), btn = $('#volBtn'), pop = $('#volPop'), ctl = $('#volCtl');
     if (!vol) return;
     let saved = 90, last = 90;
     try { const v = parseInt(localStorage.getItem('letsmusic.vol') || '90', 10); if (v >= 0 && v <= 100) saved = v; } catch (e) { /* 무시 */ }
@@ -286,15 +286,21 @@
       vol.style.setProperty('--p', v + '%');
       btn.classList.toggle('muted', v === 0);
       btn.classList.toggle('low', v > 0 && v < 40);
-      mute.setAttribute('aria-pressed', String(v === 0));
-      mute.textContent = v === 0 ? '음소거 해제' : '음소거';
-      btn.title = '음량 ' + v;
+      btn.setAttribute('aria-pressed', String(v === 0));
+      btn.title = v === 0 ? '음소거 해제' : '음량 ' + v + ' (누르면 음소거)';
     };
     const set = (v) => { vol.value = String(v); P.setVolume(v / 100); try { localStorage.setItem('letsmusic.vol', String(v)); } catch (e) { /* 무시 */ } paint(); };
     const open = (on) => { pop.hidden = !on; btn.setAttribute('aria-expanded', String(on)); };
     vol.addEventListener('input', () => { const v = parseInt(vol.value, 10); if (v > 0) last = v; set(v); });
-    btn.addEventListener('click', (e) => { e.stopPropagation(); open(pop.hidden); });
-    mute.addEventListener('click', () => { set(parseInt(vol.value, 10) === 0 ? last : 0); });
+    const hoverUI = window.matchMedia && window.matchMedia('(hover:hover) and (pointer:fine)').matches;
+    let closeT = null;
+    const toggleMute = () => set(parseInt(vol.value, 10) === 0 ? last : 0);
+    btn.addEventListener('click', (e) => { e.stopPropagation(); if (hoverUI) toggleMute(); else open(pop.hidden); });
+    if (hoverUI) {
+      ctl.addEventListener('mouseenter', () => { clearTimeout(closeT); open(true); });
+      ctl.addEventListener('mouseleave', () => { clearTimeout(closeT); closeT = setTimeout(() => open(false), 350); });
+      ctl.addEventListener('focusin', () => open(true));
+    }
     vol.addEventListener('wheel', (e) => { e.preventDefault(); set(Math.max(0, Math.min(100, parseInt(vol.value, 10) + (e.deltaY < 0 ? 5 : -5)))); }, { passive: false });
     document.addEventListener('click', (e) => { if (!pop.hidden && !ctl.contains(e.target)) open(false); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !pop.hidden) { open(false); btn.focus(); } });

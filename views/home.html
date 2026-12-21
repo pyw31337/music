@@ -65,7 +65,7 @@
       <canvas class="spectrum" id="spectrum" aria-hidden="true"></canvas>
 
       <!-- 일반 음원 사이트 순서 — 진행 바가 위, 그 아래 가운데에 재생 컨트롤.
-           가운데: ♥ 좋아요 · 👎 별로예요 · 이전 · 재생 · 다음 · 👍 추천해요 -->
+           순서: ♥ 좋아요 · 👍 추천해요 · 이전 · 재생 · 다음 · 👎 별로예요 · 파형 · 음량 -->
       <div class="pbar">
         <div class="seekline">
           <span class="time" id="tNow" aria-live="polite">0:00</span>
@@ -75,7 +75,7 @@
         <div class="controls">
           <div class="ctr-side left">
             <span class="lauth-slot" id="heroLike"></span>
-            <span class="lauth-slot" id="heroDown" data-lm-skip></span>
+            <span class="lauth-slot" id="heroUp"></span>
           </div>
           <div class="ctr-main">
             <button class="skip" id="prevBtn" type="button" aria-label="이전 곡">
@@ -89,17 +89,16 @@
             </button>
           </div>
           <div class="ctr-side right">
-            <span class="lauth-slot" id="heroUp"></span>
-            <!-- 파형 선택 — player.html 과 같은 자리(따봉 오른쪽, 재생 버튼 우측) -->
+            <span class="lauth-slot" id="heroDown" data-lm-skip></span>
+            <!-- 파형 선택 -->
             <div class="vizpick" id="vizPick"></div>
             <div class="volctl" id="volCtl">
               <button type="button" class="volbtn" id="volBtn" aria-haspopup="true" aria-expanded="false" aria-label="음량 조절" title="음량">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h3l4-3v12l-4-3H4z"/><path class="vw1" d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path class="vw2" d="M18 6.5a7.6 7.6 0 0 1 0 11"/></svg>
               </button>
               <div class="volpop" id="volPop" role="group" aria-label="음량" hidden>
+                <input type="range" data-lds-native id="vol" class="volrange" min="0" max="100" value="90" step="1" aria-label="음량">
                 <output class="volnum" id="volNum" for="vol">90</output>
-                <input type="range" data-lds-native id="vol" class="volrange" min="0" max="100" value="90" step="1" aria-label="음량" orient="vertical">
-                <button type="button" class="volmute" id="volMute" aria-pressed="false">음소거</button>
               </div>
             </div>
           </div>

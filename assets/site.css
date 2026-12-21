@@ -1231,7 +1231,7 @@ select:focus-visible,.lds-select:focus-visible{outline:0;border-color:var(--acce
 .turntable.mode-dj .label img{image-rendering:auto;filter:saturate(.95) contrast(1.02) blur(.35px);transform:translateZ(0)}
 .turntable.mode-dj .label::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 32% 26%, rgba(255,255,255,.22), rgba(255,255,255,0) 46%)}
 
-/* 4) 음량 — 버튼을 누르면 세로 슬라이더와 수치가 열린다 */
+/* 4) 음량 — 유튜브 뮤직 방식: 올리면 가로 슬라이더+수치, 아이콘은 음소거 */
 .volctl{position:relative;flex:none;display:inline-flex;align-items:center}
 .volbtn{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2);position:relative}
 .volbtn:hover,.volbtn[aria-expanded="true"]{background:rgba(0,0,0,.06);color:var(--ink)}
@@ -1239,20 +1239,17 @@ select:focus-visible,.lds-select:focus-visible{outline:0;border-color:var(--acce
 .volbtn.muted .vw1,.volbtn.muted .vw2{display:none}
 .volbtn.low .vw2{display:none}
 .volbtn::before{content:"";position:absolute;inset:-5px}
-.volpop{position:absolute;right:-6px;bottom:calc(100% + 10px);z-index:60;display:flex;flex-direction:column;align-items:center;gap:8px;width:64px;padding:12px 0 10px;box-sizing:border-box;
-  background:var(--paper-3,var(--paper));border:1px solid var(--rule-2);border-radius:16px;box-shadow:0 18px 40px -18px rgba(25,23,18,.55)}
+.volpop{position:absolute;right:-6px;bottom:calc(100% + 8px);z-index:60;display:flex;flex-direction:row;align-items:center;gap:12px;padding:8px 16px;box-sizing:border-box;
+  background:var(--paper-3,var(--paper));border:1px solid var(--rule-2);border-radius:999px;box-shadow:0 14px 32px -16px rgba(25,23,18,.5)}
+.volpop::before{content:"";position:absolute;left:0;right:0;top:100%;height:12px}  /* 아이콘과 팝업 사이 빈틈에서도 닫히지 않게 */
 .volpop[hidden]{display:none!important}
-.volpop::after{content:"";position:absolute;right:15px;bottom:-6px;width:10px;height:10px;background:inherit;border-right:1px solid var(--rule-2);border-bottom:1px solid var(--rule-2);transform:rotate(45deg)}
-.volnum{font-size:15px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1}
-input[type="range"].volrange,input[type="range"].volrange{writing-mode:vertical-lr;direction:rtl;-webkit-appearance:none;appearance:none;width:28px;height:124px;margin:0;padding:0;cursor:pointer;accent-color:var(--ink);
-  background:linear-gradient(0deg,var(--ink) var(--p,90%),rgba(0,0,0,.16) var(--p,90%)) center/3px 100% no-repeat;border-radius:0}
-input[type="range"].volrange::-webkit-slider-runnable-track{background:transparent;border:0;box-shadow:none;width:100%;height:100%}
-input[type="range"].volrange::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:14px;height:14px;border:0;border-radius:50%;background:var(--ink);box-shadow:0 0 0 3px var(--paper-3,var(--paper));margin:0}
-input[type="range"].volrange::-moz-range-track{background:transparent;width:3px}
+.volnum{min-width:26px;text-align:right;font-size:13px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1}
+input[type="range"].volrange{-webkit-appearance:none;appearance:none;width:124px;height:20px;margin:0;padding:0;cursor:pointer;accent-color:var(--ink);background:transparent;border-radius:0}
+input[type="range"].volrange::-webkit-slider-runnable-track{height:3px;border:0;border-radius:2px;box-shadow:none;background:linear-gradient(90deg,var(--ink) var(--p,90%),rgba(0,0,0,.16) var(--p,90%))}
+input[type="range"].volrange::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:14px;height:14px;margin-top:-5.5px;border:0;border-radius:50%;background:var(--ink)}
+input[type="range"].volrange::-moz-range-track{height:3px;border-radius:2px;background:rgba(0,0,0,.16)}
+input[type="range"].volrange::-moz-range-progress{height:3px;border-radius:2px;background:var(--ink)}
 input[type="range"].volrange::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:var(--ink)}
-.volmute{font-size:12px;font-weight:700;color:var(--muted);padding:2px 6px;border-radius:999px;white-space:nowrap}
-.volmute:hover{color:var(--ink)}
-.volmute[aria-pressed="true"]{color:var(--accent)}
 @media (max-width:820px){ .ctr-side .volctl{display:inline-flex} }
 
 /* 5) 마이페이지 따봉 — 메인 화면과 같은 SVG 아이콘 */
@@ -1553,3 +1550,10 @@ body.fs-open{overflow:hidden}
   .miniplayer .mp-meta{flex-basis:170px}
 }
 .miniplayer .mp-plist svg{fill:none}
+
+/* 하단 플레이바: 곡명 위, 작곡가·연주자 아래 — 두 줄 */
+.miniplayer .mp-meta{display:flex;flex-direction:column;align-items:stretch;gap:1px;white-space:nowrap}
+.miniplayer .mp-meta .mp-title,.miniplayer .mp-meta .mp-artist{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;flex:none}
+.miniplayer .mp-artist::before{content:none}
+/* 접기·닫기 버튼은 없앴다 */
+.miniplayer .mp-fold,.miniplayer .mp-close{display:none!important}

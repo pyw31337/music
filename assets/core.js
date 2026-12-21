@@ -1977,7 +1977,7 @@
       <button type="button" class="mp-list" data-mp="list" aria-haspopup="dialog" aria-expanded="false" aria-label="재생 목록 보기·편집" title="재생 목록"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h11M4 12h11M4 18h7"/><path d="m17 14 4 3-4 3z"/></svg><b class="mp-listn">0</b></button>
       <a class="mp-frame" data-mp="frame" href="frame.html" aria-label="액자 모드"><svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z"/></svg><span>액자</span></a>`;
     document.body.appendChild(el);
-    document.body.classList.add('has-miniplayer'); const foldBtn=document.createElement('button');foldBtn.type='button';foldBtn.className='mp-fold';foldBtn.dataset.mp='fold'; const closeBtn=document.createElement('button');closeBtn.type='button';closeBtn.className='mp-close';closeBtn.dataset.mp='close';closeBtn.setAttribute('aria-label','미니플레이어 닫기');closeBtn.title='닫기';closeBtn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>'; el.append(foldBtn,closeBtn); const setFolded=(folded)=>{el.classList.toggle('is-folded',folded);document.body.classList.toggle('has-miniplayer-folded',folded);foldBtn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+(folded?'M5 15l7-7 7 7':'M5 9l7 7 7-7')+'"/></svg>';foldBtn.setAttribute('aria-label',folded?'미니플레이어 펼치기':'미니플레이어 접기');foldBtn.title=folded?'펼치기':'접기';foldBtn.setAttribute('aria-expanded',String(!folded));try{localStorage.setItem('lm_mini_folded',folded?'1':'0');}catch(e){}}; try{setFolded(localStorage.getItem('lm_mini_folded')==='1');}catch(e){setFolded(false);} foldBtn.addEventListener('click',()=>setFolded(!el.classList.contains('is-folded'))); closeBtn.addEventListener('click',()=>{try{sessionStorage.setItem('lm_mini_closed','1');}catch(e){} if(P.audio&&!P.audio.paused)P.audio.pause(); el.classList.remove('on');document.body.classList.remove('has-miniplayer','has-miniplayer-folded');const qp=document.querySelector('.queue-panel');if(qp)qp.classList.remove('on');const qsc=document.querySelector('.qp-scrim');if(qsc)qsc.classList.remove('on');});
+    try { sessionStorage.removeItem('lm_mini_closed'); localStorage.removeItem('lm_mini_folded'); } catch (e) { /* 무시 */ }
     const q = (k) => el.querySelector('[data-mp="' + k + '"]');
     const seek = el.querySelector('input.seek');
     L.queuePanel(el, q('list'));
@@ -1987,7 +1987,8 @@
     q('prev').addEventListener('click', () => P.prev());
     q('next').addEventListener('click', () => P.next());     q('plist').addEventListener('click', () => document.dispatchEvent(new CustomEvent('lets:open-playlists', { detail: { id: P.current && P.current.id } })));
     seek.addEventListener('input', (e) => { seek.style.setProperty('--p', (e.target.value / 10) + '%'); P.seek(e.target.value / 1000); });
-    const paint = (t) => { if(t){try{if(sessionStorage.getItem('lm_mini_closed')==='1'&&!(P.audio&&!P.audio.paused)){el.classList.remove('on');document.body.classList.remove('has-miniplayer');}else{sessionStorage.removeItem('lm_mini_closed');el.classList.add('on');document.body.classList.add('has-miniplayer');}}catch(e){el.classList.add('on');document.body.classList.add('has-miniplayer');}}
+    /* 하단 플레이바는 닫기·접기 없이 곡이 재생·선택될 때마다 항상 나타난다 */
+    const paint = (t) => { if (t) { el.classList.add('on'); document.body.classList.add('has-miniplayer'); }
       if (!t) return;
       
       q('art').innerHTML = L.cover(t);
