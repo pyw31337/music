@@ -442,6 +442,7 @@
     { id: 'dots',   name: '도트 펄스',     desc: '점 격자가 숨쉬듯 밝아지는 파형' },
     { id: 'arc',    name: '아크 리플',     desc: '수면처럼 겹겹이 번지는 호' },
     { id: 'orbit',  name: '오비트',        desc: '저음에 맞춰 궤도를 도는 점' },
+    { id: 'none',   name: '없음',          desc: '파형을 그리지 않습니다' },
   ];
   const VIZ_IDS = VIZ_STYLES.map((s) => s.id);
   L.vizStyles = VIZ_STYLES;
@@ -582,6 +583,8 @@
       ctx.globalAlpha = 1;
       requestAnimationFrame(this.loop);
     }
+    /* 8. 없음 — 아무것도 그리지 않는다 */
+    draw_none() {}
     /* 1. 클래식 바 — 가운데를 축으로 둥근 막대 */
     draw_bars(ctx, w, h) {
       const n = this.bars;
@@ -747,6 +750,7 @@
     line: '<path d="M2 10.8c3-.4 4-3.4 6.6-3.4s4 5.4 6.6 5.4 2.8-2.6 6.8-2.6"/>',
     dots: '<circle cx="4" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="8" cy="9" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="6.5" r="1.7" fill="currentColor" stroke="none"/><circle cx="16" cy="9.6" r="1.5" fill="currentColor" stroke="none"/><circle cx="20" cy="12.4" r="1.3" fill="currentColor" stroke="none"/>',
     arc: '<path d="M2 16c2.6-9 17.4-9 20 0"/><path d="M5.6 16c1.8-5.6 11-5.6 12.8 0"/><path d="M9.2 16c1-2.6 4.6-2.6 5.6 0"/>',
+    none: '<circle cx="12" cy="9" r="6.5"/><path d="M7.4 13.6l9.2-9.2"/>',
     orbit: '<ellipse cx="12" cy="9" rx="9" ry="4.4"/><ellipse cx="12" cy="9" rx="5" ry="2.5"/><circle cx="21" cy="9" r="1.7" fill="currentColor" stroke="none"/>',
   };
 
