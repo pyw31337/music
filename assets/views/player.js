@@ -7,6 +7,7 @@
   const viz = new LM.Visualizer($('#spectrum'), { bars: 64, color: getComputedStyle(document.documentElement).getPropertyValue('--teal').trim() });
   LMS.useViz(viz);
   LM.vizPicker($('#vizPick'));
+  LM.volumeControl(P);
 
   function sameShelf(t) {
     // AI 음원은 같은 컬렉션(앨범) 안에서 다음 곡을 잇는다 — 장르 선반은 78회전·현대음악 중심이라
