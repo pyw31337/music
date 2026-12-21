@@ -1558,3 +1558,10 @@ body.fs-open{overflow:hidden}
 /* 접기·닫기 버튼은 없앴다 */
 .miniplayer .mp-fold,.miniplayer .mp-close{display:none!important}
 .controls .lauth-slot{order:0} /* SDK 의 order:999 가 👎를 맨 끝으로 밀던 것 — 선언한 순서대로 */
+
+/* 팝업은 화면 밖으로 나가지 않는다 (320px) */
+.vz-menu{max-width:calc(100vw - 16px);box-sizing:border-box}
+@media(max-width:400px){.vz-menu{min-width:0;width:calc(100vw - 16px)}}
+.volpop{max-width:calc(100vw - 16px);box-sizing:border-box}
+/* 하단 플레이어: overflow:hidden 이 위로 튀어나온 재생 막대(top:-8px)를 잘라 상단이 잘려 보이던 문제 */
+@media (max-width:1200px){ body .miniplayer.on{overflow:visible} }

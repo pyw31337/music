@@ -756,6 +756,21 @@
 
   L.vizIcon = VIZ_ICON;
 
+  /* 팝업이 브라우저 화면 밖으로 나가지 않게 — 열린 뒤 위치를 재서 가로·세로로 밀어 넣는다(320px 포함) */
+  L.keepInView = function (pop, pad = 8) {
+    if (!pop) return;
+    pop.style.transform = ''; pop.style.maxWidth = 'calc(100vw - ' + (pad * 2) + 'px)';
+    const fit = () => {
+      const r = pop.getBoundingClientRect(), vw = document.documentElement.clientWidth, vh = window.innerHeight;
+      let dx = 0, dy = 0;
+      if (r.right > vw - pad) dx = vw - pad - r.right;
+      if (r.left + dx < pad) dx = pad - r.left;
+      if (r.top < pad) dy = pad - r.top; else if (r.bottom > vh - pad) dy = vh - pad - r.bottom;
+      if (dx || dy) pop.style.transform = 'translate(' + Math.round(dx) + 'px,' + Math.round(dy) + 'px)';
+    };
+    fit(); requestAnimationFrame(fit);
+  };
+
   /* 파형 취향 선택 — 어느 화면에나 같은 칩 줄을 붙인다 */
   L.vizPicker = function (el, opts = {}) {
     if (!el) return null;
@@ -792,6 +807,7 @@
       menu.hidden = !on;
       el.classList.toggle('open', on);
       toggle.setAttribute('aria-expanded', String(on));
+      if (on) L.keepInView(menu);
     };
     toggle.addEventListener('click', (e) => { e.stopPropagation(); open(menu.hidden); });
     el.addEventListener('click', (e) => {
@@ -1974,7 +1990,7 @@
       btn.title = v === 0 ? '음소거 해제' : '음량 ' + v + ' (누르면 음소거)';
     };
     const set = (v) => { vol.value = String(v); P.setVolume(v / 100); try { localStorage.setItem('letsmusic.vol', String(v)); } catch (e) { /* 무시 */ } paint(); };
-    const open = (on) => { pop.hidden = !on; btn.setAttribute('aria-expanded', String(on)); };
+    const open = (on) => { pop.hidden = !on; btn.setAttribute('aria-expanded', String(on)); if (on) L.keepInView(pop); };
     vol.addEventListener('input', () => { const v = parseInt(vol.value, 10); if (v > 0) last = v; set(v); });
     const hoverUI = window.matchMedia && window.matchMedia('(hover:hover) and (pointer:fine)').matches;
     let closeT = null;
