@@ -1544,3 +1544,12 @@ body.fs-open{overflow:hidden}
 .lauth-like{position:relative}
 .lauth-like::after{content:"";position:absolute;inset:-5px;border-radius:999px}
 .lauth-like.card-like::after{inset:-8px}
+
+/* 1201~1360px: 데스크톱 구성이지만 재생 위치 막대가 짧아지지 않도록 보조 버튼을 줄인다 */
+@media (min-width:1201px) and (max-width:1360px){
+  .miniplayer .mp-frame span{display:none}
+  .miniplayer .mp-frame{padding:0;width:36px;justify-content:center}
+  .miniplayer .mp-ctl .mp-plist{display:none}
+  .miniplayer .mp-meta{flex-basis:170px}
+}
+.miniplayer .mp-plist svg{fill:none}
