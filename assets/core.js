@@ -127,11 +127,83 @@
   };
 
   /* 표지 — archive.org 아이템 이미지(레이블 스캔·앨범 아트), 실패 시 타이포 표지 */
+  /* ---- 곡별 표지 그림 — 같은 앨범 이미지가 반복되거나 표지가 없는 곡에 그림·사진을 입힌다 ----
+     출처는 렛츠아트 공개 피드 중 이용 조건을 알 수 있는 것(오픈액세스 미술관·Pexels)만(data/cover_pool.json).
+     곡의 장르·무드·연도로 후보를 좁히고, 곡 ID로 한 장과 잘라 보이는 부분(크롭)을 정해 곡마다 다르게 보이게 한다.
+     실제 앨범 표지가 아님을 곡 상세·툴팁에 밝힌다. */
+  L.coverPool = null;
+  L.loadCoverPool = function () {
+    if (L._poolPromise) return L._poolPromise;
+    L._poolPromise = (async () => {
+      try {
+        const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+        const timer = ctl ? setTimeout(() => ctl.abort(), 6000) : 0;
+        const r = await fetch('data/cover_pool.json?v=' + (L.cacheKey || '1'), ctl ? { signal: ctl.signal } : undefined);
+        clearTimeout(timer);
+        if (!r.ok) throw new Error('pool ' + r.status);
+        const d = await r.json();
+        const byId = {};
+        (d.items || []).forEach((x) => { byId[x.id] = x; });
+        L.coverPool = { items: d.items || [], byId, repeat: new Set(d.repeatImgs || []), art: (d.items || []).filter((x) => x.k === 'art'), photo: (d.items || []).filter((x) => x.k === 'photo') };
+        window.dispatchEvent(new CustomEvent('lm:covers'));
+      } catch (e) { L.coverPool = null; }
+      return L.coverPool;
+    })();
+    return L._poolPromise;
+  };
+  const hash32 = (str) => { let h = 2166136261; for (const c of String(str)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h; };
+  const PHOTO_GENRES = /electronic|dance|ambient|cinematic|synthpop|disco|seasonal|실험|앰비언트|일렉트로닉|시네마틱|월드|world/i;
+  const MOOD_THEME = { '밤': ['night', 'dreamy'], '새벽': ['solitude', 'rain'], '집중': ['calm', 'music'], '저녁': ['warm', 'sea'], '산책': ['spring', 'calm'], '주말 아침': ['spring', 'warm'] };
+  L.needsArt = function (t) {
+    if (!t || !L.coverPool) return false;
+    return !t.img || L.coverPool.repeat.has(t.img);
+  };
+  L.artFor = function (t) {
+    const P = L.coverPool; if (!P || !t) return null;
+    const h = hash32(t.id || t.title || '');
+    const photo = PHOTO_GENRES.test((t.genre || '') + ' ' + (t.genreKo || '')) || (t.source_type === 'ai');
+    let pool = photo ? P.photo : P.art;
+    if (!pool.length) pool = P.items;
+    if (!photo) {
+      const mood = (t.moods && t.moods[0]) || '';   // 분석 파일이 늦게 오면 표지가 바뀌므로 카탈로그 무드만 쓴다
+      const themes = MOOD_THEME[mood];
+      if (themes) { const m = pool.filter((x) => (x.themes || []).some((k) => themes.indexOf(k) >= 0)); if (m.length >= 8) pool = m; }
+      if (t.year) {   // 곡의 시대와 가까운 작품을 앞세운다(작품 연도가 있는 것만)
+        const near = pool.filter((x) => x.y && Math.abs(x.y - t.year) <= 120);
+        if (near.length >= 6) pool = near;
+      }
+    }
+    const a = pool[h % pool.length];
+    const g = hash32('crop' + (t.id || ''));
+    /* 정사각 창을 그림 안(내용이 있는 범위)에서 곡마다 다르게 잡는다 */
+    const W = a.w || 480, H = a.h || 480, m = Math.min(W, H), bx = a.c || [0, 0, 100, 100];
+    const bw = (bx[2] - bx[0]) / 100 * W, bh = (bx[3] - bx[1]) / 100 * H;
+    const c = Math.max(m * 0.5, Math.min(m, Math.min(bw, bh) * (0.78 + ((g >> 3) % 23) / 100)));
+    const place = (lo, hi, size, max, k) => { const a0 = lo + size / 2, a1 = hi - size / 2; const mid = a1 >= a0 ? a0 + (a1 - a0) * k : (lo + hi) / 2; return Math.min(max - size / 2, Math.max(size / 2, mid)); };
+    const cx = place(bx[0] / 100 * W, bx[2] / 100 * W, c, W, ((g >> 9) % 101) / 100);
+    const cy = place(bx[1] / 100 * H, bx[3] / 100 * H, c, H, ((g >> 16) % 101) / 100);
+    return { a, iw: W / c * 100, ih: H / c * 100, il: -(cx - c / 2) / c * 100, it: -(cy - c / 2) / c * 100 };
+  };
+  L.artCover = function (t, extraClass) {
+    const r = L.artFor(t); if (!r) return null;
+    const a = r.a;
+    const tip = L.esc('표지 이미지: ' + a.t + ' — ' + a.a + (a.m ? ' · ' + a.m : '') + ' (곡 분위기에 맞춘 이미지이며 실제 앨범 표지가 아닙니다)');
+    return `<span class="cover-art ${extraClass || ''}" data-art-id="${L.esc(a.id)}" data-tid="${L.esc(t.id || '')}" title="${tip}" style="--iw:${r.iw.toFixed(1)}%;--ih:${r.ih.toFixed(1)}%;--il:${r.il.toFixed(1)}%;--it:${r.it.toFixed(1)}%">`
+      + `<img class="cover-art-img" src="${L.esc(a.th)}" alt="" loading="lazy" decoding="async" data-gen="1"></span>`;
+  };
+  /* 곡 상세 등에 쓰는 한 줄 출처 */
+  L.artCredit = function (t) {
+    if (!L.needsArt(t)) return null;
+    const r = L.artFor(t); if (!r) return null;
+    const a = r.a;
+    return { title: a.t, artist: a.a, museum: a.m, license: a.lic, url: 'https://pyw31337.github.io/art/w/' + encodeURIComponent(a.id) + '.html' };
+  };
   L.cover = function (t, extraClass) {
     if (!t) return '';
+    if (L.needsArt && L.needsArt(t)) { const ac = L.artCover(t, extraClass); if (ac) return ac; }
     if (t.img) {
       /* LDS §32-10 흐림에서 선명하게 — 앨범아트·표지 이미지에 공용 blur-up 훅 */
-      return `<img class="cover-img ${extraClass || ''}" src="${L.esc(t.img)}" alt="" loading="lazy" decoding="async" data-gen="1" data-lds-blur>`;
+      return `<img class="cover-img ${extraClass || ''}" src="${L.esc(t.img)}" alt="" loading="lazy" decoding="async" data-gen="1">`;
     }
     return L.genCover(t, extraClass);
   };
@@ -234,6 +306,8 @@
     if (L._featuredPromise) return L._featuredPromise;
     L._featuredPromise = (async () => {
     try {
+      /* 표지 그림 풀(작음)을 같이 받는다 — 늦어도 3초까지만 기다린다 */
+      await Promise.race([L.loadCoverPool(), new Promise((res) => setTimeout(res, 3000))]);
       const ctl = typeof AbortController === 'function' ? new AbortController() : null;
       const timer = ctl ? setTimeout(() => ctl.abort(), 12000) : 0;
       const r = await fetch('data/featured.json?v=' + (L.cacheKey || '1'), ctl ? { signal: ctl.signal } : undefined);

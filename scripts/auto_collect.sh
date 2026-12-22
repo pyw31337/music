@@ -90,6 +90,8 @@ python3 scripts/recredit.py --limit 400 || true
 
 # 4) 그림은 렛츠아트가 SSOT — 공개 피드만 동기화한다
 python3 scripts/sync_art_feed.py || true
+# 곡 표지로 쓸 그림·사진 풀(이용 조건을 알 수 있는 항목만) — 실패해도 이전 풀이 남는다
+python3 scripts/build_cover_pool.py || true
 
 # 5) 해설이 붙은 곡 유지·갱신
 python3 scripts/make_curation.py || true
@@ -115,7 +117,7 @@ fi
 
 git add data/catalog.json.gz data/observability/latest.json search-index.json \
         data/playable_catalog.json.gz data/featured.json data/curation.json \
-        data/playable_state.json data/recredit_state.json data/art_feed.json \
+        data/playable_state.json data/recredit_state.json data/art_feed.json data/cover_pool.json data/cover_pool_dims.json data/cover_pool_boxes.json \
         data/modern_catalog.json.gz data/gugak_catalog.json.gz data/magazine.json data/magazine_auto.json \
         data/analysis.json.gz data/lyrics.json.gz data/lyrics-state.json data/analysis_summary.json \
         data/ai_catalog.json.gz data/ai_sources.json data/ai_state.json data/bpm_measured.json

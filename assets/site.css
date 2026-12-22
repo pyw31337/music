@@ -1589,3 +1589,12 @@ body.fs-open{overflow:hidden}
 }
 @media (min-width:761px){ .mf-toggle{display:none} }
 
+
+/* 곡별 표지 그림(렛츠아트 오픈 이미지) — 같은 이미지가 곡마다 다른 구도로 잘려 보인다 */
+.cover-art{display:block;position:relative;overflow:hidden;width:100%;aspect-ratio:1/1;background:var(--paper-2)}
+.cover-art .cover-art-img{position:absolute;display:block;max-width:none;width:var(--iw,100%);height:var(--ih,100%);left:var(--il,0);top:var(--it,0);object-fit:fill;transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+.cover-art::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 1px rgba(25,23,18,.08);background:linear-gradient(180deg,rgba(246,241,230,.0) 55%,rgba(25,23,18,.10))}
+.mp-art .cover-art,.mix-face .cover-art{height:100%;aspect-ratio:auto}
+
+.cover-credit{display:block;margin-top:6px;font-size:12px;line-height:1.5;color:var(--faint)}
+.cover-credit a{color:inherit;text-decoration:underline;text-underline-offset:2px}
