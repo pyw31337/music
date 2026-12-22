@@ -314,7 +314,7 @@ section.band{padding:clamp(34px,5vw,64px) 0;border-top:1px solid var(--rule)}
 .rowitem .mini{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2);border:1px solid var(--rule-2)}
 .rowitem .mini:hover{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .rowitem .mini svg{width:13px;height:13px;fill:currentColor}
-.more{display:block;margin:var(--lds-sp-2, 8px) auto var(--lds-sp-10, 40px);height:44px;padding:0 var(--lds-sp-6, 24px);border:1px solid var(--ink);border-radius:var(--lds-r-full, 999px);font-size:var(--lds-fs-sm, 13px);font-weight:600}
+.more{display:block;margin:var(--lds-sp-2, 8px) auto var(--lds-sp-10, 40px);height:var(--lds-btn-h, 40px);padding:0 var(--lds-sp-6, 24px);border:1px solid var(--ink);border-radius:var(--lds-r-full, 999px);font-size:var(--lds-fs-sm, 13px);font-weight:600}
 .more:hover{background:var(--ink);color:var(--paper)}
 .empty{padding:var(--lds-sp-16, 64px) 0;text-align:center;color:var(--faint);font-size:var(--lds-fs-sm, 13px)}
 
@@ -743,7 +743,7 @@ body.has-miniplayer{padding-bottom:92px}
   .ppage .pbar .controls{margin-top:var(--lds-sp-2, 8px)}
   .ppage .vz-menu{bottom:calc(100% + 10px)}
   .lauth-slot .lauth-like.big,.lauth-re.big .lauth-re-b{width:34px;height:34px}
-  .vz-toggle{height:30px;padding:0 var(--lds-sp-2, 8px)}
+  .vz-toggle{height:36px;min-width:44px;justify-content:center;padding:0 var(--lds-sp-2, 8px)}
   .vz-toggle .vz-lbl,.vz-toggle .vz-now{display:none}   /* 좁은 화면에서는 아이콘+▾ 만 (이름은 패널 안에서) */
 }
 
@@ -807,12 +807,12 @@ html[data-theme="dark"] .ai-badge{ color:#C4C4CA; }
 /* 1단계 오류 안내 (2026-12-09) */
 .lm-load-error{box-sizing:border-box;max-width:420px;margin:0 auto var(--lds-sp-4, 16px);padding:0 var(--lds-sp-4, 16px);text-align:center;word-break:keep-all}
 .lm-load-error p{margin:0 0 var(--lds-sp-3, 12px);font-size:var(--lds-fs-sm, 13px);line-height:1.6;color:var(--ink-2)}
-.lm-load-error button{min-height:var(--lds-hit, 44px);padding:0 var(--lds-sp-6, 24px);border:1px solid var(--ink);border-radius:var(--lds-r-full, 999px);background:var(--ink);color:var(--paper,#fff);font:inherit;font-weight:700;cursor:pointer}
+.lm-load-error button{min-height:var(--lds-btn-h, 40px);padding:0 var(--lds-sp-6, 24px);border:1px solid var(--ink);border-radius:var(--lds-r-full, 999px);background:var(--ink);color:var(--paper,#fff);font:inherit;font-weight:700;cursor:pointer}
 
 /* 320~380px: 재생 컨트롤 줄이 화면 밖으로 밀리지 않게 (2026-12-09, 1단계 320px 지원)
    — 기본 .vz-toggle 규칙이 위 @media(max-width:700px) 보다 뒤에 있어 좁은 화면 축소가 덮어써지던 문제도 여기서 바로잡는다. */
 @media(max-width:700px){
-  .vz-toggle{height:30px;padding:0 var(--lds-sp-2, 8px)}
+  .vz-toggle{height:36px;min-width:44px;justify-content:center;padding:0 var(--lds-sp-2, 8px)}
   .vz-toggle .vz-lbl,.vz-toggle .vz-now{display:none}
 }
 @media(max-width:400px){
@@ -839,7 +839,7 @@ html[data-theme="dark"] .ai-badge{ color:#C4C4CA; }
 .lm-info{position:relative;display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;color:var(--muted);cursor:help;vertical-align:middle;top:-2px}
 /* 세리프·디스플레이 제목 광학 보정 (LDS §21.4 예외, 2026-12-18 실측): h1(41px)에서 4.6px,
    h2(20px 안팎)에서 2px 처저 제목 등급에서만 em 비례로 더 올린다(0.15em → 0.5px 안쪽). */
-h1 .lm-info, h2 .lm-info { top:-0.15em }
+h1 .lm-info, h2 .lm-info { top:0; vertical-align:text-bottom } /* 글자가 ⓘ보다 크면 아래에 맞춘다 (LDS §33-4) */
 .lm-info::before{content:"";position:absolute;inset:-6px}
 .lm-info svg{width:100%;height:100%}
 .lm-info::after{content:attr(data-tip);position:absolute;z-index:60;left:50%;transform:translate(-50%,2px);bottom:100%;width:max-content;max-width:min(250px,calc(100vw - 40px));padding:var(--lds-sp-2, 8px) var(--lds-sp-2, 8px);background:var(--ink);color:#fff;font-size:var(--lds-fs-caption, 12px);font-weight:500;line-height:1.45;border-radius:var(--lds-r-sm, 6px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .14s ease .15s,transform .14s ease .15s,visibility 0s linear .15s}
@@ -894,7 +894,7 @@ h1 .lm-info, h2 .lm-info { top:-0.15em }
 }
 
 /* 공통: 버튼 높이 44px */
-.btn{height:44px} /* 40px → 44px */
+.btn{height:var(--lds-btn-h, 40px)} /* 40px → 44px */
 
 /* 공통: 10~11.5px 본문·메타 폰트 최소 12px */
 .seekline .time{font-size:var(--lds-fs-caption, 12px)} /* 11.5px → 12px */
@@ -1164,7 +1164,7 @@ section.band{padding:clamp(56px,7.5vw,100px) 0}
 .mix-suggest-note .btn{margin-left:auto}
 .dm-btn.noise-btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
 .me-preftabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 10px}
-.me-preftabs button{height:42px;border:1px solid var(--rule-2);border-radius:999px;background:transparent;color:var(--muted);font-weight:700;font-size:13px;cursor:pointer}
+.me-preftabs button{height:var(--lds-btn-h, 40px);border:1px solid var(--rule-2);border-radius:999px;background:transparent;color:var(--muted);font-weight:700;font-size:13px;cursor:pointer}
 .me-preftabs button[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
 .me-bulkbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;margin-bottom:10px;border:1px solid var(--rule);border-radius:12px;background:var(--paper-3);font-size:12px;color:var(--muted)}
 .me-bulkbar label{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--ink);cursor:pointer}
@@ -1433,12 +1433,12 @@ body.has-miniplayer-folded .queue-panel{bottom:76px}
   .mf-row svg{width:18px;height:18px;flex:none;color:var(--faint)}
   .explore-toolbar{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .explore-toolbar .toolbar-actions{display:contents}
-  .explore-toolbar .toolbar-actions .chip{min-height:42px;font-size:14px}
+  .explore-toolbar .toolbar-actions .chip{min-height:var(--lds-btn-h, 40px);font-size:14px}
   .explore-toolbar #countLine{grid-column:1/-1;order:5;width:auto}
   .explore-toolbar .toolbar-right{grid-column:1/-1;display:flex;gap:8px;margin:0;width:100%}
   .explore-toolbar .searchfield{flex:1;min-width:0}
   .explore-toolbar .searchfield input{width:100%;min-height:42px}
-  .explore-toolbar #sort{min-height:42px;max-width:120px}
+  .explore-toolbar #sort{min-height:var(--lds-btn-h, 40px);max-width:120px}
 }
 .fsheet{position:fixed;inset:0;z-index:130;display:flex;align-items:flex-end;justify-content:center}
 .fs-scrim{position:absolute;inset:0;background:var(--lds-scrim,rgba(20,16,10,.5));-webkit-backdrop-filter:blur(var(--lds-scrim-blur,2px));backdrop-filter:blur(var(--lds-scrim-blur,2px));opacity:0;transition:opacity var(--lds-dur-micro,180ms) ease}
@@ -1506,7 +1506,7 @@ body.fs-open{overflow:hidden}
 
   /* 마이페이지 탭 4개 — 가로 끌기 대신 2×2로 모두 보이게(§4-2) */
   .metabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; overflow: visible; }
-  .metabs button { white-space: nowrap; min-height: 44px; width: 100%; }
+  .metabs button { white-space: nowrap; min-height: var(--lds-btn-h, 40px); width: 100%; }
 
   /* 컨트롤 행: 음량 버튼 숨기고, 버튼 높이 44px 타격 확보 */
   .ctr-side .volctl { display: none; }
@@ -1514,7 +1514,7 @@ body.fs-open{overflow:hidden}
   .controls .skip, .controls .vz-toggle { position: relative; }
   .controls .lauth-slot .lauth-like.big::after, .controls .lauth-re.big .lauth-re-b::after,
   .controls .skip::after, .controls .vz-toggle::after { content: ""; position: absolute; inset: -5px; border-radius: 999px; }
-  .me-preftabs button { min-height: 44px; }
+  .me-preftabs button { min-height: var(--lds-btn-h, 40px); }
   .me-bulkbar button { min-height: 36px; }
   .me-undo-toast button { min-height: 40px; }
 }
@@ -1572,13 +1572,13 @@ body.fs-open{overflow:hidden}
 .hero-play{display:none}
 @media (max-width:720px){
   .deck-head{flex-wrap:wrap}
-  .hero-play{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 18px;border-radius:999px;font-weight:700;background:var(--ink,#1c1a17);color:var(--paper,#fff);border:0;margin:2px 8px 6px 0}
+  .hero-play{display:inline-flex;align-items:center;gap:6px;height:36px;min-height:0;padding:0 18px;border-radius:999px;font-weight:700;background:var(--ink,#1c1a17);color:var(--paper,#fff);border:0;margin:2px 8px 6px 0}
   .hero-play+.lm-share.hero-share{align-self:center}
 }
 
 /* 모바일 탐색 필터: 한 줄 요약으로 접고, 누르면 4줄 펼침(화면의 약 40%를 차지하던 것을 줄임) */
 @media (max-width:760px){
-  .mf-toggle{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 2px;border:0;background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+  .mf-toggle{display:flex;align-items:center;gap:12px;min-height:var(--lds-btn-h, 40px);padding:0 2px;border:0;background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
   .mf-toggle .mf-l{flex:none;width:64px;font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--faint)}
   .mf-toggle .mf-v{flex:1;min-width:0;font-size:15px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .mf-toggle.set .mf-v{color:var(--accent)}

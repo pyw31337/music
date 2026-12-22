@@ -9,7 +9,7 @@
 .tempty { border-top: 1px solid var(--rule); padding: var(--lds-sp-10, 40px) 0 var(--lds-sp-3, 12px); max-width: 56ch; }
 .tempty h2 { font-family: var(--serif); font-size: var(--lds-fs-h2, 24px); font-weight: 400; margin: 0 0 var(--lds-sp-3, 12px); }
 .tempty p { font-size: var(--lds-fs-sm, 13px); color: var(--ink-2); line-height: 1.75; margin: 0 0 var(--lds-sp-5, 20px); }
-.tbtn { display: inline-flex; align-items: center; height: 42px; padding: 0 var(--lds-sp-5, 20px); border-radius: var(--lds-r-full, 999px); background: var(--ink); color: var(--paper-3); font-size: var(--lds-fs-sm, 13px); font-weight: 700; }
+.tbtn { display: inline-flex; align-items: center; height: var(--lds-btn-h, 40px); padding: 0 var(--lds-sp-5, 20px); border-radius: var(--lds-r-full, 999px); background: var(--ink); color: var(--paper-3); font-size: var(--lds-fs-sm, 13px); font-weight: 700; }
 .tskel { color: var(--faint); font-size: var(--lds-fs-sm, 13px); padding: var(--lds-sp-8, 32px) 0; }
 
 .tprof { padding-bottom: var(--lds-sp-6, 24px); border-bottom: 1px solid var(--rule); margin-bottom: var(--lds-sp-6, 24px); }
