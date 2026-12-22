@@ -839,15 +839,20 @@
       // 새 곡 로드·waiting/stalled에서 켜지고, playing·시간 흐름·일시정지·최종 실패에서 꺼진다.
       a.addEventListener('timeupdate', () => {
         this.emit('time', a.currentTime);
+        this._tick(a);
         if (this._loading && a.currentTime > 0) this._setLoading(false); // 시간이 흐르면 실제 재생 시작
       });
       a.addEventListener('durationchange', () => this.emit('meta', a.duration));
-      a.addEventListener('ended', () => this.next(true));
+      a.addEventListener('ended', () => {
+        // 취침 타이머가 '이 곡이 끝나면'이면 다음 곡으로 넘어가지 않고 멈춘다
+        if (this._sleep && this._sleep.mode === 'track') { this.setSleep(0); L.toast && L.toast('곡이 끝나 재생을 멈췄습니다'); this.emit('state', 'paused'); return; }
+        this.next(true);
+      });
       a.addEventListener('play', () => { this.viz.forEach((v) => v.setPlaying(true)); this._vinylSync(); this.emit('state', 'playing'); });
       a.addEventListener('playing', () => this._setLoading(false));
       a.addEventListener('waiting', () => { if (!a.paused) this._setLoading(true); });
       a.addEventListener('stalled', () => { if (!a.paused) this._setLoading(true); });
-      a.addEventListener('pause', () => { this.viz.forEach((v) => v.setPlaying(false)); this._setLoading(false); this._vinylSync(); this.emit('state', 'paused'); });
+      a.addEventListener('pause', () => { this._saveResume(); this.viz.forEach((v) => v.setPlaying(false)); this._setLoading(false); this._vinylSync(); this.emit('state', 'paused'); });
       a.addEventListener('error', () => this._fail());
       if ('mediaSession' in navigator) {
         navigator.mediaSession.setActionHandler('play', () => this.toggle());
@@ -1003,6 +1008,10 @@
         try { this.audio.defaultPlaybackRate = baseRate; this.audio.playbackRate = baseRate; } catch (e) { /* 무시 */ }
         this.audio.src = t.stream;
         try { this.audio.playbackRate = baseRate; } catch (e) { /* 무시 */ }
+        if (this._resumeAt && this._resumeAt.id === t.id) {
+          const at = this._resumeAt.t; this._resumeAt = null;
+          if (at > 1) this.audio.addEventListener('loadedmetadata', () => { try { if (this.audio.duration > at + 2) this.audio.currentTime = at; } catch (e) { /* 무시 */ } }, { once: true });
+        }
         this._loadedId = t.id;
         this._failAttempts = 0;
         this._setLoading(true); // 새 곡: 실제 재생이 시작될 때까지 로딩 표시
@@ -1058,6 +1067,81 @@
       this.play();
     }
     seek(ratio) { if (!isFinite(this.audio.duration)) return; this.audio.currentTime = Math.max(0, Math.min(0.995, ratio)) * this.audio.duration; }
+
+    /* ---------- 취침 타이머 ----------
+       setSleep(0) 끔 · setSleep(분) 그 시간 뒤에 서서히 줄여 멈춤 · setSleep('track') 지금 곡이 끝나면 멈춤.
+       서서히 줄이는 8초 동안 사용자가 직접 멈추거나 타이머를 바꾸면 음량을 원래대로 되돌린다. */
+    get sleepState() {
+      const s = this._sleep; if (!s) return null;
+      return s.mode === 'track' ? { mode: 'track' } : { mode: 'time', min: s.min, left: Math.max(0, Math.round((s.at - Date.now()) / 1000)) };
+    }
+    setSleep(spec) {
+      clearTimeout(this._sleepT); clearInterval(this._fadeT); this._sleepT = this._fadeT = 0;
+      if (this._fadeVol != null) { this.audio.volume = this._fadeVol; this._fadeVol = null; }
+      if (!spec) this._sleep = null;
+      else if (spec === 'track') this._sleep = { mode: 'track' };
+      else {
+        const min = Math.max(1, Math.min(720, Math.round(Number(spec)) || 0));
+        this._sleep = { mode: 'time', min, at: Date.now() + min * 60000 };
+        this._sleepT = setTimeout(() => this._sleepFire(), min * 60000);
+      }
+      this.emit('sleep', this.sleepState);
+    }
+    _sleepFire() {
+      const a = this.audio;
+      if (a.paused) { this.setSleep(0); return; }
+      const v0 = a.volume, steps = 40; let i = 0;
+      this._fadeVol = v0;
+      this._fadeT = setInterval(() => {
+        if (a.paused) { this.setSleep(0); return; }   // 사용자가 직접 멈췄다
+        i++; a.volume = Math.max(0, v0 * (1 - i / steps));
+        if (i >= steps) {
+          clearInterval(this._fadeT); this._fadeT = 0;
+          a.pause(); a.volume = v0; this._fadeVol = null; this._sleep = null;
+          this.emit('sleep', null);
+          L.toast && L.toast('취침 타이머가 재생을 멈췄습니다');
+        }
+      }, 200);
+    }
+    /* ---------- 다음 곡 미리 받기 · 이어 듣기 저장 ---------- */
+    _tick(a) {
+      const now = Date.now();
+      if (!this._lastSave || now - this._lastSave > 5000) { this._lastSave = now; this._saveResume(); }
+      if (a.duration && isFinite(a.duration) && a.duration - a.currentTime < 25) this._prefetchNext();
+    }
+    _prefetchNext() {
+      // 순서대로 재생할 때만: 곡이 끝나기 25초 전에 다음 곡 연결을 미리 열어 두어 곡 사이의 빈틈(로딩)을 줄인다.
+      if (this._shuffle || this.queue.length < 2) return;
+      const id = this.queue[(this.index + 1) % this.queue.length];
+      const t = L.byId[id];
+      if (!t || !t.stream || this._preId === id) return;
+      this._preId = id;
+      try {
+        if (!this._pre) { this._pre = new Audio(); this._pre.preload = 'auto'; this._pre.muted = true; }
+        this._pre.src = t.stream; this._pre.load();
+      } catch (e) { /* 미리 받기는 실패해도 재생에 영향 없음 */ }
+    }
+    _saveResume() {
+      try {
+        const t = this.current; if (!t || !this.audio.src) return;
+        localStorage.setItem('lm_resume', JSON.stringify({ id: t.id, t: Math.floor(this.audio.currentTime || 0), q: this.queue.slice(0, 80), at: Date.now() }));
+      } catch (e) { /* 저장 불가(사생활 보호 모드) */ }
+    }
+    /* 마지막으로 듣던 곡과 재생 목록을 되살린다 — 재생은 시작하지 않고, 누르면 그 자리부터 이어진다 */
+    restoreResume() {
+      if (this.current || this._restored) return !!this.current;
+      let s = null;
+      try { s = JSON.parse(localStorage.getItem('lm_resume') || 'null'); } catch (e) { s = null; }
+      if (!s || !s.id || Date.now() - (s.at || 0) > 7 * 86400000) { this._restored = true; return false; }
+      const ids = (s.q || []).filter((x) => L.byId[x]);
+      if (!ids.length || !L.byId[s.id] || !ids.includes(s.id)) return false;   // 아직 전체 카탈로그가 오지 않았을 수 있다
+      this._restored = true;
+      this.setQueue(ids, ids.indexOf(s.id));
+      this._resumeAt = { id: s.id, t: s.t || 0 };
+      this.emit('queue', this.queue); this.emit('track', this.current);
+      if (s.t > 1) this.emit('time', s.t);
+      return true;
+    }
     setVolume(v) { this.audio.volume = Math.max(0, Math.min(1, v)); this._vinylSync(); }
     /* LP 노이즈 — 음악 경로는 건드리지 않고 병렬로만 얹는다. 백색소음은 거칠어 핑크 계열로 눌러
        320Hz 하이패스(웅웅거림 제거)·4.2kHz 로우패스(쉬익거림 제거)를 거치고, 팝은 드물게만 넣는다.
@@ -1091,6 +1175,8 @@
   }
   L.Player = Player;
   L.player = new Player();
+  /* 카탈로그가 도착하면(첫 화면 목록 → 전체) 마지막으로 듣던 곡을 되살린다. 미니 플레이어가 있는 화면에서만. */
+  window.addEventListener('lm:data', () => { if (document.querySelector('.miniplayer')) L.player.restoreResume(); });
 
   /* ---------------- 비선호(👎) → 바로 다음 곡 ----------------
      플레이어 UI([data-lm-skip]: 메인 히어로·곡 플레이어·미니플레이어)의 👎 별로예요를 눌러
@@ -1708,6 +1794,7 @@
     check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>',
     search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>',
     save: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg>',
+    moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
     grip: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>',
     shuf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.8l2.4 4.4c1.1 1.8 2.3 2.8 4.3 2.8H21M3 17h3.5c1.4 0 2.4-.5 3.2-1.4M13.5 8.6C14.3 7.6 15.4 7 17 7h4"/><path d="m18.5 4.5 2.5 2.5-2.5 2.5M18.5 14.5l2.5 2.5-2.5 2.5"/></svg>',
     pls: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 6h12M4 11h12M4 16h7"/><path d="M18 14v6M15 17h6"/></svg>',
@@ -1777,6 +1864,15 @@
         <div class="qp-tools">
           <button type="button" class="qp-btn" data-qp="save">${QI.save}<span>플레이리스트로 저장</span></button>
           <button type="button" class="qp-btn" data-qp="clear"><span>지금 곡만 남기기</span></button>
+          <button type="button" class="qp-btn qp-sleepbtn" data-qp="sleep" aria-expanded="false" aria-controls="qpSleep">${QI.moon}<span>취침 타이머</span></button>
+        </div>
+        <div class="qp-sleep" id="qpSleep" role="group" aria-label="취침 타이머" hidden>
+          <button type="button" data-qp="sleep-set" data-v="0">끄기</button>
+          <button type="button" data-qp="sleep-set" data-v="15">15분</button>
+          <button type="button" data-qp="sleep-set" data-v="30">30분</button>
+          <button type="button" data-qp="sleep-set" data-v="60">1시간</button>
+          <button type="button" data-qp="sleep-set" data-v="90">1시간 30분</button>
+          <button type="button" data-qp="sleep-set" data-v="track">이 곡이 끝나면</button>
         </div>
         <div class="qp-add">
           ${QI.search}
@@ -1800,6 +1896,18 @@
     const subOf = (t) => [t.composerKo || t.composer, t.artist].filter(Boolean).join(' · ') || t.genreKo || '';
     const norm = (x) => String(x || '').toLowerCase().replace(/\s+/g, '');
 
+    /* 취침 타이머 표시 — 버튼 글자와 선택된 칩을 지금 상태에 맞추고, 남은 시간은 분 단위로 갱신한다 */
+    let sleepTick = 0;
+    function paintSleep() {
+      const st = P.sleepState, sb = panel.querySelector('.qp-sleepbtn'); if (!sb) return;
+      const label = !st ? '취침 타이머' : st.mode === 'track' ? '취침 · 곡 끝까지' : '취침 ' + Math.max(1, Math.ceil(st.left / 60)) + '분 남음';
+      sb.querySelector('span').textContent = label; sb.classList.toggle('on', !!st);
+      panel.querySelectorAll('[data-qp="sleep-set"]').forEach((c) => {
+        const v = c.dataset.v; c.setAttribute('aria-pressed', String(!st ? v === '0' : st.mode === 'track' ? v === 'track' : Number(v) === st.min));
+      });
+      clearInterval(sleepTick); sleepTick = st && st.mode === 'time' ? setInterval(paintSleep, 15000) : 0;
+    }
+    P.on('sleep', paintSleep);
     function paintList() {
       if (list.classList.contains('ds-active')) return;
       const n = P.queue.length;
@@ -1864,6 +1972,12 @@
       if (act === 'login') { const lb = document.querySelector('[data-lauth="login"]'); if (lb) lb.click(); return; }
       if (act === 'close') { open(false); listBtn.focus(); return; }
       if (act === 'shuffle') { P.setShuffle(!P.shuffle); paintList(); L.toast(P.shuffle ? '셔플 재생을 켰습니다' : '셔플 재생을 껐습니다'); return; }
+      if (act === 'sleep') { const bx = panel.querySelector('#qpSleep'); bx.hidden = !bx.hidden; b.setAttribute('aria-expanded', String(!bx.hidden)); return; }
+      if (act === 'sleep-set') {
+        const v = b.dataset.v; P.setSleep(v === 'track' ? 'track' : Number(v));
+        L.toast(v === '0' ? '취침 타이머를 껐습니다' : v === 'track' ? '지금 곡이 끝나면 재생을 멈춥니다' : (v === '60' ? '1시간' : v === '90' ? '1시간 30분' : v + '분') + ' 뒤에 서서히 줄여 멈춥니다');
+        return;
+      }
       if (act === 'tab-q' || act === 'tab-p') { showTab(act === 'tab-p' ? 'p' : 'q'); return; }
       if (act === 'pl-play' || act === 'pl-shuf' || act === 'pl-add') { await plAction(b); return; }
       if (act === 'go') { const row = b.closest('.qp-row'); P.play(row.dataset.id); return; }
@@ -1943,7 +2057,7 @@
       scrim.classList.toggle('on', on);
       listBtn.setAttribute('aria-expanded', String(on));
       listBtn.classList.toggle('open', on);
-      if (on) { list._userScrolled = false; showTab('q'); paintList(); const o = list.querySelector('.qp-row.on'); if (o) o.scrollIntoView({ block: 'center' }); }
+      if (on) { paintSleep(); list._userScrolled = false; showTab('q'); paintList(); const o = list.querySelector('.qp-row.on'); if (o) o.scrollIntoView({ block: 'center' }); }
     }
     listBtn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -2077,7 +2191,7 @@
     });
     // 미니 플레이어에도 같은 로딩 표시 (재생 버튼 둘레 고리).
     P.on('loading', (on) => { q('play').classList.toggle('is-loading', !!on); });
-    if (P.current) { paint(P.current); el.classList.toggle('playing', P.playing); }
+    if (P.current) { paint(P.current); el.classList.toggle('playing', P.playing); } else P.restoreResume();
     document.addEventListener('lets:prefs', () => { if (window.LetsAuth) LetsAuth.repaint(el); });
     document.addEventListener('lets:likes', () => { if (window.LetsAuth) LetsAuth.repaint(el); });
   };

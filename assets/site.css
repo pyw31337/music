@@ -1312,6 +1312,12 @@ body.has-miniplayer-folded .queue-panel{bottom:76px}
 .qp-btn svg{width:14px;height:14px}
 .qp-btn:hover{border-color:var(--ink-2);color:var(--ink)}
 .qp-btn[hidden]{display:none}
+.qp-btn.on{border-color:var(--accent);color:var(--accent)}
+.qp-sleep{display:flex;flex-wrap:wrap;gap:6px;padding:8px 14px 0}
+.qp-sleep[hidden]{display:none}
+.qp-sleep button{height:30px;padding:0 11px;border:1px solid var(--rule-2);border-radius:999px;font-size:12px;font-weight:700;color:var(--ink-2);cursor:pointer;white-space:nowrap;background:transparent}
+.qp-sleep button:hover{border-color:var(--ink-2);color:var(--ink)}
+.qp-sleep button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg,#fff)}
 .qp-ic{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--muted);cursor:pointer}
 .qp-ic svg{width:16px;height:16px}
 .qp-ic:hover{background:rgba(0,0,0,.06);color:var(--ink)}
@@ -1345,7 +1351,7 @@ body.has-miniplayer-folded .queue-panel{bottom:76px}
 .qp-empty{padding:14px 10px;font-size:13px;color:var(--muted);text-align:center;list-style:none}
 @media (max-width:760px){
   .queue-panel{right:8px;left:8px;width:auto;bottom:calc(var(--mp-h,80px) + 8px)}
-  .qp-btn span{display:none}.qp-btn[data-qp="clear"] span{display:inline}
+  .qp-btn span{display:none}.qp-btn[data-qp="clear"] span,.qp-btn[data-qp="sleep"] span{display:inline}
 }
 /* 7) 롤오버 + · 플레이리스트 드래그 · 미니플레이어 라인 SVG */
 .lm-acts{display:flex;width:100%;align-items:center;gap:2px}
