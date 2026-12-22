@@ -45,6 +45,12 @@
     document.title = `${t.titleKo || t.title} — 렛츠뮤직`;
     $('#bigcover').innerHTML = LM.cover(t);
     $('#bigcover').dataset.tid = t.id;
+    /* 큰 표지는 선명하게(사진은 큰 크기), 그리고 표지 색감이 번지는 배경 */
+    const bi = document.querySelector('#bigcover .cover-art-img');
+    if (bi && /images\.pexels\.com/.test(bi.src)) bi.src = bi.src.replace(/([?&])w=\d+/, '$1w=1200');
+    let amb = document.querySelector('#lm-view .pg-ambient');
+    const asrc = (document.querySelector('#bigcover img') || {}).src;
+    if (asrc) { if (!amb) { amb = document.createElement('div'); amb.className = 'pg-ambient'; amb.setAttribute('aria-hidden', 'true'); document.getElementById('lm-view').prepend(amb); } amb.style.backgroundImage = `url("${asrc}")`; }
     const cn = $('#coverNote');
     cn.textContent = [t.source, t.lic, t.year ? t.year + '년' : ''].filter(Boolean).join(' · ');
     /* 곡 고유 표지가 없어 입힌 그림이면 작품·출처를 밝히고, 앨범 표지가 아님을 알린다 */
