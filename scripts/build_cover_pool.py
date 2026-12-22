@@ -88,6 +88,8 @@ def main():
             })
             if not photo and key not in it["themes"]:
                 it["themes"].append(key)
+    # 그림(art)은 지역(r)·연도·큰 그림 주소가 있는 data/cover_art_curated.json 만 쓴다(피드의 그림은 지역을 알 수 없어 뺀다).
+    items = {i: v for i, v in items.items() if v["k"] != "art"}
     dims = json.loads(DIMS.read_text()) if DIMS.exists() else {}
     todo = [v for i, v in items.items() if i not in dims]
     if todo:
@@ -106,7 +108,13 @@ def main():
                     boxes[i] = b
         BOXES.write_text(json.dumps(boxes, separators=(",", ":"), sort_keys=True))
     pool = sorted((v for v in cand if v["id"] in boxes), key=lambda v: v["id"])
+    cur = D / "cover_art_curated.json"   # 렛츠아트 카탈로그에서 골라 둔 그림(지역·연도·큰 그림 주소 포함) — build_cover_art_pool.py
+    if cur.exists():
+        pool.extend(json.loads(cur.read_text(encoding="utf-8"))["items"])
+    pool.sort(key=lambda v: v["id"])
     for v in pool:
+        if "r" in v:
+            continue
         v["w"], v["h"] = dims[v["id"]]
         v["c"] = boxes[v["id"]]
     for v in pool:
