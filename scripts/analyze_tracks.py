@@ -3,7 +3,7 @@
 
 카탈로그(data/playable_catalog.json.gz)의 모든 곡에 대해
   장르(genre) · 국가(country) · 언어(language) · 보컬(vocal_gender)
-  · 비트(bpm, beat_energy) · 음색(timbre) · 무드(mood) · 악기(instruments) · 키워드(keywords)
+  · 비트(bpm — 오디오 실측일 때만, beat_energy — 장르 추정) · 음색(timbre) · 무드(mood) · 악기(instruments) · 키워드(keywords)
 를 뽑아 data/analysis.json.gz 로 저장한다.
 
 원칙
@@ -324,22 +324,35 @@ def genre_profile(t):
     return (92, .40, '따뜻한', '저녁')
 
 
+_MEASURED = None
+
+
+def measured_bpm(tid):
+    """data/bpm_measured.json 에서 신뢰도를 통과한 실측 BPM. 없으면 None."""
+    global _MEASURED
+    if _MEASURED is None:
+        p = ROOT / 'data' / 'bpm_measured.json'
+        try:
+            _MEASURED = json.loads(p.read_text(encoding='utf-8')).get('tracks', {})
+        except Exception:  # noqa: BLE001
+            _MEASURED = {}
+    v = _MEASURED.get(tid)
+    bpm = v.get('bpm') if v else None
+    return int(round(bpm)) if bpm else None
+
+
 def analyze_track(t):
     g = t.get('genreKo') or '기타'
     country = infer_country(t)
     lang = infer_language(t)
     vocal = infer_vocal(t, lang)
     bpm0, energy0, timbre, mood0 = genre_profile(t)
-    rnd = stable(t.get('id') or t.get('title') or '')
-    bpm = int(round(bpm0 + (rnd - 0.5) * 16))
-    # 연대·장면 보정: 현대 전자음악은 조금 빠르고, 78회전 발라드는 느리게
     year = t.get('year') or 0
-    if t.get('scene') == '현대':
-        bpm = int(round(bpm + (rnd - 0.4) * 6))
-    if year and year <= 1930 and g in ('옛 노래', '성악', '오페라'):
-        bpm = int(round(bpm - 4))
-    bpm = max(48, min(180, bpm))
-    energy = round(max(0.05, min(1.0, energy0 + (rnd - 0.5) * 0.14 + (bpm - 92) / 400)), 2)
+    # BPM 은 오디오에서 실제로 잰 값(scripts/measure_bpm.py → data/bpm_measured.json)만 쓴다.
+    # 재지 않은 곡·박이 불분명한 곡은 비워 둔다. 예전처럼 장르 기본값에 잡음을 더해 채우지 않는다.
+    bpm = measured_bpm(t.get('id'))
+    # 에너지는 장르 프로필의 대표값(추정). 곡마다 다른 것처럼 보이게 하는 잡음은 더하지 않는다.
+    energy = round(energy0, 2)
     moods = [m for m in (t.get('moods') or []) if m]
     mood = moods[0] if moods else mood0
     instr = instruments_of(t)
@@ -376,7 +389,7 @@ def analyze_track(t):
         'g': g, 'co': country, 'la': lang, 'vo': vocal,
         'bpm': bpm, 'en': energy, 'ti': timbre, 'mo': mood,
         'in': instr, 'kw': out[:7],
-        'est': 1,  # bpm·energy는 추정값
+        'est': 1,  # en(에너지)·mo·ti 는 장르 규칙에서 나온 추정값. bpm 은 실측일 때만 들어간다(없으면 None)
     }
 
 
@@ -400,7 +413,7 @@ def main():
         'generated': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
         'source': Path(args.inp).name,
         'tracks': len(out),
-        'method': 'metadata rule engine (genre/composer/source/era) — bpm·beat_energy are estimates',
+        'method': 'metadata rule engine (genre/composer/source/era); bpm is measured from audio when present (scripts/measure_bpm.py), energy/mood/timbre are genre-rule estimates',
     }
     with gzip.open(args.out, 'wt', encoding='utf-8') as f:
         json.dump({'meta': meta, 'tracks': out}, f, ensure_ascii=False, separators=(',', ':'))
@@ -418,13 +431,16 @@ def main():
         return c.most_common(40)
     bpm_buckets = Counter()
     for v in out.values():
-        b = v['bpm'] // 10 * 10
-        bpm_buckets['%d-%d' % (b, b + 9)] += 1
+        if v['bpm']:
+            b = v['bpm'] // 10 * 10
+            bpm_buckets['%d-%d' % (b, b + 9)] += 1
     summary = {
         'generated': meta['generated'], 'tracks': len(out),
         'genre': dict(dist('g')), 'country': dict(dist('co')),
         'language': dict(dist('la')), 'vocal': dict(dist('vo')),
         'timbre': dict(dist('ti')), 'mood': dict(dist('mo')),
+        # mood 는 곡의 대표 무드 하나, mood_all 은 탐색 필터가 쓰는 전체 무드(곡당 최대 3개)와 같은 기준이다
+        'mood_all': dict(Counter(m for t in tracks for m in (t.get('moods') or [])).most_common()),
         'bpm_buckets': dict(sorted(bpm_buckets.items())),
         'instruments': dict(multi('in')),
         'keywords': dict(multi('kw')),
@@ -433,6 +449,7 @@ def main():
             'language': round(sum(1 for v in out.values() if v['la'] not in ('UNK', 'none')) / max(1, len(out)), 4),
             'vocal_known': round(sum(1 for v in out.values() if v['vo'] not in ('UNK', 'none')) / max(1, len(out)), 4),
             'instruments': round(sum(1 for v in out.values() if v['in']) / max(1, len(out)), 4),
+            'bpm_measured': round(sum(1 for v in out.values() if v['bpm']) / max(1, len(out)), 4),
         },
     }
     Path(args.summary).write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding='utf-8')

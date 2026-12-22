@@ -100,6 +100,8 @@ python3 scripts/author_magazine.py || true
 
 # 5-2) 곡마다 장르·국가·언어·보컬·비트·음색·악기·키워드 분석 (취향 분석·추천의 바탕)
 #      새로 들어온 곡도 이 단계에서 자동으로 분석된다. 결과는 data/analysis.json.gz data/lyrics.json.gz data/lyrics-state.json.
+# 5-2a) 비트 실측: 하루 400곡씩 쌓는다(실패해도 수집은 계속). 실측 못 한 곡은 BPM 을 비운다.
+python3 scripts/measure_bpm.py --limit 400 --budget 1200 || true
 python3 scripts/analyze_tracks.py
 
 python3 scripts/collect_lyrics.py || true; python3 scripts/validate_catalog.py --compressed-only
@@ -116,7 +118,7 @@ git add data/catalog.json.gz data/observability/latest.json search-index.json \
         data/playable_state.json data/recredit_state.json data/art_feed.json \
         data/modern_catalog.json.gz data/gugak_catalog.json.gz data/magazine.json data/magazine_auto.json \
         data/analysis.json.gz data/lyrics.json.gz data/lyrics-state.json data/analysis_summary.json \
-        data/ai_catalog.json.gz data/ai_sources.json data/ai_state.json
+        data/ai_catalog.json.gz data/ai_sources.json data/ai_state.json data/bpm_measured.json
 if ! git diff --cached --quiet; then
   git -c user.name="pyw31337 iMac collector" \
       -c user.email="pyw31337@users.noreply.github.com" \

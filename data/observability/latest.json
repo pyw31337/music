@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0.0",
   "service": "music",
-  "observed_at": "2026-12-22T04:04:52Z",
-  "run_id": "music-20261222T040452Z-1152c864f6",
+  "observed_at": "2026-12-22T04:22:53Z",
+  "run_id": "music-20261222T042253Z-c1e8ae087b",
   "note": "Collected and quality-reviewed locally on the iMac; only the compressed public catalog and aggregate telemetry are published. Raw catalog remains on the external LETS data volume.",
   "stages": {
     "collect": {
@@ -46,7 +46,7 @@
     "recordings": 22728,
     "compressed_bytes": 2106819,
     "playable_tracks": 35408,
-    "playable_catalog_bytes": 3720726,
+    "playable_catalog_bytes": 3722247,
     "legacy_records": 23043
   }
 }

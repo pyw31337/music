@@ -176,8 +176,8 @@
         <section class="tcard"><h3>언어</h3>${barList(group('la', 5)) || '<p class="tmut">—</p>'}</section>
         <section class="tcard"><h3>보컬</h3>${barList(group('vo', 4)) || '<p class="tmut">—</p>'}</section>
         <section class="tcard"><h3>악기</h3>${barList(group('in', 6)) || '<p class="tmut">—</p>'}</section>
-        <section class="tcard"><h3>음색 · 무드</h3>${barList(group('ti', 3).concat(group('mo', 3))) || '<p class="tmut">—</p>'}</section>
-        <section class="tcard"><h3>비트</h3>${barList(group('bpm', 5)) || '<p class="tmut">—</p>'}</section>
+        <section class="tcard"><h3>음색 · 무드 <small class="tmut">장르 기준 분류</small></h3>${barList(group('ti', 3).concat(group('mo', 3))) || '<p class="tmut">—</p>'}</section>
+        <section class="tcard"><h3>비트 <small class="tmut">실측한 곡만</small></h3>${barList(group('bpm', 5)) || '<p class="tmut">—</p>'}</section>
         <section class="tcard"><h3>덜 보여 줄 결</h3>${barList(weights.filter((x) => x.w < -0.02).sort((a, b) => a.w - b.w).slice(0, 5)) || '<p class="tmut">아직 없습니다</p>'}</section>
       </div>
       <section class="trec">
