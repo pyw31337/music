@@ -476,6 +476,19 @@ def mood_of(genre_ko: str, title: str, year: int | None) -> list[str]:
         moods += ["저녁", "주말 아침"]
     if genre_ko in ("오페라", "성악", "가스펠"):
         moods += ["저녁"]
+    # 장르 규칙이 없던 곳(2026-12-22): 빈 무드가 곡의 약 22%였다. 장르가 주는 대표 분위기만 붙인다.
+    if genre_ko in ("어쿠스틱", "월드", "인디", "대중음악", "팝"):
+        moods += ["산책", "저녁"]
+    if genre_ko in ("로파이", "다운템포", "트립합", "드림팝", "슈게이즈"):
+        moods += ["집중", "저녁"]
+    if genre_ko in ("실험", "드론", "미니멀", "IDM", "글리치", "일렉트로닉", "신스팝"):
+        moods += ["집중", "밤"]
+    if genre_ko in ("시네마틱", "사운드트랙", "포스트록", "뉴에이지", "네오클래시컬"):
+        moods += ["밤", "새벽"]
+    if genre_ko in ("록", "한국 록", "힙합", "한국 힙합", "디스코", "행진곡", "사물놀이"):
+        moods += ["주말 아침", "저녁"]
+    if genre_ko in ("민요", "정악", "정가", "산조", "판소리", "무악", "잡가", "독주"):
+        moods += ["산책", "새벽"]
     if re.search(r"lullab|berceuse|자장|nocturne|nacht|night|moon|달", t):
         moods.append("밤")
     if re.search(r"spring|fr[uü]hl|봄|morning|morgen", t):
