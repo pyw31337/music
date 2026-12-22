@@ -21,6 +21,11 @@ from pathlib import Path
 DATA = Path(__file__).resolve().parent.parent / "data"
 ARCHIVE = DATA / "magazine_auto.json"
 MAX_KEEP = 400
+MIN_CHARS = 380      # 본문이 이보다 짧은 자동 글은 내지 않는다
+MIN_TRACKS = 8       # 선반이 이보다 적은 글은 내지 않는다
+MIN_LIVE = 6         # 보관 글의 살아 있는 곡이 이보다 줄면 폐기한다
+AUTO_BAD = re.compile(r"kill|butcher|666|antichrist|satan|suicide|murder|rape|slaughter|gore|death", re.I)
+_USABLE = lambda t: True   # author_magazine.ok 가 auto_articles() 에서 주입된다
 
 # 작곡가 생몰 연도(확인된 것만). 목록에 없는 작곡가는 글로 만들지 않는다.
 COMPOSER_YEARS = {
@@ -72,7 +77,7 @@ def nf(n: int) -> str:
 
 def _spread(pool, quality, n=10, key_album=True):
     """품질순으로 고르되 같은 앨범·같은 제목이 겹치지 않게 n곡."""
-    pool = sorted(pool, key=lambda t: -quality(t))
+    pool = sorted([t for t in pool if _USABLE(t) and not AUTO_BAD.search(t.get("title") or "")], key=lambda t: -quality(t))
     out, seen = [], set()
     for t in pool:
         k = (t.get("album") or "") if key_album and t.get("album") else re.sub(r"\s+", "", (t.get("title") or "").lower())
@@ -184,6 +189,9 @@ def make_artist(tracks, quality, day, used):
         ids_ = "auto-artist-" + re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40]
         if ids_ == "auto-artist-" or ids_ in used:
             continue
+        # 제목이 자극적인 곡이 5% 넘게 섞인 아티스트는 편집 글로 소개하지 않는다
+        if sum(1 for t in mine if AUTO_BAD.search(t.get("title") or "")) > 0.05 * len(mine):
+            continue
         yrs = [t["year"] for t in mine if t.get("year")]
         genres = _top(Counter(t.get("genreKo") for t in mine), 3)
         lic = _top(Counter(t.get("lic") for t in mine), 2)
@@ -197,8 +205,14 @@ def make_artist(tracks, quality, day, used):
                            (f"녹음·발표 연도는 {min(yrs)}년부터 {max(yrs)}년까지입니다." if yrs else "")},
             {"t": "p", "v": (f"출처는 {src[0][0]}{josa(src[0][0], '이고', '고')}, " if src else "") +
                            (f"라이선스는 {_join([k for k, _ in lic])}입니다. 라이선스 조건은 곡 상세 화면에서 곡마다 확인할 수 있습니다." if lic else "")},
-            {"t": "p", "v": "아래 선반은 앨범이 겹치지 않도록 한 곡씩 골랐습니다. 이름이 낯설다면, 마음에 드는 한 곡을 먼저 찾아 보세요."},
         ]
+        top_albums = [(k, v) for k, v in Counter(t.get("album") for t in mine if t.get("album")).most_common(3)]
+        if top_albums:
+            body.append({"t": "p", "v": "곡이 가장 많이 묶인 앨범은 " + _join([f"‘{k}’({nf(v)}곡)" for k, v in top_albums]) + "입니다. 앨범 단위로 이어 들으면 이 아티스트가 곡을 배열하는 방식이 보입니다."})
+        peak = Counter(t["year"] for t in mine if t.get("year")).most_common(1)
+        if peak:
+            body.append({"t": "p", "v": f"곡이 가장 많이 발표된 해는 {peak[0][0]}년({nf(peak[0][1])}곡)입니다."})
+        body.append({"t": "p", "v": "아래 선반은 앨범이 겹치지 않도록 한 곡씩 골랐습니다. 이름이 낯설다면, 마음에 드는 한 곡을 먼저 찾아 보세요."})
         tr = _spread(mine, quality, 10)
         return _mk(ids_, "음악 이야기", f"{name}의 곡들을 듣다", f"{name} · 아티스트 소개",
                    f"카탈로그에 {nf(n)}곡이 있는 이름, {name}. 대표로 들을 만한 곡을 골랐습니다.",
@@ -260,22 +274,52 @@ ROTATION = ["new", "composer", "artist", "decade", "artist", "genre", "composer"
 
 def _load():
     try:
-        return json.loads(ARCHIVE.read_text(encoding="utf-8")).get("articles", [])
+        d = json.loads(ARCHIVE.read_text(encoding="utf-8"))
+        return d.get("articles", []), d.get("retired", [])
     except Exception:
-        return []
+        return [], []
 
 
-def auto_articles(tracks, by_id, quality, day: date):
-    """오늘 글이 아직 없으면 하루 한 편을 만들어 보관소에 더하고, 보관된 전체를 돌려준다."""
-    arts = _load()
-    used = {a["id"] for a in arts}
+def _chars(a):
+    return sum(len(b.get("v", "")) for b in a.get("body", []))
+
+
+def review(arts, by_id):
+    """보관된 자동 글을 매번 다시 검사해 기준 미달이면 뺀다. (남길 글, 폐기 [(id, 사유)])"""
+    keep, drop = [], []
+    for a in arts:
+        live = [t for t in a["tracks"] if t in by_id]
+        titles = [re.sub(r"\s+", "", (by_id[t].get("title") or "").lower()) for t in live]
+        if len(live) < MIN_LIVE:
+            drop.append((a["id"], f"살아 있는 곡 {len(live)}곡"))
+        elif _chars(a) < MIN_CHARS:
+            drop.append((a["id"], f"본문 {_chars(a)}자"))
+        elif len(titles) - len(set(titles)) > 2:
+            drop.append((a["id"], "선반에 같은 제목이 너무 많음"))
+        else:
+            keep.append(a)
+    return keep, drop
+
+
+def auto_articles(tracks, by_id, quality, day: date, usable=None):
+    """보관된 글을 검수하고, 오늘 글이 아직 없으면 하루 한 편을 만들어 더한 뒤, 보관된 전체를 돌려준다."""
+    global _USABLE
+    if usable:
+        _USABLE = usable
+    arts, retired = _load()
+    arts, dropped = review(arts, by_id)
+    for rid, why in dropped:
+        print(f"magazine-auto: 폐기 {rid} — {why}")
+        if rid not in retired:
+            retired.append(rid)
+    used = {a["id"] for a in arts} | set(retired)
     today_iso = day.isoformat()
     if not any(a.get("date") == today_iso for a in arts):
         start = day.toordinal() % len(ROTATION)
         for i in range(len(ROTATION)):
             kind = ROTATION[(start + i) % len(ROTATION)]
             a = MAKERS[kind](tracks, quality, day, used)
-            if a and len(a["tracks"]) >= 5:
+            if a and len(a["tracks"]) >= MIN_TRACKS and _chars(a) >= MIN_CHARS:
                 arts.append(a)
                 print(f"magazine-auto: +{a['id']} ({len(a['tracks'])}곡)")
                 break
@@ -283,7 +327,7 @@ def auto_articles(tracks, by_id, quality, day: date):
             print("magazine-auto: 오늘 새로 쓸 주제가 없습니다")
     arts = arts[-MAX_KEEP:]
     tmp = ARCHIVE.with_suffix(".tmp")
-    tmp.write_text(json.dumps({"updated": today_iso, "articles": arts}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    tmp.write_text(json.dumps({"updated": today_iso, "retired": retired[-1000:], "articles": arts}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     tmp.replace(ARCHIVE)
     out = []
     for a in arts:

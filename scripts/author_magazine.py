@@ -21,6 +21,23 @@ OUT = DATA / "magazine.json"
 GOOD_ARTIST = re.compile(r"Kevin MacLeod|Parannoul|가리온|거리의 시인들|Huremic|Musopen|Blacky Daylight|Emil Davydov|Candlegravity", re.I)
 
 
+BAD_TITLE = re.compile(r"\banal\b|porn|fuck|^track\d{6,}|^[a-z]*\d{8,}", re.I)
+
+
+def ok(t: dict) -> bool:
+    """편집 선반에 올릴 수 있는 곡인가: AI 생성곡·부적절한 제목·연도가 명백히 틀린 곡·파일명식 제목은 뺀다."""
+    a, src, title = (t.get("artist") or ""), (t.get("source") or ""), (t.get("title") or "")
+    if "AI 컬렉션" in src or "Open Lo-Fi" in src or a.startswith("AI "):
+        return False
+    if BAD_TITLE.search(title) or BAD_TITLE.search(a):
+        return False
+    if re.search(r"Sidney Torch", a, re.I):  # 1930년대 이후 연주자인데 1928년으로 기록된 음반
+        return False
+    if a == "léo472" and len(title) > 35:  # 올린 사람 이름이 artist 칸에 들어간 파일명식 제목
+        return False
+    return True
+
+
 def quality(t: dict) -> float:
     s = 0.0
     if t.get("composer"):
@@ -53,7 +70,7 @@ EXTRA = {
     ],
     "sanjo": [
         {"t": "h2", "v": "유파를 듣는 재미"},
-        {"t": "p", "v": "산조는 같은 악기라도 유파에 따라 선율이 다릅니다. 가야금산조의 성금련류와 다른 유파를 비교하면, 같은 진양조에서도 음을 미는 방식과 농현의 깊이가 다르다는 것을 알 수 있습니다. 처음에는 ‘어떤 악기인가’만 들어도 충분하고, 익숙해지면 ‘누구의 산조인가’가 들리기 시작합니다。"},
+        {"t": "p", "v": "산조는 같은 악기라도 유파에 따라 선율이 다릅니다. 가야금산조의 성금련류와 다른 유파를 비교하면, 같은 진양조에서도 음을 미는 방식과 농현의 깊이가 다르다는 것을 알 수 있습니다. 처음에는 ‘어떤 악기인가’만 들어도 충분하고, 익숙해지면 ‘누구의 산조인가’가 들리기 시작합니다."},
     ],
     "korean-now": [
         {"t": "h2", "v": "앨범을 듣는 순서"},
@@ -71,6 +88,70 @@ EXTRA = {
         {"t": "h2", "v": "즉흥의 순간 찾기"},
         {"t": "p", "v": "재즈를 들을 때는 ‘주제가 끝나고 즉흥이 시작되는 지점’을 찾아보세요. 밴드가 같은 멜로디를 연주하다가, 한 악기가 빠져나가 혼자 이야기를 시작합니다. 78회전은 그 즉흥이 3분 안에 압축되어 있어, 짧은 곡에서도 솔로의 시작과 끝을 또렷하게 들을 수 있습니다."},
     ],
+    "jeongak": [
+        {"t": "h2", "v": "영산회상과 가곡"},
+        {"t": "p", "v": "정악(正樂)은 궁중과 선비들의 풍류방에서 연주하던 ‘바른 음악’입니다. 대표적인 것이 느린 곡에서 점점 빨라지며 이어지는 모음곡 〈영산회상〉과, 시조의 시를 노래하는 〈가곡〉입니다. 가곡은 남자 소리인 남창과 여자 소리인 여창으로 나뉘고, 거문고·해금·양금 같은 악기가 노래를 받쳐 줍니다. 노래가 시작되기 전 악기만 먼저 연주하는 대목을 놓치지 말고 들어 보세요."},
+    ],
+    "lofi": [
+        {"t": "h2", "v": "일부러 거칠게 만드는 소리"},
+        {"t": "p", "v": "로파이(lo-fi)는 ‘낮은 충실도’라는 뜻입니다. 테이프 잡음, 먹먹하게 깎인 고음, 박자를 살짝 느슨하게 둔 드럼이 특징입니다. 완벽한 음질 대신 손으로 만든 듯한 온기를 택한 것입니다. 2010년대 후반 유튜브의 24시간 로파이 스트림이 공부·작업용 음악으로 알려지면서 장르가 널리 퍼졌습니다."},
+    ],
+    "neoclassical": [
+        {"t": "h2", "v": "연주자의 숨이 들리는 녹음"},
+        {"t": "p", "v": "네오클래시컬 녹음 중에는 피아노의 해머 소리와 페달 밟는 소리를 일부러 지우지 않고 남기는 것이 많습니다. 에이나우디, 막스 리히터, 올라퍼 아르날즈 같은 이름이 이 갈래를 대표하는 연주자로 자주 거론됩니다. 소리가 작은 곡일수록 볼륨을 올리지 말고, 방을 조용히 하는 쪽을 택해 보세요."},
+    ],
+    "postrock": [
+        {"t": "h2", "v": "이름의 유래와 구조"},
+        {"t": "p", "v": "‘포스트록’이라는 말은 1990년대 중반 평론가 사이먼 레이놀즈가 록의 악기로 록 아닌 음악을 만드는 밴드들을 가리키며 쓰면서 퍼진 것으로 알려져 있습니다. 보컬이 적거나 없고, 같은 모티프가 조금씩 커지다가 크레셴도로 폭발하는 구성이 흔합니다. 곡이 길어도 지루하지 않은 이유는, 소리가 쌓이는 순서를 따라가는 재미가 있기 때문입니다."},
+    ],
+    "cinematic": [
+        {"t": "h2", "v": "장면을 만드는 몇 가지 기법"},
+        {"t": "p", "v": "영화 음악은 몇 가지 기법으로 장면의 감정을 만듭니다. 인물이나 상황마다 짧은 선율을 정해 두고 반복하는 라이트모티프, 낮은 드론과 타악으로 긴장을 쌓는 방식, 마지막에 한꺼번에 터뜨리는 팽창이 대표적입니다. 곡 하나를 들으면서 ‘어떤 장면이 어울릴까’를 떠올려 보세요. 장면을 상상하는 순간 음악의 구조가 들립니다."},
+    ],
+    "chopin": [
+        {"t": "h2", "v": "루바토와 페달"},
+        {"t": "p", "v": "쇼팽의 연주에서 가장 중요한 말은 ‘루바토’입니다. 오른손의 선율이 왼손의 박자에서 살짝 앞서거나 늦어지며, 전체 시간은 지키되 안에서 자유롭게 숨쉬는 방식입니다. 녹턴과 발라드는 이 숨이 가장 잘 들리는 곡입니다. 같은 곡을 연주자별로 비교해 보면, 어디서 숨을 쉬는지가 연주자의 개성이라는 것을 알게 됩니다."},
+    ],
+    "shellac": [
+        {"t": "h2", "v": "셸락이라는 재료"},
+        {"t": "p", "v": "78회전 음반은 셸락(shellac)이라는 천연 수지 재료로 만들어서 ‘셸락 음반’이라고도 부릅니다. 1948년 LP가 등장하며 서서히 밀려났습니다. 재생할 때 들리는 지직거리는 소리는 홈의 표면 잡음입니다. 처음 몇 초만 지나면 귀가 잡음을 걸러내고 음악만 따라가게 됩니다."},
+    ],
+    "opera": [
+        {"t": "h2", "v": "아리아 말고 레치타티보"},
+        {"t": "p", "v": "오페라는 노래하는 대목(아리아)과 말하듯 이야기를 이어 가는 대목(레치타티보)으로 이루어집니다. 음반에는 대개 아리아만 남지만, 극장에서는 그 사이의 레치타티보가 이야기를 끌고 갑니다. 아리아가 끝난 뒤 박수가 나오는 이유도 여기에 있습니다. 한 곡이 한 장면의 끝에서 터지는 감정의 정리이기 때문입니다."},
+    ],
+    "verdi": [
+        {"t": "h2", "v": "합창이 된 선율"},
+        {"t": "p", "v": "베르디의 《나부코》 중 ‘가라, 내 마음이여, 금빛 날개를 타고(Va, pensiero)’는 이탈리아 통일운동의 노래로 흔히 이야기됩니다. 극장 밖에서 사람들이 따라 부를 수 있는 합창을 쓴 것이 그의 힘이었습니다."},
+    ],
+    "puccini": [
+        {"t": "h2", "v": "이국의 선율을 빌려 오는 법"},
+        {"t": "p", "v": "푸치니는 작품의 배경에 맞는 선율을 실제로 가져다 쓰는 일에 꼼꼼했습니다. 《나비부인》에는 일본의 선율이, 《투란도트》에는 중국 선율이 들어 있다고 알려져 있습니다. 이야기의 공간을 음악으로도 옮겨 놓겠다는 생각이었습니다."},
+    ],
+    "sousa": [
+        {"t": "h2", "v": "수자폰"},
+        {"t": "p", "v": "행진할 때 어깨에 둘러 메는 큰 튜바를 ‘수자폰’이라고 부릅니다. 존 필립 수자의 이름을 딴 악기로, 1890년대에 그의 악단을 위해 만들어졌다고 알려져 있습니다. 소리가 사방으로 퍼져서 야외에서 낮은 음을 담당하기 좋았습니다."},
+    ],
+    "beethoven": [
+        {"t": "h2", "v": "소품으로 만나는 베토벤"},
+        {"t": "p", "v": "78회전 시대에 베토벤은 교향곡만으로 소개되지 않았습니다. 〈G장조 미뉴에트〉나 〈터키 행진곡〉처럼 짧게 다듬어진 곡이 바이올린·피아노·관현악으로 편곡되어 가정에서 연주되었습니다. 이 곡들은 베토벤의 작품 가운데 가장 부담 없이 들을 수 있는 입구입니다. 큰 작품은 이 소품에서 마음에 든 선율을 찾은 뒤에 도전해도 늦지 않습니다."},
+    ],
+    "brahms": [
+        {"t": "h2", "v": "같은 춤곡, 다른 악기"},
+        {"t": "p", "v": "《헝가리 무곡》은 피아노 연탄곡으로 쓰였지만, 가장 유명해진 것은 바이올린 편곡입니다. 5번과 6번은 템포가 크게 바뀌며 춤의 활기를 보여 주고, 2번은 느린 도입부 뒤에 갑자기 빨라지는 맛이 있습니다. 같은 곡을 피아노와 바이올린, 관현악으로 번갈아 들으면 편곡자가 무엇을 강조했는지가 들립니다."},
+    ],
+    "verismo": [
+        {"t": "h2", "v": "간주곡이라는 숨 고르기"},
+        {"t": "p", "v": "《카발레리아 루스티카나》의 간주곡은 오페라의 한가운데에서 노래가 멈추고 오케스트라만 흐르는 짧은 대목입니다. 사건이 일어나기 직전의 정적을 음악으로 채우는 장면이라, 무대와 상관없이 따로 연주되는 일이 많습니다. 베리스모의 격렬함 속에서 이런 고요가 얼마나 큰 대비를 만드는지 들어 보세요."},
+    ],
+    "dance78": [
+        {"t": "h2", "v": "왈츠와 폭스트롯의 차이"},
+        {"t": "p", "v": "왈츠는 한 마디에 세 박이 들어가는 3박자이고, 폭스트롯은 네 박이 기본이며 걸음이 ‘느리게, 느리게, 빠르게, 빠르게’로 짜입니다. 곡을 들으며 손으로 박을 세 보면 어느 쪽인지 금방 알 수 있습니다. 탱고는 박이 날카롭게 끊기고, 찰스턴은 발끝을 튕기듯 박 사이를 비껴가는 점이 다릅니다."},
+    ],
+    "samulnori": [
+        {"t": "h2", "v": "장단의 이름을 외워 두면"},
+        {"t": "p", "v": "사물놀이와 농악에서는 장단에 이름이 붙어 있습니다. 느린 가락으로 시작해 점점 빨라지는 흐름이 많고, 굿거리처럼 넉넉한 장단과 자진모리처럼 몰아치는 장단이 번갈아 나옵니다. 이름 하나를 기억해 두면 다음 곡에서 같은 장단을 알아볼 수 있습니다."},
+    ],
     "cc": [
         {"t": "h2", "v": "이 서비스가 지키는 것"},
         {"t": "p", "v": "렛츠뮤직은 화면에 오르는 모든 곡의 재생 가능 여부를 실제 요청으로 확인합니다. 링크가 죽은 곡은 카탈로그에서 빠지고, 살아 있는 곡만 남습니다. 라이선스가 불명확한 자료는 아예 싣지 않습니다. 이 원칙 때문에 카탈로그의 숫자는 조금 느리게 늘지만, 곡을 누르면 반드시 소리가 납니다."},
@@ -82,14 +163,18 @@ def build():
         tracks = json.load(fh)["tracks"]
     by_id = {t["id"]: t for t in tracks}
 
-    def sel(pred, n=10, by_album=False, fallbacks=None):
-        hits = [t for t in tracks if pred(t)]
+    def sel(pred, n=10, by_album=False, fallbacks=None, cap=3):
+        hits = [t for t in tracks if pred(t) and ok(t)]
         hits.sort(key=lambda t: -quality(t))
-        out, seen = [], set()
+        out, seen, per = [], set(), {}
         for t in hits:
             key = (t.get("album") or t["id"]) if by_album else re.sub(r"\s+", "", (t.get("title") or "").lower())
             if key in seen:
                 continue
+            who = re.split(r"\s*·\s*", (t.get("artist") or "").lower())[0]
+            if t.get("region") != "KR" and who and per.get(who, 0) >= cap:
+                continue  # 한 연주자가 선반을 독점하지 않게
+            per[who] = per.get(who, 0) + 1
             seen.add(key)
             out.append(t["id"])
             if len(out) >= n:
@@ -107,7 +192,7 @@ def build():
     g = lambda *names: (lambda t: t.get("genreKo") in names)
 
     def ids(pred, n=8):
-        hits = [t for t in tracks if pred(t)]
+        hits = [t for t in tracks if pred(t) and ok(t)]
         hits.sort(key=lambda t: -quality(t))
         return [t["id"] for t in hits[:n]]
 
@@ -120,17 +205,35 @@ def build():
     jeongak = sel(g("정악", "정가"), 10, by_album=True)
     instruments = sel(lambda t: t.get("region") == "KR" and t.get("artist") in
                       ("가야금", "거문고", "대금", "피리", "해금", "아쟁", "양금", "태평소", "사물꽹과리", "북"), 10)
-    korea_now = sel(lambda t: t.get("region") == "KR" and t.get("scene") == "현대", 10, by_album=False)
+    # 글에 나오는 네 팀을 고르게: 거리의 시인들·가리온·파란노을 각 3곡, Huremic 1곡
+    korea_now = []
+    for pat, n_ in (("거리의 시인들", 3), ("가리온", 3), ("파란노을", 3), ("Huremic", 1)):
+        pool = sorted([x for x in tracks if re.search(pat, x.get("artist") or "") and ok(x)], key=lambda x: -quality(x))
+        seen_t = set()
+        for x in pool:
+            k = re.sub(r"\s+", "", (x.get("title") or "").lower())
+            if k in seen_t:
+                continue
+            seen_t.add(k)
+            korea_now.append(x["id"])
+            if len(seen_t) >= n_:
+                break
     ambient = sel(g("앰비언트", "드론", "미니멀"), 12, by_album=True)
     lofi = sel(g("로파이", "일렉트로닉", "다운템포", "IDM"), 10, by_album=True)
+    neo_modern = sel(lambda t: "네오클래시컬" in (t.get("source") or ""), 6, by_album=True)
     piano = sel(lambda t: re.search(r"Chopin|쇼팽", (t.get("composer") or "") + (t.get("title") or "")), 10,
                 fallbacks=[ids(g("클래식"))])
+    # 네오클래시컬 선반: 현대 네오클래시컬과 쇼팽을 번갈아(본문이 약속한 구성)
+    neo = []
+    for a_, b_ in zip(neo_modern, piano):
+        neo += [a_, b_]
+    neo += [x for x in piano if x not in neo][:max(0, 10 - len(neo))]
     postrock = sel(g("포스트록", "슈게이즈", "드림팝"), 10, by_album=True)
     cinematic = sel(g("시네마틱"), 12, by_album=True)
-    jazz = sel(g("재즈", "래그타임"), 10, by_album=True)
+    jazz = sel(lambda t: t.get("genreKo") in ("재즈", "래그타임", "블루스") and (t.get("year") or 9999) <= 1928 and t.get("lic") == "PD", 10, by_album=True)
     opera = sel(g("오페라"), 10, by_album=True)
     shellac = sel(lambda t: (t.get("year") or 9999) <= 1928 and t.get("lic") == "PD", 12, by_album=True)
-    kevin = sel(lambda t: (t.get("source") or "").startswith("Kevin MacLeod"), 12, by_album=True)
+    kevin = sel(lambda t: (t.get("source") or "").startswith("Kevin MacLeod"), 12, by_album=True, cap=99)
 
     
     def art(id_, cat, title, kicker, dek, letter, body, tracks_, playlist, date_="2026-12-07"):
@@ -262,11 +365,11 @@ def build():
                 {"t": "p", "v": "네오클래시컬은 20세기 후반부터 클래식의 어법을 빌려 단순하고 반복적인 피아노·현악 곡을 만드는 흐름을 가리킵니다. 필립 글래스와 스티브 라이히의 미니멀리즘, 에릭 사티의 정적인 피아노 곡, 그리고 2000년대 이후의 포스트클래식이 모두 이 계보에 놓입니다."},
                 {"t": "h2", "v": "반복이 지루하지 않은 이유"},
                 {"t": "p", "v": "같은 구절이 반복될 때 우리는 다음에 올 변화를 예상합니다. 작곡가는 그 예상을 아주 조금 비틀어서, 같은 선율을 다른 화음 위에 놓거나 한 음을 바꿉니다. 그 미세한 차이가 감정이 됩니다. 쇼팽의 녹턴도 넓게 보면 같은 원리입니다. 반복되는 반주 위에서 선율이 조금씩 다른 표정을 짓습니다."},
-                {"t": "p", "v": "쇼팽 전집(Musopen)과 케빈 맥클라우드의 피아노 곡을 함께 들으면 이 계보가 더 선명해집니다. 19세기의 살롱 피아노와 21세기의 배경 피아노가 생각보다 가까운 거리에 있습니다."},
+                {"t": "p", "v": "쇼팽 전집(Musopen)과 넷레이블의 현대 피아노 곡을 함께 들으면 이 계보가 더 선명해집니다. 19세기의 살롱 피아노와 21세기의 배경 피아노가 생각보다 가까운 거리에 있습니다."},
                 {"t": "q", "v": "반복은 같은 것을 되풀이하는 일이 아니라, 같은 것을 다르게 듣는 일입니다.", "by": "감상 노트"},
                 {"t": "p", "v": "선반은 쇼팽의 녹턴·발라드와 현대 피아노 곡을 번갈아 담았습니다. 밤에 불을 낮추고 들으면 두 시대의 경계가 흐려집니다."},
             ],
-            piano, "밤의 피아노"),
+            neo, "밤의 피아노"),
 
         art("postrock", "현대음악", "포스트록, 기타가 지형이 될 때",
             "포스트록 · 슈게이즈",
@@ -385,12 +488,20 @@ def build():
     from magazine_more import more_articles
     from magazine_auto import auto_articles
     articles += more_articles(art, sel, ids, tracks, g)
-    articles += auto_articles(tracks, by_id, quality, date.today())
+    articles += auto_articles(tracks, by_id, quality, date.today(), usable=ok)
 
     for a in articles:
         if a["id"] in EXTRA:
             a["body"] = a["body"][:-1] + EXTRA[a["id"]] + a["body"][-1:]
             a["minutes"] = max(3, round(sum(len(p.get("v", "")) for p in a["body"]) / 350))
+
+    # 자체 점검: 손으로 쓴 글도 선반이 비거나 본문이 얇아지면 경고(자동 폐기는 하지 않는다)
+    for a in articles:
+        if a.get("auto"):
+            continue
+        chars = sum(len(p.get("v", "")) for p in a["body"])
+        if len(a["tracks"]) < 6 or chars < 450:
+            print(f"magazine-review: 확인 필요 {a['id']} — 곡 {len(a['tracks'])}개, 본문 {chars}자")
 
     # 관련 글: 같은 카테고리에서 2편
     by_cat = {}
