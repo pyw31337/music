@@ -174,6 +174,7 @@
     // 죽은 시각화 정리
     L.player.viz = L.player.viz.filter((v) => !v.dead);
     if (opts && opts.after) opts.after();
+    window.dispatchEvent(new Event('lm:route'));
   }
 
   function go(key, rel, push) {
@@ -234,7 +235,22 @@
     const rel = relOf(r.url);
     if (current && current.key === r.key && current.rel === rel) { window.scrollTo(0, 0); closeNav(); return; }
     history.pushState({ lm: r.key }, '', r.url.href);
-    show(r.key, rel, {});
+    /* 곡 카드 → 곡 상세: 눌린 카드의 표지가 큰 표지로 이어지며 커진다(지원 브라우저만, 모션 줄이기면 끔) */
+    const holder = t.closest && t.closest('.card, .qrow, .mixcard, li, article');
+    const src = r.key === 'player' && holder ? (holder.querySelector('.art') || holder.querySelector('.cover-art, .cover-img, .cover-gen')) : null;
+    const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (src && document.startViewTransition && !calm) {
+      src.style.viewTransitionName = 'lm-cover';
+      const vt = document.startViewTransition(async () => {
+        await show(r.key, rel, {});
+        for (let i = 0; i < 40; i++) { const bc = document.getElementById('bigcover'); if (bc && bc.firstElementChild) break; await new Promise((res) => setTimeout(res, 40)); }
+        src.style.viewTransitionName = '';
+        const bc = document.getElementById('bigcover'); if (bc) bc.style.viewTransitionName = 'lm-cover';
+      });
+      vt.finished.catch(() => {}).then(() => { const bc = document.getElementById('bigcover'); if (bc) bc.style.viewTransitionName = ''; src.style.viewTransitionName = ''; });
+    } else {
+      show(r.key, rel, {});
+    }
     closeNav();
   }, true);
 
