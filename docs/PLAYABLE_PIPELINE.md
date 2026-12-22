@@ -65,7 +65,7 @@ python3 scripts/collect_gugak.py --refresh
 python3 scripts/author_magazine.py
 ```
 
-- 원고 30편(`author_magazine.py` 17편 + `magazine_more.py` 13편)을 현재 카탈로그의 곡과 다시 연결하고, `magazine_auto.py`가 하루 한 편씩 카탈로그 실측 기반 글(새 곡·작곡가·아티스트·연대·장르)을 `data/magazine_auto.json`에 쌓아 `data/magazine.json`을 씁니다. 주제는 한 번 쓰면 다시 쓰지 않으며, 쓸 주제가 없는 날은 글을 만들지 않습니다. 곡이 사라지면 글의 선반에서 자동으로 빠집니다.
+- 원고 40편(`author_magazine.py` 17편 + `magazine_more.py` 23편)을 현재 카탈로그의 곡과 다시 연결하고, `magazine_auto.py`가 하루 한 편씩 카탈로그 실측 기반 글(새 곡·작곡가·아티스트·연대·장르)을 `data/magazine_auto.json`에 쌓아 `data/magazine.json`을 씁니다. 주제는 한 번 쓰면 다시 쓰지 않으며, 쓸 주제가 없는 날은 글을 만들지 않습니다. 곡이 사라지면 글의 선반에서 자동으로 빠집니다.
 
 ### `scripts/recredit.py` — 순환 점검
 
@@ -133,3 +133,8 @@ for t in d['tracks'][:50]:
 print('tracks', len(d['tracks']), 'sample failures', bad)
 PY
 ```
+
+#### 읽을거리 자체 점검(`author_magazine.py`·`magazine_auto.py`)
+- 선반 필터 `ok()`: AI 생성곡, 부적절한 제목·아티스트, 연도가 명백히 틀린 음반, 파일명식 제목은 편집 선반에서 뺍니다. 한 연주자는 선반에 최대 3곡(국악 제외).
+- 손으로 쓴 글: 곡이 6개 미만이거나 본문이 450자 미만이면 `magazine-review: 확인 필요`를 출력합니다(자동 삭제는 하지 않음).
+- 자동 글: 매 실행마다 재검사해 살아 있는 곡 6개 미만, 본문 380자 미만, 선반 중복 제목 과다이면 폐기하고 `retired`에 기록해 같은 주제를 다시 만들지 않습니다.
