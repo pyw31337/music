@@ -45,7 +45,15 @@
     document.title = `${t.titleKo || t.title} — 렛츠뮤직`;
     $('#bigcover').innerHTML = LM.cover(t);
     $('#bigcover').dataset.tid = t.id;
-    $('#coverNote').textContent = [t.source, t.lic, t.year ? t.year + '년' : ''].filter(Boolean).join(' · ');
+    const cn = $('#coverNote');
+    cn.textContent = [t.source, t.lic, t.year ? t.year + '년' : ''].filter(Boolean).join(' · ');
+    /* 곡 고유 표지가 없어 입힌 그림이면 작품·출처를 밝히고, 앨범 표지가 아님을 알린다 */
+    const cr = LM.artCredit && LM.artCredit(t);
+    if (cr) {
+      const br = document.createElement('span'); br.className = 'cover-credit';
+      br.innerHTML = `표지 이미지 — 이 곡의 앨범 표지가 아니라 분위기에 맞춘 그림입니다 · <a href="${LM.esc(cr.url)}" target="_blank" rel="noopener">${LM.esc(cr.title)}</a>, ${LM.esc(cr.artist)}${cr.museum ? ' · ' + LM.esc(cr.museum) : ''} · ${LM.esc(cr.license)}`;
+      cn.appendChild(br);
+    }
     $('#topMeta').innerHTML = `${LM.esc(t.genreKo || '음악')} · ${LM.esc(t.era || '')} · ${LM.fmt(t.dur)}${LM.aiBadge(t, 'inline')}`;
     $('#title').textContent = t.titleKo || t.title;
     const sameName = t.artist && t.composer && t.artist.trim().toLowerCase() === t.composer.trim().toLowerCase();
