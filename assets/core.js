@@ -188,8 +188,15 @@
     const r = L.artFor(t); if (!r) return null;
     const a = r.a;
     const tip = L.esc('표지 이미지: ' + a.t + ' — ' + a.a + (a.m ? ' · ' + a.m : '') + ' (곡 분위기에 맞춘 이미지이며 실제 앨범 표지가 아닙니다)');
-    return `<span class="cover-art ${extraClass || ''}" data-art-id="${L.esc(a.id)}" data-tid="${L.esc(t.id || '')}" title="${tip}" style="--iw:${r.iw.toFixed(1)}%;--ih:${r.ih.toFixed(1)}%;--il:${r.il.toFixed(1)}%;--it:${r.it.toFixed(1)}%">`
-      + `<img class="cover-art-img" src="${L.esc(a.th)}" alt="" loading="lazy" decoding="async" data-gen="1"></span>`;
+    const wide = /\bwide\b/.test(extraClass || '');
+    const im = `<img class="cover-art-img" src="${L.esc(a.th)}" alt="" loading="lazy" decoding="async" data-gen="1">`;
+    return `<span class="cover-art ${extraClass || ''}" data-art-id="${L.esc(a.id)}" data-tid="${L.esc(t.id || '')}" title="${tip}" style="--iw:${r.iw.toFixed(1)}%;--ih:${r.ih.toFixed(1)}%;--il:${r.il.toFixed(1)}%;--it:${r.it.toFixed(1)}%">${wide ? '<span class="stage">' + im + '</span>' : im}</span>`;
+  };
+  /* 곡이 아닌 곳(장르 타일·머리 배경 등)에 쓰는 그림 — key 가 같으면 항상 같은 그림. opts: { photo, moods, cls } */
+  L.artBlock = function (key, opts) {
+    const o = opts || {};
+    const fake = { id: 'k:' + key, moods: o.moods || [], genre: o.photo ? 'electronic' : '', year: o.year || 0 };
+    return L.artCover(fake, o.cls || '');
   };
   /* 곡 상세 등에 쓰는 한 줄 출처 */
   L.artCredit = function (t) {
