@@ -99,23 +99,57 @@
 
     if (state.region && t.region !== 'KR') return false;
     if (state.scene && t.scene !== '현대') return false;
-    if (state.q) {
-      const q = state.q.toLowerCase();
-      const hay = [t.title, t.titleKo, t.composer, t.composerKo, t.artist, t.album, t.genreKo, t.year].filter(Boolean).join(' ').toLowerCase();
-      if (!hay.includes(q)) return false;
-    }
+    if (state.q && !qMatch(t)) return false;
     if (state.album && t.album !== state.album) return false;
     return true;
   }
 
+  /* ---- 검색: 초성 · 띄어쓰기 무시 · 상황어(밤·비·공부…) ---- */
+  const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+  const choOf = (str) => { let o = ''; for (const ch of String(str || '')) { const c = ch.charCodeAt(0); o += (c >= 0xAC00 && c <= 0xD7A3) ? CHO[Math.floor((c - 0xAC00) / 588)] : ch; } return o; };
+  const squash = (str) => String(str || '').toLowerCase().replace(/[\s·\-_.,'"()]+/g, '');
+  /* 상황어 → 무드(분석 moods) 또는 장르 단어. 해당 낱말을 찾으면 그 무드의 곡도 함께 맞춘다. */
+  const SITUATION = [
+    [/^(밤|야간|잠|수면)/, { mood: '밤' }], [/^(새벽)/, { mood: '새벽' }], [/^(저녁|퇴근|노을)/, { mood: '저녁' }],
+    [/^(산책|걷기|드라이브)/, { mood: '산책' }], [/^(공부|집중|작업|독서)/, { mood: '집중' }], [/^(아침|주말|브런치)/, { mood: '주말 아침' }],
+    [/^(비|빗소리|우중)/, { mood: '밤', genre: /lofi|로파이|재즈|jazz|피아노|ambient|앰비언트/i }],
+  ];
+  function qMatch(t) {
+    const raw = state.q.trim();
+    if (!raw) return true;
+    const q = squash(raw);
+    const hayParts = [t.title, t.titleKo, t.composer, t.composerKo, t.artist, t.album, t.genreKo, t.year].filter(Boolean);
+    const hay = squash(hayParts.join(' '));
+    if (hay.includes(q)) return true;
+    /* 초성만 입력한 경우(ㅂㅏ… 조합 중인 글자는 제외) */
+    if (/^[ㄱ-ㅎ]+$/.test(q) && squash(choOf(hayParts.join(' '))).includes(q)) return true;
+    const words = raw.split(/\s+/).filter(Boolean);
+    if (words.length > 1) {   // 낱말마다 각각 일치(순서 무관)
+      const one = (w) => { const k = squash(w); return hay.includes(k) || ((/^[ㄱ-ㅎ]+$/.test(k)) && squash(choOf(hayParts.join(' '))).includes(k)) || sit(t, w); };
+      return words.every(one);
+    }
+    return sit(t, raw);
+  }
+  function sit(t, w) {
+    for (const [re, m] of SITUATION) {
+      if (!re.test(w.trim())) continue;
+      if (m.mood && (t.moods || []).includes(m.mood)) return !m.genre || m.genre.test((t.genreKo || '') + ' ' + (t.genre || ''));
+    }
+    return false;
+  }
+
+  /* 기본 추천 순서: 1920년대 78rpm "옛 노래"가 동점을 독점하지 않게 한다(분류는 그대로, 순서만) */
+  const oldRec = (t) => (t.year && t.year < 1950 ? 1 : 0);
+  const hashId = (id) => { let h = 0; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
+
   function sortTracks(list) {
     const l = list.slice();
-    const reco = (t) => -LM.quality(t);
+    const reco = (t) => -LM.quality(t) + oldRec(t);
     if (state.sort === 'old') l.sort((a, b) => (a.year || 9999) - (b.year || 9999));
     else if (state.sort === 'new') l.sort((a, b) => (b.year || 0) - (a.year || 0));
     else if (state.sort === 'title') l.sort((a, b) => String(a.titleKo || a.title).localeCompare(String(b.titleKo || b.title), 'ko'));
     else if (state.sort === 'dur') l.sort((a, b) => (a.dur || 0) - (b.dur || 0));
-    else l.sort((a, b) => reco(a) - reco(b) || String(a.title).localeCompare(String(b.title)));
+    else l.sort((a, b) => reco(a) - reco(b) || hashId(a.id) - hashId(b.id));
     return l;
   }
 
