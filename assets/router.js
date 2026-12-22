@@ -118,7 +118,13 @@
   /* 미니플레이어는 앱 전체에 하나 — 셸에서 한 번만 만든다 */
   if (L.miniPlayer) L.miniPlayer();
   /* 취향 메타데이터(장르·템포·보컬·BPM·시대…)는 첫 화면부터 미리 받아 둔다 */
-  if (L.loadAnalysis) L.loadAnalysis();
+  /* 첫 화면(featured 188KB)을 먼저 그리고, 0.7MB 분석 파일은 그 뒤 유휴 시간에 받는다.
+     분석이 필요한 화면은 L.loadAnalysis() 를 직접 불러 같은 요청을 쓴다. */
+  if (L.loadAnalysis) {
+    const warm = () => L.loadAnalysis();
+    if ('requestIdleCallback' in window) requestIdleCallback(warm, { timeout: 4000 });
+    else setTimeout(warm, 2500);
+  }
 
   const view = document.getElementById('lm-view');
 
