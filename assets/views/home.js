@@ -263,6 +263,8 @@
     now.textContent = on ? '불러오는 중…' : LM.fmt(P.audio.currentTime);
   });
 
+  const heroPlay = $('#heroPlay');
+  if (heroPlay) heroPlay.addEventListener('click', () => { const pb = $('#playBtn'); if (pb) pb.click(); });
   $('#playBtn').addEventListener('click', () => {
     stopReverse();
     const ids = daily && daily.tracks.length ? daily.tracks.map((t) => t.id) : (P.queue.length ? P.queue : null);
