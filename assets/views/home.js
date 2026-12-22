@@ -579,8 +579,10 @@
     LMS.onDoc('lets:likes', () => paintMixes());
     LMS.onWin('lm:analysis', () => paintMixes());
     /* 분석 메타데이터가 준비되면 믹스를 다시 그린다 */
-    LM.loadAnalysis().then(() => { if (LMS.alive()) paintMixes(); });
-    LM.loadAll().then(() => { if (LMS.alive()) paintMixes(); });
+    /* 분석·전체 카탈로그는 첫 화면 뒤 유휴 시간에 받는다(받으면 믹스를 다시 그린다) */
+    const loadMeta = () => { LM.loadAnalysis().then(() => { if (LMS.alive()) paintMixes(); }); LM.loadAll().then(() => { if (LMS.alive()) paintMixes(); }); };
+    if ('requestIdleCallback' in window) requestIdleCallback(loadMeta, { timeout: 3500 });
+    else setTimeout(loadMeta, 1800);
     LMS.onDoc('click', (e) => {
       const b = e.target.closest && e.target.closest('[data-mix-play]');
       if (!b) return;
