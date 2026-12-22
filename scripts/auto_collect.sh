@@ -94,7 +94,8 @@ python3 scripts/sync_art_feed.py || true
 # 5) 해설이 붙은 곡 유지·갱신
 python3 scripts/make_curation.py || true
 
-# 5-1) 읽을거리 원고의 곡 링크를 현재 카탈로그 기준으로 다시 연결
+# 5-1) 읽을거리: 원고 30편의 곡 링크를 현재 카탈로그 기준으로 다시 연결하고,
+#      하루 한 편 카탈로그 실측 기반 자동 글을 data/magazine_auto.json 에 쌓는다(scripts/magazine_auto.py)
 python3 scripts/author_magazine.py || true
 
 # 5-2) 곡마다 장르·국가·언어·보컬·비트·음색·악기·키워드 분석 (취향 분석·추천의 바탕)
@@ -113,7 +114,7 @@ fi
 git add data/catalog.json.gz data/observability/latest.json search-index.json \
         data/playable_catalog.json.gz data/featured.json data/curation.json \
         data/playable_state.json data/recredit_state.json data/art_feed.json \
-        data/modern_catalog.json.gz data/gugak_catalog.json.gz data/magazine.json \
+        data/modern_catalog.json.gz data/gugak_catalog.json.gz data/magazine.json data/magazine_auto.json \
         data/analysis.json.gz data/lyrics.json.gz data/lyrics-state.json data/analysis_summary.json \
         data/ai_catalog.json.gz data/ai_sources.json data/ai_state.json
 if ! git diff --cached --quiet; then

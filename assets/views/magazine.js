@@ -14,10 +14,13 @@
   }
 
   /* ---------------- 목록 ---------------- */
-  function renderIndex(cat) {
+  const PAGE = 24;
+  function renderIndex(cat, shown) {
+    shown = shown || PAGE;
     const arts = MAG.articles;
     const hero = arts.find((a) => a.id === (params.get('hero') || 'arirang')) || arts[0];
-    const rest = arts.filter((a) => a.id !== hero.id && (cat === '전체' || a.cat === cat));
+    const all = arts.filter((a) => a.id !== hero.id && (cat === '전체' || a.cat === cat)).sort((x, y) => (y.date > x.date ? 1 : y.date < x.date ? -1 : 0));
+    const rest = all.slice(0, shown);
     const cats = MAG.categories;
     app.innerHTML = `
       <div class="pagehead split">
@@ -48,9 +51,12 @@
           <div class="bottom"><span>약 ${a.minutes}분 · 곡 ${a.tracks.length}개</span><span class="playmini">${LM.esc(a.kicker.split(' · ')[0])} →</span></div>
         </a>`).join('') || '<p class="empty" style="grid-column:1/-1">이 분류의 글이 아직 없습니다.</p>'}
       </div>
+      ${all.length > shown ? `<div style="text-align:center;margin:28px 0 8px"><button type="button" id="moreMag" style="font-size:13px;font-weight:700;border:1px solid var(--ink);border-radius:999px;padding:9px 22px">더 보기 · ${all.length - shown}편 남음</button></div>` : ''}
     `;
     document.title = cat === '전체' ? '읽을거리 — 렛츠뮤직 매거진' : cat + ' — 렛츠뮤직 읽을거리';
     LMS.$$('#cats button').forEach((b) => b.addEventListener('click', () => renderIndex(b.dataset.cat)));
+    const more = $('#moreMag');
+    if (more) more.addEventListener('click', () => renderIndex(cat, shown + PAGE));
     $('#footCounts').innerHTML = `읽을거리 <b class="num">${MAG.count}</b>편 · 카탈로그 <b class="num">${LM.nf(LM.meta.total)}</b>곡`;
   }
 
@@ -80,7 +86,7 @@
         <h1>${LM.esc(a.title)}</h1>
         <p class="dek">${LM.esc(a.dek)}</p>
         <div class="byline">
-          <span>렛츠뮤직 편집</span><span>${LM.esc(a.date)}</span><span>약 ${a.minutes}분</span><span>곡 ${list.length}개</span>
+          <span>${a.auto ? '렛츠뮤직 자동 집계' : '렛츠뮤직 편집'}</span><span>${LM.esc(a.date)}</span><span>약 ${a.minutes}분</span><span>곡 ${list.length}개</span>
           <button type="button" id="topPlay" style="margin-left:auto;font-size:12px;font-weight:700;border:1px solid var(--ink);border-radius:999px;padding:5px 12px">선반 재생</button>
         </div>
         <div class="body">${body}</div>
