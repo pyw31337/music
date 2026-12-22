@@ -143,7 +143,15 @@
         if (!r.ok) throw new Error('pool ' + r.status);
         const d = await r.json();
         const byId = {};
-        (d.items || []).forEach((x) => { byId[x.id] = x; });
+        /* 용량을 줄이려고 풀 파일에서 뺀 공통 값을 되돌린다 */
+        const OPEN = '퍼블릭 도메인 · 오픈 액세스(CC0)', MUSEUM = { met: '메트로폴리탄 미술관', cma: '클리블랜드 미술관' };
+        (d.items || []).forEach((x) => {
+          const pre = String(x.id).split('_')[0];
+          if (!x.c) x.c = [0, 0, 100, 100];
+          if (pre === 'px') { const n = String(x.id).slice(3); if (!x.th) x.th = 'https://images.pexels.com/photos/' + n + '/pexels-photo-' + n + '.jpeg?auto=compress&cs=tinysrgb&w=480'; x.m = x.m || 'Pexels'; x.lic = x.lic || 'Pexels 라이선스'; x.u = x.u || 'https://www.pexels.com/photo/' + String(x.id).slice(3) + '/'; }
+          else if (x.k === 'art') { x.lic = x.lic || OPEN; x.m = x.m || MUSEUM[pre] || ''; }
+          byId[x.id] = x;
+        });
         L.coverPool = { items: d.items || [], byId, repeat: new Set(d.repeatImgs || []), art: (d.items || []).filter((x) => x.k === 'art'), photo: (d.items || []).filter((x) => x.k === 'photo') };
         window.dispatchEvent(new CustomEvent('lm:covers'));
       } catch (e) { L.coverPool = null; }
@@ -154,6 +162,7 @@
   const hash32 = (str) => { let h = 2166136261; for (const c of String(str)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h; };
   const PHOTO_GENRES = /electronic|dance|ambient|cinematic|synthpop|disco|seasonal|실험|앰비언트|일렉트로닉|시네마틱|월드|world/i;
   const MOOD_THEME = { '밤': ['night', 'dreamy'], '새벽': ['solitude', 'rain'], '집중': ['calm', 'music'], '저녁': ['warm', 'sea'], '산책': ['spring', 'calm'], '주말 아침': ['spring', 'warm'] };
+  const PHOTO_MOOD = { '밤': ['wp-dark', 'wp-space', 'wp-city'], '새벽': ['wp-sky', 'wp-ocean', 'wp-pastel', 'wp-minimal'], '집중': ['wp-minimal', 'wp-space', 'wp-dark'], '저녁': ['wp-ocean', 'wp-sky', 'wp-pastel', 'wp-city'], '산책': ['wp-nature', 'wp-flowers', 'wp-pastel'], '주말 아침': ['wp-nature', 'wp-sky', 'wp-pastel', 'wp-flowers'] };
   L.needsArt = function (t) {
     if (!t || !L.coverPool) return false;
     return !t.img || L.coverPool.repeat.has(t.img);
@@ -193,6 +202,10 @@
       const mood = (t.moods && t.moods[0]) || '';   // 분석 파일이 늦게 오면 표지가 바뀌므로 카탈로그 무드만 쓴다
       const themes = MOOD_THEME[mood];
       if (themes) { const m = pool.filter((x) => (x.themes || []).some((k) => themes.indexOf(k) >= 0)); if (m.length >= 6) pool = m; }
+    }
+    if (photo) {   // 사진은 곡 분위기에 맞는 분류에서 — 곡 id 해시로 골라 같은 곡은 늘 같은 사진
+      const pm = PHOTO_MOOD[(t.moods && t.moods[0]) || ''];
+      if (pm) { const m = pool.filter((x) => (x.themes || []).some((k) => pm.indexOf(k) >= 0)); if (m.length >= 20) pool = m; }
     }
     if (!pool.length) pool = P.items;
     const a = pool[h % pool.length];
