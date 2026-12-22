@@ -1567,3 +1567,25 @@ body.fs-open{overflow:hidden}
 .volpop{max-width:calc(100vw - 16px);box-sizing:border-box}
 /* 하단 플레이어: overflow:hidden 이 위로 튀어나온 재생 막대(top:-8px)를 잘라 상단이 잘려 보이던 문제 */
 @media (max-width:1200px){ body .miniplayer.on{overflow:visible} }
+
+/* 모바일 홈: 첫 화면(턴테이블 아래로 내려가기 전)에서 바로 재생 — 데스크톱은 턴테이블 아래 재생 줄을 그대로 쓴다 */
+.hero-play{display:none}
+@media (max-width:720px){
+  .deck-head{flex-wrap:wrap}
+  .hero-play{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 18px;border-radius:999px;font-weight:700;background:var(--ink,#1c1a17);color:var(--paper,#fff);border:0;margin:2px 8px 6px 0}
+  .hero-play+.lm-share.hero-share{align-self:center}
+}
+
+/* 모바일 탐색 필터: 한 줄 요약으로 접고, 누르면 4줄 펼침(화면의 약 40%를 차지하던 것을 줄임) */
+@media (max-width:760px){
+  .mf-toggle{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 2px;border:0;background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+  .mf-toggle .mf-l{flex:none;width:64px;font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--faint)}
+  .mf-toggle .mf-v{flex:1;min-width:0;font-size:15px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mf-toggle.set .mf-v{color:var(--accent)}
+  .mf-toggle svg{width:18px;height:18px;flex:none;color:var(--faint);transition:transform .2s}
+  .mfilters.open .mf-chev{transform:rotate(180deg)}
+  .mf-rows{display:none;flex-direction:column;border-top:1px solid var(--rule)}
+  .mfilters.open .mf-rows{display:flex}
+}
+@media (min-width:761px){ .mf-toggle{display:none} }
+

@@ -32,15 +32,22 @@
 
   /* ---- 모바일: 분류를 한 줄에 하나씩 보이고, 누르면 아래에서 올라오는 시트(백드롭)에서 하나씩 고른다 ---- */
   const groups = {};
+  let mfOpen = false;
   function paintMobile() {
     let box = $('#mfilters');
     if (!box) { box = document.createElement('div'); box.id = 'mfilters'; box.className = 'mfilters'; $('#filters').before(box); }
     const scopeVal = [state.region ? '국내' : '', state.scene ? '현대' : ''].filter(Boolean).join(' · ');
     const cur = { genre: state.genre, scope: scopeVal, era: state.era, mood: state.mood };
     const names = { genre: '장르', scope: '범위', era: '시대', mood: '무드' };
-    box.innerHTML = Object.keys(names).map((k) => `<button type="button" class="mf-row${cur[k] ? ' set' : ''}" data-mf="${k}" aria-haspopup="dialog">
+    const rows = Object.keys(names).map((k) => `<button type="button" class="mf-row${cur[k] ? ' set' : ''}" data-mf="${k}" aria-haspopup="dialog">
       <span class="mf-l">${names[k]}</span><span class="mf-v">${LM.esc(cur[k] || '전체')}</span>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>`).join('');
+    const setList = Object.keys(names).map((k) => cur[k]).filter(Boolean);
+    /* 한 줄로 접어 두고(조건이 있으면 요약을 보인다), 누르면 4줄이 펼쳐진다 */
+    box.classList.toggle('open', mfOpen);
+    box.innerHTML = `<button type="button" class="mf-toggle${setList.length ? ' set' : ''}" data-mf-toggle aria-expanded="${mfOpen}">
+      <span class="mf-l">필터</span><span class="mf-v">${LM.esc(setList.length ? setList.join(' · ') : '전체')}</span>
+      <svg class="mf-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="mf-rows">${rows}</div>`;
   }
   function openSheet(k, src) {
     const names = { genre: '장르', scope: '범위', era: '시대', mood: '무드' };
@@ -72,7 +79,7 @@
       state.shown = PAGE; sync(); close();
     });
   }
-  LMS.onDoc('click', (e) => { const r = e.target.closest && e.target.closest('[data-mf]'); if (r) openSheet(r.dataset.mf, r); });
+  LMS.onDoc('click', (e) => { const tg = e.target.closest && e.target.closest('[data-mf-toggle]'); if (tg) { mfOpen = !mfOpen; paintMobile(); return; } const r = e.target.closest && e.target.closest('[data-mf]'); if (r) openSheet(r.dataset.mf, r); });
 
   function buildFilters() {
     const m = LM.meta || {};
