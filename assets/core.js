@@ -1252,6 +1252,61 @@
   /* 카탈로그가 도착하면(첫 화면 목록 → 전체) 마지막으로 듣던 곡을 되살린다. 미니 플레이어가 있는 화면에서만. */
   window.addEventListener('lm:data', () => { if (document.querySelector('.miniplayer')) L.player.restoreResume(); });
 
+  /* ---------------- 재생 연동 모션 · 카드 반응 ----------------
+     - 지금 재생 중인 곡의 카드/표지에 이퀄라이저 막대와 천천히 움직이는 구도(켄 번스)를 준다.
+     - 미니 플레이어 표지는 저음 세기에 맞춰 살짝 숨 쉰다(15fps, 재생 중·화면 보일 때만).
+     - 카드 위에서 포인터를 움직이면 표지 그림이 따라 미세하게 움직인다(마우스에만).
+     모션 줄이기 설정이면 모두 끈다. */
+  (function () {
+    const reduce = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const P = L.player;
+    const st = document.createElement('style'); st.id = 'lmNowStyle'; document.head.appendChild(st);
+    const q = (id) => String(id).replace(/["\\]/g, '\\$&');
+    function paintNow() {
+      const t = P.current, on = !!(t && P.playing !== false && P.audio && !P.audio.paused);
+      document.documentElement.dataset.playing = on ? '1' : '';
+      if (!t) { st.textContent = ''; return; }
+      const id = q(t.id);
+      st.textContent = `.card[data-id="${id}"] .art{outline:2px solid var(--accent);outline-offset:2px}`
+        + `.card[data-id="${id}"] .art::before{content:"";position:absolute;left:10px;bottom:10px;z-index:5;width:18px;height:14px;background:linear-gradient(var(--accent),var(--accent)) 0 100%/4px 100% no-repeat,linear-gradient(var(--accent),var(--accent)) 7px 100%/4px 100% no-repeat,linear-gradient(var(--accent),var(--accent)) 14px 100%/4px 100% no-repeat;border-radius:1px;pointer-events:none}`
+        + (on ? `@media (prefers-reduced-motion:no-preference){.card[data-id="${id}"] .art::before{animation:lm-eq .9s ease-in-out infinite alternate}.card[data-id="${id}"] .cover-art .cover-art-img,#bigcover .cover-art .cover-art-img{animation:lm-kb 16s ease-in-out infinite alternate}}` : '');
+    }
+    P.on('track', paintNow); P.on('state', paintNow);
+    window.addEventListener('lm:route', paintNow);
+    /* 저음에 맞춰 미니 플레이어 표지가 숨 쉰다 */
+    let raf = 0, last = 0;
+    function loop(ts) {
+      raf = 0;
+      const mp = document.querySelector('.miniplayer');
+      if (!P.analyser || !mp || document.hidden || reduce() || !P.audio || P.audio.paused) { if (mp) mp.style.setProperty('--lvl', '0'); return; }
+      raf = requestAnimationFrame(loop);
+      if (ts - last < 66) return;
+      last = ts;
+      try {
+        const buf = P._lvlBuf || (P._lvlBuf = new Uint8Array(P.analyser.frequencyBinCount));
+        P.analyser.getByteFrequencyData(buf);
+        let sum = 0; for (let i = 1; i < 9; i++) sum += buf[i];
+        mp.style.setProperty('--lvl', Math.min(1, sum / 8 / 255 * 1.4).toFixed(2));
+      } catch (e) { /* 분석기를 쓸 수 없음 */ }
+    }
+    P.on('state', () => { if (!raf) raf = requestAnimationFrame(loop); });
+    /* 카드 위 포인터를 따라 그림이 미세하게 움직인다 */
+    if (window.matchMedia && matchMedia('(hover:hover) and (pointer:fine)').matches) {
+      document.addEventListener('pointermove', (e) => {
+        if (reduce()) return;
+        const art = e.target && e.target.closest && e.target.closest('.card .art');
+        if (!art) return;
+        const r = art.getBoundingClientRect();
+        art.style.setProperty('--px', (((e.clientX - r.left) / r.width) * 2 - 1).toFixed(2));
+        art.style.setProperty('--py', (((e.clientY - r.top) / r.height) * 2 - 1).toFixed(2));
+      }, { passive: true });
+      document.addEventListener('pointerout', (e) => {
+        const art = e.target && e.target.closest && e.target.closest('.card .art');
+        if (art && !art.contains(e.relatedTarget)) { art.style.removeProperty('--px'); art.style.removeProperty('--py'); }
+      }, { passive: true });
+    }
+  })();
+
   /* ---------------- 비선호(👎) → 바로 다음 곡 ----------------
      플레이어 UI([data-lm-skip]: 메인 히어로·곡 플레이어·미니플레이어)의 👎 별로예요를 눌러
      지금 듣는 곡이 '새로' 비선호가 되면, 취향 기록을 남기면서 바로 다음 곡으로 넘어가 재생한다.

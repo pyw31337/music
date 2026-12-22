@@ -1598,3 +1598,23 @@ body.fs-open{overflow:hidden}
 
 .cover-credit{display:block;margin-top:6px;font-size:12px;line-height:1.5;color:var(--faint)}
 .cover-credit a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+
+/* ---- 인터랙션: 재생 연동 · 카드 반응 · 전환 · 스크롤 (모션 줄이기면 모두 끈다) ---- */
+@keyframes lm-eq{from{background-size:4px 30%,4px 90%,4px 55%}to{background-size:4px 95%,4px 35%,4px 100%}}
+@keyframes lm-kb{from{transform:translate(0,0) scale(1.0)}to{transform:translate(-2.5%,-2%) scale(1.09)}}
+@keyframes lm-rise{from{opacity:.0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
+.miniplayer{--lvl:0}
+.mp-art{transform:scale(calc(1 + var(--lvl,0) * .07));transition:transform .09s linear}
+@media (prefers-reduced-motion:reduce){.mp-art{transform:none}}
+@media (prefers-reduced-motion:no-preference){
+  .card .art{transition:transform .25s cubic-bezier(.2,.7,.2,1),box-shadow .25s}
+  .card:active .art{transform:scale(.975)}
+  .card:hover .art .cover-art .cover-art-img{transform:translate(calc(var(--px,0) * -2.2%),calc(var(--py,0) * -2.2%)) scale(1.07)}
+  .card .art .cover-art .cover-art-img{transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+  ::view-transition-group(lm-cover){animation-duration:.5s;animation-timing-function:cubic-bezier(.2,.7,.2,1)}
+  ::view-transition-old(lm-cover),::view-transition-new(lm-cover){height:100%;object-fit:cover}
+  @supports (animation-timeline:view()){
+    .card .art>.cover-art,.card .art>.cover-img,.card .art>.cover-gen{animation:lm-rise linear both;animation-timeline:view();animation-range:entry 0% entry 55%}
+  }
+}
+@media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
