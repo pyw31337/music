@@ -33,8 +33,9 @@
 
   function genreTile(g, desc, src, tone) {
     const n = counts[g] || 0;
-    const photo = tone === '현대';
-    const art = LM.artBlock && LM.artBlock('genre:' + g, { photo, moods: photo ? [] : ['저녁', '산책', '집중', '밤'].slice(g.length % 4, g.length % 4 + 1), cls: 'wide' });
+    const trad = tone === '국내' && KR_GENRES.findIndex((x) => x[0] === g) < 8;
+    const photo = !trad;
+    const art = LM.artBlock && LM.artBlock('genre:' + g, { photo, region: trad ? 'KR' : '', moods: photo ? [] : ['저녁', '산책', '집중', '밤'].slice(g.length % 4, g.length % 4 + 1), cls: 'wide' });
     return `<a class="genre-tile${art ? ' has-art' : ''}" href="explore.html?g=${encodeURIComponent(g)}">
       ${art ? `<span class="gt-art">${art}</span>` : ''}
       <span class="k">${tone} · ${LM.esc(src)}</span>
@@ -56,8 +57,8 @@
     $('#mdCount').textContent = LM.nf(md.length);
     $('#mdGenres').textContent = new Set(md.map((t) => t.genreKo)).size;
     $('#mdHours').textContent = Math.round(md.reduce((a, t) => a + (t.dur || 0), 0) / 3600) + 'h';
-    const heroArt = (sel, key, photo, moods) => { const el = document.querySelector(sel); if (!el || el.querySelector('.gh-art') || !LM.artBlock) return; const a = LM.artBlock(key, { photo, moods, cls: 'wide' }); if (a) el.insertAdjacentHTML('afterbegin', '<span class="gh-art" aria-hidden="true">' + a + '</span>'); };
-    heroArt('.genre-hero.kr', 'hero:kr', false, ['저녁']);
+    const heroArt = (sel, key, photo, moods, region) => { const el = document.querySelector(sel); if (!el || el.querySelector('.gh-art') || !LM.artBlock) return; const a = LM.artBlock(key, { photo, moods, region, cls: 'wide hero' }); if (a) el.insertAdjacentHTML('afterbegin', '<span class="gh-art" aria-hidden="true">' + a + '</span>'); };
+    heroArt('.genre-hero.kr', 'hero:kr', false, ['저녁'], 'KR');
     heroArt('.genre-hero.modern', 'hero:modern', true, []);
     $('#krGrid').innerHTML = KR_GENRES.map(([g, d, s]) => genreTile(g, d, s, '국내')).join('');
     $('#mdGrid').innerHTML = MD_GENRES.map(([g, d, s]) => genreTile(g, d, s, '현대')).join('');

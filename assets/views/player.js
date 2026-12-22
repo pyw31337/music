@@ -47,7 +47,8 @@
     $('#bigcover').dataset.tid = t.id;
     /* 큰 표지는 선명하게(사진은 큰 크기), 그리고 표지 색감이 번지는 배경 */
     const bi = document.querySelector('#bigcover .cover-art-img');
-    if (bi && /images\.pexels\.com/.test(bi.src)) bi.src = bi.src.replace(/([?&])w=\d+/, '$1w=1200');
+    const hi = bi && bi.closest('.cover-art') && bi.closest('.cover-art').dataset.hi;
+    if (hi && bi.src !== hi) { const im = new Image(); im.onload = () => { if (bi.isConnected) bi.src = hi; }; im.src = hi; }
     let amb = document.querySelector('#lm-view .pg-ambient');
     const asrc = (document.querySelector('#bigcover img') || {}).src;
     if (asrc) { if (!amb) { amb = document.createElement('div'); amb.className = 'pg-ambient'; amb.setAttribute('aria-hidden', 'true'); document.getElementById('lm-view').prepend(amb); } amb.style.backgroundImage = `url("${asrc}")`; }

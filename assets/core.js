@@ -158,21 +158,43 @@
     if (!t || !L.coverPool) return false;
     return !t.img || L.coverPool.repeat.has(t.img);
   };
+  /* 곡의 시대(연도) — 제목·id의 연도, 시대 낱말, 작곡가 순으로 짐작. 녹음 연도가 아니라 음악이 만들어진 때를 본다. */
+  const COMPOSER_YEAR = { machaut: 1350, josquin: 1500, palestrina: 1570, byrd: 1590, dowland: 1600, monteverdi: 1620, lully: 1680, purcell: 1690, pachelbel: 1690, corelli: 1700, vivaldi: 1725, bach: 1730, handel: 1730, telemann: 1730, couperin: 1715, scarlatti: 1740, rameau: 1740, gluck: 1770, haydn: 1780, boccherini: 1780, mozart: 1785, clementi: 1800, beethoven: 1810, field: 1820, schubert: 1825, paganini: 1825, rossini: 1825, weber: 1820, chopin: 1840, mendelssohn: 1840, berlioz: 1840, schumann: 1845, liszt: 1855, wagner: 1860, verdi: 1860, bizet: 1870, mussorgsky: 1875, brahms: 1875, tchaikovsky: 1880, grieg: 1880, 'saint-sa': 1880, dvo: 1890, dvorak: 1890, 'fauré': 1890, faure: 1890, albeniz: 1890, 'albéniz': 1890, 'rimsky': 1890, strauss: 1890, mahler: 1900, elgar: 1900, debussy: 1905, sibelius: 1905, joplin: 1905, satie: 1910, rachmaninoff: 1910, rachmaninov: 1910, ravel: 1915, schoenberg: 1920, stravinsky: 1920, 'villa-lobos': 1920, gershwin: 1930, prokofiev: 1930, bartok: 1930, 'bartók': 1930 };
+  L.eraYear = function (t) {
+    const txt = ((t.id || '') + ' ' + (t.title || '') + ' ' + (t.composer || '') + ' ' + (t.artist || '')).toLowerCase();
+    const y = txt.match(/\b(1[3-9]\d\d)\b/); if (y) return +y[1];
+    if (/medieval|gregorian/.test(txt)) return 1300;
+    if (/renaissance/.test(txt)) return 1550;
+    if (/baroque/.test(txt)) return 1700;
+    if (/early[- ]romantic/.test(txt)) return 1820;
+    if (/late[- ]romantic/.test(txt)) return 1890;
+    if (/romantic/.test(txt)) return 1850;
+    if (/classical[- ](era|period)|viennese/.test(txt)) return 1790;
+    if (/impression/.test(txt)) return 1900;
+    for (const k in COMPOSER_YEAR) if (txt.indexOf(k) >= 0) return COMPOSER_YEAR[k];
+    if (t.year && t.year < 1990) return t.year;
+    return null;
+  };
+  L.isEastTrack = function (t) {
+    return t.region === 'KR' || /korean|gugak|traditional/i.test(t.genre || '') || t.era === '전통' || /국악|민요|판소리/.test(t.genreKo || '');
+  };
   L.artFor = function (t) {
     const P = L.coverPool; if (!P || !t) return null;
     const h = hash32(t.id || t.title || '');
-    const photo = PHOTO_GENRES.test((t.genre || '') + ' ' + (t.genreKo || '')) || (t.source_type === 'ai');
+    const east = L.isEastTrack(t);
+    const photo = !east && (PHOTO_GENRES.test((t.genre || '') + ' ' + (t.genreKo || '')) || (t.source_type === 'ai' && !/classical|클래식/i.test((t.genre || '') + ' ' + (t.genreKo || ''))));
     let pool = photo ? P.photo : P.art;
-    if (!pool.length) pool = P.items;
     if (!photo) {
+      /* 지역: 국악은 동아시아 그림, 그 밖은 서양 그림만 — 곡과 어울리지 않는 문화권 그림은 쓰지 않는다 */
+      const rr = pool.filter((x) => x.r === (east ? 'e' : 'w')); if (rr.length) pool = rr;
+      /* 시대: 곡과 가까운 작품부터, 모자라면 범위를 넓힌다 */
+      const ey = east ? null : L.eraYear(t);
+      if (ey) { for (const w of [40, 80, 150]) { const near = pool.filter((x) => x.y && Math.abs(x.y - ey) <= w); if (near.length >= 8) { pool = near; break; } } }
       const mood = (t.moods && t.moods[0]) || '';   // 분석 파일이 늦게 오면 표지가 바뀌므로 카탈로그 무드만 쓴다
       const themes = MOOD_THEME[mood];
-      if (themes) { const m = pool.filter((x) => (x.themes || []).some((k) => themes.indexOf(k) >= 0)); if (m.length >= 8) pool = m; }
-      if (t.year) {   // 곡의 시대와 가까운 작품을 앞세운다(작품 연도가 있는 것만)
-        const near = pool.filter((x) => x.y && Math.abs(x.y - t.year) <= 120);
-        if (near.length >= 6) pool = near;
-      }
+      if (themes) { const m = pool.filter((x) => (x.themes || []).some((k) => themes.indexOf(k) >= 0)); if (m.length >= 6) pool = m; }
     }
+    if (!pool.length) pool = P.items;
     const a = pool[h % pool.length];
     const g = hash32('crop' + (t.id || ''));
     /* 정사각 창을 그림 안(내용이 있는 범위)에서 곡마다 다르게 잡는다 */
@@ -189,13 +211,15 @@
     const a = r.a;
     const tip = L.esc('표지 이미지: ' + a.t + ' — ' + a.a + (a.m ? ' · ' + a.m : '') + ' (곡 분위기에 맞춘 이미지이며 실제 앨범 표지가 아닙니다)');
     const wide = /\bwide\b/.test(extraClass || '');
-    const im = `<img class="cover-art-img" src="${L.esc(a.th)}" alt="" loading="lazy" decoding="async" data-gen="1">`;
-    return `<span class="cover-art ${extraClass || ''}" data-art-id="${L.esc(a.id)}" data-tid="${L.esc(t.id || '')}" title="${tip}" style="--iw:${r.iw.toFixed(1)}%;--ih:${r.ih.toFixed(1)}%;--il:${r.il.toFixed(1)}%;--it:${r.it.toFixed(1)}%">${wide ? '<span class="stage">' + im + '</span>' : im}</span>`;
+    const big = /\bhero\b/.test(extraClass || '');
+    const src = big ? (a.hi || a.th).replace(/([?&])w=\d+/, '$1w=1000') : a.th;
+    const im = `<img class="cover-art-img" src="${L.esc(src)}" alt="" loading="lazy" decoding="async" data-gen="1">`;
+    return `<span class="cover-art ${extraClass || ''}" data-art-id="${L.esc(a.id)}" data-hi="${L.esc(a.hi || (a.k === 'photo' ? a.th.replace(/([?&])w=\d+/, '$1w=1200') : ''))}" data-tid="${L.esc(t.id || '')}" title="${tip}" style="--iw:${r.iw.toFixed(1)}%;--ih:${r.ih.toFixed(1)}%;--il:${r.il.toFixed(1)}%;--it:${r.it.toFixed(1)}%">${im}</span>`;
   };
   /* 곡이 아닌 곳(장르 타일·머리 배경 등)에 쓰는 그림 — key 가 같으면 항상 같은 그림. opts: { photo, moods, cls } */
   L.artBlock = function (key, opts) {
     const o = opts || {};
-    const fake = { id: 'k:' + key, moods: o.moods || [], genre: o.photo ? 'electronic' : '', year: o.year || 0 };
+    const fake = { id: 'k:' + key, moods: o.moods || [], genre: o.photo ? 'electronic' : 'classical', region: o.region || '', year: 0 };
     return L.artCover(fake, o.cls || '');
   };
   /* 곡 상세 등에 쓰는 한 줄 출처 */
@@ -203,7 +227,7 @@
     if (!L.needsArt(t)) return null;
     const r = L.artFor(t); if (!r) return null;
     const a = r.a;
-    return { title: a.t, artist: a.a, museum: a.m, license: a.lic, url: 'https://pyw31337.github.io/art/w/' + encodeURIComponent(a.id) + '.html' };
+    return { title: a.t, artist: a.a, museum: a.m, license: a.lic, url: a.u || ('https://pyw31337.github.io/art/w/' + encodeURIComponent(a.id) + '.html') };
   };
   L.cover = function (t, extraClass) {
     if (!t) return '';
