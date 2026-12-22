@@ -33,6 +33,8 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
+from track_cleanup import clean_track
+
 DATA = Path(__file__).resolve().parent.parent / "data"
 CATALOG = DATA / "playable_catalog.json.gz"
 STATE = DATA / "playable_state.json"
@@ -766,10 +768,17 @@ def merge_curation(tracks: list[dict]) -> list[dict]:
     return tracks
 
 
+_COMPOSER_INDEX: tuple[dict, dict] = ({}, {})
+
+
 def normalize_tracks(tracks: list[dict]) -> list[dict]:
-    """카탈로그 전체에 규칙을 소급 적용한다 — 장르 재계산·연대 재계산·중복 제거."""
+    """카탈로그 전체에 규칙을 소급 적용한다 — 장르 재계산·연대 재계산·중복 제거·곡 정보 정리.
+
+    매일 도는 수집이 기존 곡을 다시 합치므로, 정리 규칙(scripts/track_cleanup.py)도 여기서 매번 적용해
+    한 번 고친 제목·작곡가가 되돌아가지 않게 한다(결정적·멱등)."""
     out, seen = [], {}
     for t in tracks:
+        clean_track(t, _COMPOSER_INDEX[0], _COMPOSER_INDEX[1], AMBIGUOUS_SURNAMES, PERFORMER_LIKE, anachronistic)
         subs = split_subjects([s for s in (t.get("subject") or "").split(",") if s.strip()])
         if subs:
             t["subject"] = ", ".join(dict.fromkeys(subs))[:120]
@@ -800,7 +809,7 @@ def normalize_tracks(tracks: list[dict]) -> list[dict]:
                 t["artist"] = artist.title()
         if len(title) < 2 or HASH_TITLE.match(title):
             continue
-        key = (re.sub(r"[^\w가-힣]", "", title.lower()), re.sub(r"[^\w가-힣]", "", (t.get("artist") or "").lower())[:24])
+        key = (re.sub(r"[^\w가-힣]", "", title.lower()), re.sub(r"[^\w가-힣]", "", (t.get("artistRaw") or t.get("artist") or "").lower())[:24])
         prev = seen.get(key)
         if prev:
             # 같은 곡이면 다운로드가 많은(먼저 수집된) 쪽을 남긴다
@@ -919,6 +928,8 @@ def main() -> int:
     seen = set(state.get("seen") or [])
 
     comp_full, comp_surname = build_composer_index(Path(args.openopus))
+    global _COMPOSER_INDEX
+    _COMPOSER_INDEX = (comp_full, comp_surname)
     _BIRTH.update(load_birth_years(Path(args.openopus)))
     sources = [s for s in SOURCES if not args.sources or s["key"] in args.sources.split(",")]
     stats = Counter()
