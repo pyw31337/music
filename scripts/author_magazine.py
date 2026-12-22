@@ -381,6 +381,12 @@ def build():
             shellac[:6] + kevin[:4], "자유 음악의 지도"),
     ]
 
+    # 추가 원고 13편(18~30번째) + 자동 생성 글(매일 누적)
+    from magazine_more import more_articles
+    from magazine_auto import auto_articles
+    articles += more_articles(art, sel, ids, tracks, g)
+    articles += auto_articles(tracks, by_id, quality, date.today())
+
     for a in articles:
         if a["id"] in EXTRA:
             a["body"] = a["body"][:-1] + EXTRA[a["id"]] + a["body"][-1:]

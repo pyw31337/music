@@ -65,7 +65,7 @@ python3 scripts/collect_gugak.py --refresh
 python3 scripts/author_magazine.py
 ```
 
-- 17편의 원고를 현재 카탈로그의 곡과 다시 연결해 `data/magazine.json`을 씁니다. 곡이 사라지면 글의 선반에서 자동으로 빠집니다.
+- 원고 30편(`author_magazine.py` 17편 + `magazine_more.py` 13편)을 현재 카탈로그의 곡과 다시 연결하고, `magazine_auto.py`가 하루 한 편씩 카탈로그 실측 기반 글(새 곡·작곡가·아티스트·연대·장르)을 `data/magazine_auto.json`에 쌓아 `data/magazine.json`을 씁니다. 주제는 한 번 쓰면 다시 쓰지 않으며, 쓸 주제가 없는 날은 글을 만들지 않습니다. 곡이 사라지면 글의 선반에서 자동으로 빠집니다.
 
 ### `scripts/recredit.py` — 순환 점검
 
