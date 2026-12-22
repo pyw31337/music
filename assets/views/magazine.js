@@ -51,7 +51,7 @@
           <div class="bottom"><span>약 ${a.minutes}분 · 곡 ${a.tracks.length}개</span><span class="playmini">${LM.esc(a.kicker.split(' · ')[0])} →</span></div>
         </a>`).join('') || '<p class="empty" style="grid-column:1/-1">이 분류의 글이 아직 없습니다.</p>'}
       </div>
-      ${all.length > shown ? `<div style="text-align:center;margin:28px 0 8px"><button type="button" id="moreMag" style="font-size:13px;font-weight:700;border:1px solid var(--ink);border-radius:999px;padding:9px 22px">더 보기 · ${all.length - shown}편 남음</button></div>` : ''}
+      ${all.length > shown ? `<div style="text-align:center;margin:28px 0 8px"><button type="button" id="moreMag" style="font-size:13px;font-weight:700;border:1px solid var(--ink);border-radius:999px;height:36px;padding:0 24px">더 보기 · ${all.length - shown}편 남음</button></div>` : ''}
     `;
     document.title = cat === '전체' ? '읽을거리 — 렛츠뮤직 매거진' : cat + ' — 렛츠뮤직 읽을거리';
     LMS.$$('#cats button').forEach((b) => b.addEventListener('click', () => renderIndex(b.dataset.cat)));

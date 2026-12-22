@@ -37,7 +37,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); 
 .hx { height: 60vh; min-height: 400px; background: linear-gradient(135deg, #2F5E5F, #5B9A9B); color: #fff; display: flex; align-items: center; padding: 0 var(--gutter); }
 .hc h1 { font-family: var(--font-serif); font-size: clamp(36px, 5vw, 56px); font-weight: 600; letter-spacing: -0.04em; line-height: 1.2; }
 .ey { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 12px; }
-.btn { display: inline-flex; align-items: center; height: 48px; padding: 0 24px; border-radius: 999px; font-weight: 700; background: #fff; color: var(--ink); margin-top: 20px; }
+.btn { display: inline-flex; align-items: center; height: var(--lds-btn-h, 40px); padding: 0 24px; border-radius: 999px; font-weight: 700; background: #fff; color: var(--ink); margin-top: 20px; }
 
 .sec { padding-top: var(--sec-gap); }
 .sh h2 { font-family: var(--font-serif); font-size: 34px; font-weight: 600; }
