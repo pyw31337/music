@@ -108,12 +108,15 @@ def main():
                     boxes[i] = b
         BOXES.write_text(json.dumps(boxes, separators=(",", ":"), sort_keys=True))
     pool = sorted((v for v in cand if v["id"] in boxes), key=lambda v: v["id"])
+    curp = D / "cover_photo_curated.json"   # 사진은 렛츠아트 사진 자료에서 고른 것(Pexels·NASA)을 쓴다 — build_cover_photo_pool.py
+    if curp.exists():
+        pool = [v for v in pool if v["k"] != "photo"] + json.loads(curp.read_text(encoding="utf-8"))["items"]
     cur = D / "cover_art_curated.json"   # 렛츠아트 카탈로그에서 골라 둔 그림(지역·연도·큰 그림 주소 포함) — build_cover_art_pool.py
     if cur.exists():
         pool.extend(json.loads(cur.read_text(encoding="utf-8"))["items"])
     pool.sort(key=lambda v: v["id"])
     for v in pool:
-        if "r" in v:
+        if "r" in v or "hi" in v:
             continue
         v["w"], v["h"] = dims[v["id"]]
         v["c"] = boxes[v["id"]]
@@ -122,6 +125,20 @@ def main():
     cat = json.load(gzip.open(D / "playable_catalog.json.gz"))["tracks"]
     cnt = collections.Counter(t["img"] for t in cat if t.get("img"))
     repeat = sorted(u for u, n in cnt.items() if n >= REPEAT_MIN)
+    for v in pool:   # 파일 크기를 줄이려고 곧 되살릴 수 있는 값은 뺀다(assets/core.js loadCoverPool 이 되돌린다)
+        if v.get("c") == [0, 0, 100, 100]:
+            v.pop("c")
+        pre = v["id"].split("_")[0]
+        if pre == "px" and "hi" in v:
+            for k in ("hi", "u", "lic", "m"):
+                v.pop(k, None)
+            n = v["id"][3:]
+            if v["th"] == "https://images.pexels.com/photos/%s/pexels-photo-%s.jpeg?auto=compress&cs=tinysrgb&w=480" % (n, n):
+                v.pop("th")
+        elif v["k"] == "art" and v.get("lic") == LIC["open"]:
+            v.pop("lic")
+            if pre in ("met", "cma"):
+                v.pop("m", None)
     out = {"version": 1, "counts": {"art": sum(v["k"] == "art" for v in pool), "photo": sum(v["k"] == "photo" for v in pool)},
            "repeatImgs": repeat, "items": pool}
     (D / "cover_pool.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
