@@ -1904,3 +1904,49 @@ body.has-miniplayer{padding-bottom:calc(var(--mp-h,82px) + 24px)!important}
 .mixcard.cover-touch-open .mix-play{opacity:1;pointer-events:auto}
 .card:focus-within .art .play,.card.cover-touch-open .art .play{visibility:visible;transform:translate(-50%,-50%)}
 @media (hover:hover){.card:hover .art .play{visibility:visible}}
+
+/* ─────────────────────────────────────────────────────────────
+   모바일 퍼스트 고도화 (320px 가로 넘침 0px · ⓘ 인라인 · 1줄 접힘 필터)
+   ───────────────────────────────────────────────────────────── */
+html,body{overflow-x:clip}
+
+/* 숨겨진 ⓘ 툴팁(::after)이 scrollWidth를 늘리지 않도록 기본 display:none 처리 */
+.lm-info::after{display:none}
+.lm-info:hover::after,.lm-info:focus-visible::after,.lm-info.tip-open::after{display:block}
+
+/* 플레이어 배경 앰비언트가 뷰포트 좌우를 넘지 않도록 고정 */
+.pg-ambient{inset:0 0 auto 0;transform:none}
+
+/* 320~480px 플레이어 컨트롤 바: 모든 버튼(👍👎·이전·재생·다음·담기·목록·파형)이 1줄 안에 넘침 없이 정렬 */
+@media (max-width:480px){
+  .controls{display:flex;align-items:center;justify-content:space-between;gap:4px;width:100%;max-width:100%}
+  .ctr-side{flex:0 1 auto;min-width:0;gap:2px}
+  .ctr-side.left{justify-content:flex-start}
+  .ctr-side.right{justify-content:flex-end}
+  .ctr-main{flex:0 0 auto;gap:3px}
+  .ctr-main .pbtn{width:44px;height:44px}
+  .ctr-main .skip{width:28px;height:28px}
+  .ctr-side .mp-ic{width:28px;height:28px}
+  .ctr-side .mp-ic svg{width:16px;height:16px}
+  .controls .lauth-slot .lauth-like.big,.controls .lauth-re.big .lauth-re-b{width:28px;height:28px}
+  .controls .lauth-slot .lauth-like.big .lauth-i,.controls .lauth-re.big .lauth-re-b .lauth-i{width:16px;height:16px}
+  .ctr-side .vizpick{margin-left:0}
+  .ctr-side .vz-toggle{width:28px;min-width:28px;height:28px;padding:0;border-radius:50%}
+  .ctr-side .vz-toggle .vz-caret{display:none}
+
+  /* 플레이리스트 카드 4버튼(재생·내 목록에·액자·공유) 잘림 방지 2×2 배치 */
+  .plcard .acts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .plcard .acts button,.plcard .acts a{height:36px;padding:0 10px}
+}
+
+/* ≤767px 모바일 축약: 읽을거리 1줄 접힘 필터, 수집 현황 2열 컴팩트 KPI, 장르 헤더 축약 */
+.mag-mfilter{display:none}
+@media (max-width:767px){
+  .magcats{display:none}
+  .mag-mfilter{display:flex;margin:10px 0 14px}
+  .statgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .stat{padding:14px 12px}
+  .stat .v{font-size:24px;word-break:keep-all}
+  .genre-hero{padding:20px 18px}
+  .genre-hero .gstats{gap:16px}
+}
