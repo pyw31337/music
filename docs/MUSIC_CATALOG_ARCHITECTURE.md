@@ -17,7 +17,7 @@
 
 | 출처 | 사용 목적 | 운영 조건 |
 | --- | --- | --- |
-| Internet Archive | 퍼블릭 도메인·명시적 CC 녹음 검색과 원본 스트리밍 | 신규 자동 수집은 PD, CC0, CC BY, CC BY-SA만 허용한다. 라이선스 누락·NC·ND는 원본 페이지 링크와 검토 대기 상태만 제공한다. 항목 메타데이터의 license URL도 제공자가 입력한 값이므로 상세 페이지를 확인한다. |
+| Internet Archive | 퍼블릭 도메인·명시적 CC 녹음 검색과 원본 스트리밍 | 신규 자동 수집은 PD, CC0, CC BY, CC BY-SA를 기본으로 하고, NC·ND는 비상업 전용 소스와 `data/license_policy.json` 스위치로만 받는다. 라이선스 누락은 원본 페이지 링크와 검토 대기 상태만 제공한다. 항목 메타데이터의 license URL도 제공자가 입력한 값이므로 상세 페이지를 확인한다. |
 | Open Opus | 클래식 작품·작곡가 메타데이터 | API 프로젝트는 데이터를 public domain으로 안내한다. 현재 메타데이터 전용. 녹음 파일 제공자로 간주하지 않는다. |
 | Wikidata | 작곡가·연주자 QID, 한국어 라벨, 작품 관계 | 구조화 데이터는 CC0다. 한국어 label을 쓰되 QID 이름 일치가 확인된 레코드만 자동 연결한다. Wikidata는 음원 공급원이 아니다. |
 | MusicBrainz | 앨범·발매·트랙·인물 관계 식별 | core data는 CC0, supplementary data는 CC BY-NC-SA 3.0이다. core와 부가 필드를 분리할 수 있을 때만 검토한다. API는 초당 평균 1건 제한과 분산된 요청을 지킨다. |

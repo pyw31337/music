@@ -9,7 +9,8 @@ HTTP Range 요청으로 재생 가능 여부를 검증한 카탈로그를 만든
 원칙
 - 재생 가능(`stream` 확정 + 검증) 음원만 `data/playable_catalog.json.gz`에 들어간다.
 - 비음악(설교·라디오·인터뷰·팟캐스트·해시 문자열)은 수집 단계에서 제외한다.
-- 라이선스는 PD / CC0 / CC BY / CC BY-SA 만 통과. NC·ND·불명은 제외.
+- 라이선스는 PD / CC0 / CC BY / CC BY-SA 가 기본. 비상업(NC)·변경금지(ND) 곡은 전용 소스(`"restricted": True`)로만
+  받아 `nc`/`nd` 표시를 달고, `data/license_policy.json` 하나로 끄거나 상한을 바꾼다. 라이선스 불명은 제외.
 - 이미지는 archive.org 아이템 이미지(78회전 레이블 스캔·앨범 아트)를 쓰고,
   실패하면 화면에서 타이포 표지로 폴백한다(깨진 <img> 0건).
 - 매일 실행하면 커서(page)를 이어받아 새 음원을 조금씩 더 검증·복구한다.
@@ -40,10 +41,12 @@ CATALOG = DATA / "playable_catalog.json.gz"
 STATE = DATA / "playable_state.json"
 CURATION = DATA / "curation.json"
 FEATURED = DATA / "featured.json"
+LICENSE_POLICY = DATA / "license_policy.json"
 UA = "letsmusic-catalog/1.0 (personal public-domain music archive; +https://pyw31337.github.io/music/)"
 
 # ---------------------------------------------------------------- 소스 정의
 # weight: 한 번 실행에서 페이지를 몇 장까지 볼지. 매일 커서를 이어받는다.
+RESTRICTED_QUERY = "(licenseurl:*by-nc* OR licenseurl:*by-nd*)"
 SOURCES = [
     {
         "key": "78rpm-pd",
@@ -160,6 +163,26 @@ SOURCES = [
         "query": 'collection:netlabels AND mediatype:audio AND (subject:cinematic OR subject:\"film score\" OR subject:soundtrack OR subject:score)',
         "pages": 5, "rows": 100, "rights": "license-field", "scene": "현대",
     },
+    # ---- 비상업(NC)·변경금지(ND) 조건 — 비상업으로 운영하는 동안만 싣는다 (license_policy.json) ----
+    {
+        "key": "cc-nc-korea",
+        "label": "Internet Archive · 넷레이블 (비상업 CC)",
+        "query": 'collection:netlabels AND mediatype:audio AND (korea OR korean OR seoul) AND ' + RESTRICTED_QUERY,
+        "pages": 1, "rows": 100, "rights": "license-field", "scene": "현대", "restricted": True,
+    },
+    {
+        "key": "cc-nc-ai",
+        "label": "Internet Archive · AI 음악 (비상업 CC)",
+        # 'suno' 만 찾으면 힌디어 '들어라'가 섞인다 — AI 음악임을 밝힌 말만 쓴다
+        "query": 'mediatype:audio AND subject:("ai music" OR "suno ai" OR "ai generated music" OR "ai-generated music") AND ' + RESTRICTED_QUERY,
+        "pages": 1, "rows": 100, "rights": "license-field", "scene": "현대", "restricted": True, "source_type": "ai",
+    },
+    {
+        "key": "cc-nc-netlabels",
+        "label": "Internet Archive · 넷레이블 (비상업 CC)",
+        "query": 'collection:netlabels AND mediatype:audio AND ' + RESTRICTED_QUERY,
+        "pages": 3, "rows": 100, "rights": "license-field", "scene": "현대", "restricted": True,
+    },
 ]
 
 # 비음악 — 메타데이터 어느 필드에든 있으면 제외
@@ -188,6 +211,39 @@ LICENSE_OK = [
     (re.compile(r"licenses/by/", re.I), "CC BY", "크리에이티브 커먼즈 저작자표시"),
 ]
 LICENSE_BAD = re.compile(r"by-nc|by-nd|/nc/|/nd/|sampling|devnations", re.I)
+# NC·ND 계열 — 'by-nd-nc'처럼 옛 순서로 적힌 주소도 같은 이름으로 모은다
+RESTRICTED_RX = re.compile(r"creativecommons\.org/licenses/(by(?:-(?:nc|nd|sa))+)/\d", re.I)
+RESTRICTED_KO = {"NC": "비영리", "ND": "변경금지", "SA": "동일조건변경허락"}
+ADULT = re.compile(r"\b(porn\w*|xxx|hentai)\b", re.I)
+VARIOUS = re.compile(r"^(v\.?/?a\.?|various(\s+artists?)?|compilation|unknown)$", re.I)
+
+
+def restricted_license(url: str) -> tuple[str, str] | None:
+    """NC·ND 라이선스 주소 → (표기, 한글 이름). 그 밖의 라이선스는 None."""
+    m = RESTRICTED_RX.search(url or "")
+    parts = set(m.group(1).upper().split("-")) if m else set()
+    if not parts & {"NC", "ND"}:
+        return None
+    use = [p for p in ("NC", "ND", "SA") if p in parts]
+    return "CC BY-" + "-".join(use), "저작자표시-" + "-".join(RESTRICTED_KO[p] for p in use)
+
+
+def load_policy() -> dict:
+    """비상업 곡 스위치. 파일이 없거나 깨지면 싣지 않는 쪽(안전한 쪽)으로 읽는다."""
+    try:
+        p = json.loads(LICENSE_POLICY.read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        p = {}
+    return {"allow_nc": p.get("allow_nc") is True, "allow_nd": p.get("allow_nd") is True,
+            "max_restricted_tracks": int(p.get("max_restricted_tracks") or 0)}
+
+
+def is_restricted(t: dict) -> bool:
+    return bool(t.get("nc") or t.get("nd"))
+
+
+def policy_allows(t: dict, policy: dict) -> bool:
+    return (not t.get("nc") or policy["allow_nc"]) and (not t.get("nd") or policy["allow_nd"])
 
 # 장르
 GENRE_MAP = {
@@ -651,9 +707,23 @@ def process_item(doc: dict, src: dict, comp_full: dict, comp_surname: dict) -> t
         if m:
             year = int(m.group(1))
             break
-    lic = license_of(md, src["rights"], year)
+    lic_url = clean(md.get("licenseurl"))
+    if src.get("restricted"):
+        lic = restricted_license(lic_url)
+        if ADULT.search(" ".join([title, *subjects])):
+            return [], "nonmusic"
+    else:
+        lic = license_of(md, src["rights"], year)
     if not lic:
         return [], "license"
+    flags = {}
+    if src.get("restricted"):
+        flags = {"nc": "NC" in lic[0], "nd": "ND" in lic[0], "licUrl": re.sub(r"^http:", "https:", lic_url)}
+        flags = {k: v for k, v in flags.items() if v}
+        if not policy_allows(flags, load_policy()):
+            return [], "license"
+    if src.get("source_type"):
+        flags["source_type"] = src["source_type"]
     g = genre_of(subjects, title) or default_genre(src["key"])
     genre_ko, genre_fam = g
 
@@ -667,6 +737,10 @@ def process_item(doc: dict, src: dict, comp_full: dict, comp_surname: dict) -> t
     composer, composer_creator = find_composer(creators, title, comp_full, comp_surname)
     performers = [c for c in creators if c != composer_creator]
     performer = " · ".join(performers[:2]) if performers else (clean(md.get("publisher")) or clean(md.get("album")) or "")
+    # 새로 받는 비상업 곡만: 기획 단체 이름이 아니라 곡마다 적힌 연주자를 쓴다(기존 곡 표기는 그대로)
+    per_file_artist = bool(src.get("restricted")) and (
+        not creators or bool(VARIOUS.match(performer.strip()))
+        or len({f["artist"].lower() for f in candidates if f.get("artist")}) >= 3)
     publisher = clean(md.get("publisher"))
     img = cover_of(ident, files_all)
     # archive.org의 /download 리다이렉트는 일부 네트워크에서 미디어 요청이 멈춘다.
@@ -700,7 +774,8 @@ def process_item(doc: dict, src: dict, comp_full: dict, comp_surname: dict) -> t
         rec = {
             "id": tid,
             "title": track_title,
-            "artist": performer,
+            # 여러 연주자 음반은 파일에 적힌 연주자를 쓴다 — 저작자 표시는 라이선스의 조건이다
+            "artist": f["artist"] if f.get("artist") and per_file_artist else performer,
             "composer": composer,
             "creators": creators[:6],
             "year": year,
@@ -725,6 +800,7 @@ def process_item(doc: dict, src: dict, comp_full: dict, comp_surname: dict) -> t
             "pop": int(doc.get("downloads") or 0),
             "added": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
         }
+        rec.update(flags)
         out.append(rec)
     return out, ("ok" if out else "verify-fail")
 
@@ -790,7 +866,10 @@ def normalize_tracks(tracks: list[dict]) -> list[dict]:
     매일 도는 수집이 기존 곡을 다시 합치므로, 정리 규칙(scripts/track_cleanup.py)도 여기서 매번 적용해
     한 번 고친 제목·작곡가가 되돌아가지 않게 한다(결정적·멱등)."""
     out, seen = [], {}
+    policy = load_policy()
     for t in tracks:
+        if not policy_allows(t, policy):
+            continue
         clean_track(t, _COMPOSER_INDEX[0], _COMPOSER_INDEX[1], AMBIGUOUS_SURNAMES, PERFORMER_LIKE, anachronistic)
         subs = split_subjects([s for s in (t.get("subject") or "").split(",") if s.strip()])
         if subs:
@@ -825,8 +904,8 @@ def normalize_tracks(tracks: list[dict]) -> list[dict]:
         key = (re.sub(r"[^\w가-힣]", "", title.lower()), re.sub(r"[^\w가-힣]", "", (t.get("artistRaw") or t.get("artist") or "").lower())[:24])
         prev = seen.get(key)
         if prev:
-            # 같은 곡이면 다운로드가 많은(먼저 수집된) 쪽을 남긴다
-            if (t.get("pop") or 0) > (prev.get("pop") or 0):
+            # 같은 곡이면 조건이 덜한 라이선스, 그다음 다운로드가 많은(먼저 수집된) 쪽을 남긴다
+            if (not is_restricted(t), t.get("pop") or 0) > (not is_restricted(prev), prev.get("pop") or 0):
                 out[out.index(prev)] = t
                 seen[key] = t
             continue
@@ -862,7 +941,7 @@ def build_meta(tracks: list[dict], picked_at: str) -> dict:  # noqa: C901
         "genres": [[k, v] for k, v in sorted(by_genre.items(), key=lambda x: -x[1])],
         "decades": [[k, v] for k, v in sorted(by_year.items())],
         "moods": [[k, v] for k, v in moods.most_common(8)],
-        "licenses": cnt("lic", 8),
+        "licenses": cnt("lic", 14),
         "eras": cnt("era", 10),
         "topComposers": [[k, v] for k, v in composers.most_common(18)],
         "totalSeconds": round(sum(t.get("dur") or 0 for t in tracks)),
@@ -946,6 +1025,15 @@ def main() -> int:
     _BIRTH.update(load_birth_years(Path(args.openopus)))
     sources = [s for s in SOURCES if not args.sources or s["key"] in args.sources.split(",")]
     stats = Counter()
+    # 비상업 곡은 예전에 라이선스 때문에 거른 아이템이라 `seen` 에 이미 들어 있다 — 본 목록을 따로 둔다
+    policy = load_policy()
+    seen_restricted = set(state.get("seen_restricted") or [])
+    if not (policy["allow_nc"] and policy["allow_nd"]):
+        # 껐다 다시 켜면 빠졌던 곡을 처음부터 다시 받을 수 있게 비운다
+        seen_restricted = set()
+        for s in SOURCES:
+            if s.get("restricted"):
+                state["cursors"].pop(s["key"], None)
 
     def checkpoint() -> None:
         """페이지 단위 중간 저장 — 긴 백필이 중단되어도 진행을 잃지 않는다."""
@@ -959,17 +1047,25 @@ def main() -> int:
             json.dump({"meta": meta_s, "tracks": tl}, fh, ensure_ascii=False, separators=(",", ":"))
         tmp.replace(CATALOG)
         state["seen"] = sorted(seen)[-400000:]
+        state["seen_restricted"] = sorted(seen_restricted)
         STATE.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
 
     for src in ([] if args.skip_collect else sources):
+        restricted = bool(src.get("restricted"))
+        if restricted and not (policy["allow_nc"] or policy["allow_nd"]):
+            continue
+        src_seen = seen_restricted if restricted else seen
         pages = args.pages or src["pages"]
         start = int(state["cursors"].get(src["key"], 1))
         log(f"[{src['key']}] pages {start}..{start + pages - 1} — {src['label']}")
+        reached = False
         for page in ([1] + list(range(start, start + pages)) if start > 1 else range(start, start + pages)):
+            if restricted and sum(map(is_restricted, tracks.values())) >= policy["max_restricted_tracks"]:
+                log("  비상업 곡 상한에 닿아 멈춤"); reached = True; break
             docs = search(src, page)
             if not docs and docs is not None: state["cursors"][src["key"]] = 1; break
               
-            todo = [d for d in (docs or []) if d.get("identifier") and d["identifier"] not in seen]
+            todo = [d for d in (docs or []) if d.get("identifier") and d["identifier"] not in src_seen]
             stats["candidates"] += len(todo); why = "none"
             with cf.ThreadPoolExecutor(max_workers=10) as ex:
                 futs = {ex.submit(process_item, d, src, comp_full, comp_surname): d for d in todo}
@@ -979,7 +1075,7 @@ def main() -> int:
                         recs, why = fut.result()
                     except Exception as e:  # noqa: BLE001
                         recs, why = [], "error:" + type(e).__name__
-                    seen.add(d["identifier"])
+                    src_seen.add(d["identifier"])
                     stats[why] += 1
                     for r in recs:
                         if r["id"] not in tracks:
@@ -990,6 +1086,8 @@ def main() -> int:
             checkpoint()
             log(f"  page {page}: +{stats['added']} total {len(tracks)} ({why})")
             time.sleep(0.25)
+        if reached:
+            continue  # 커서는 마지막으로 끝낸 페이지에 둔다
         state["cursors"][src["key"]] = 1 if state["cursors"].get(src["key"]) == 1 and start > 1 else start + pages
 
     tracks_list = merge_curation(normalize_tracks(list(tracks.values())))
@@ -1020,6 +1118,7 @@ def main() -> int:
                                    ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
     state["seen"] = sorted(seen)[-400000:]
+    state["seen_restricted"] = sorted(seen_restricted)
     state.setdefault("runs", []).append({"at": now, "added": stats["added"], "total": len(tracks_list)})
     state["runs"] = state["runs"][-60:]
     STATE.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")

@@ -48,6 +48,7 @@
 - `data/modern_catalog.json.gz` — 현대음악·국내 앨범(Kevin MacLeod·Musopen·가리온·거리의 시인들·파란노을·Huremic)
 - `data/gugak_catalog.json.gz` — 국립국악원 국악디지털음원 악구(민요·판소리·산조·정악)
 - `data/ai_catalog.json.gz` — 외부 CC0 AI 음원(Open Lo-Fi 166곡 + Internet Archive의 CC0 AI 컬렉션 860곡). `scripts/collect_ai_music.py`가 수집·검증하고, 다른 보조 카탈로그처럼 본 카탈로그에 합쳐진다
+- `data/license_policy.json` — 비상업(NC)·변경금지(ND) 곡 스위치와 상한. 수익이 생기면 `allow_nc`를 끄고 `python3 scripts/build_playable.py --skip-collect`를 실행하면 해당 곡이 한 번에 빠진다
 - `data/ai_openlofi.json` — Open Lo-Fi 166곡의 제목·길이·카테고리와 라이선스 근거
 - `data/ai_sources.json` — AI 음원 출처·라이선스·아이템별 수록/제외 기록(사람이 읽는 근거)
 - `data/ai_state.json` — AI 수집 커서·재생 검증 이력(매일 증분 확인용)
@@ -65,7 +66,7 @@ AI 생성 음원도 **별도 메뉴·채널 없이** 같은 카탈로그 안에�
 
 - **Open Lo-Fi** (https://github.com/btahir/open-lofi) — Suno v5로 만든 로파이 166곡, CC0 1.0로 공개된 컬렉션. 음원은 Cloudflare R2 `letsmusic-audio/ai/open-lofi/`에 두고 재생합니다.
 - **Internet Archive** — 업로더 `jamespetts@yahoo.com`의 `AI …` 컬렉션 47개(클래식·바로크·재즈·블루스·록·신스팝·디스코·시네마틱·크리스마스 등) 중 **아이템 라이선스가 CC0 1.0**인 것만. 곡별 출처는 `data/ai_sources.json`과 곡 상세의 원본 링크에 남깁니다.
-- 수집 원칙: CC0(또는 CC BY)로 명시된 아이템만, 45초~25분 길이만, 수록 전 실제 Range 요청(200/206)으로 재생 확인. 라이선스 불명·NC·ND는 넣지 않습니다.
+- 수집 원칙: CC0(또는 CC BY)로 명시된 아이템만, 45초~25분 길이만, 수록 전 실제 Range 요청(200/206)으로 재생 확인. 라이선스 불명은 넣지 않습니다. NC·ND로 공개된 AI 음악은 `build_playable.py`의 비상업 전용 소스가 따로 받습니다.
 - 다시 받기: `python3 scripts/collect_ai_music.py` (증분) · `--full` (전체 재검증). `auto_collect.sh`가 매일 새 컬렉션·새 파일만 확인합니다.
 
 ## 계정과 개인화

@@ -78,8 +78,9 @@ const srcName = (v) => { const name = v || 'Internet Archive'; const hit = SRC_S
       ['작곡', t.composer || '—'], ['연주', t.artist || '—'], ['수록', t.album || t.part || '—'],
       ['연대', t.year ? t.year + '년' : (t.era || '연도 미상')], ['장르', t.genreKo || '—'], ['무드', (t.moods || []).join(' · ') || '—'],
       ['출처', t.source || 'Internet Archive'], ['검증', '재생 가능 확인 (' + (t.added ? (window.LdsDate ? (window.LdsDate.dateOnly(t.added) || t.added) : t.added) : '—') + ')'],
-    ].concat(t.source_type === 'ai' ? [['제작', 'AI 생성' + (t.ai_model ? ' · ' + t.ai_model : '') + ' · CC0']] : []).map(([k, v]) => `<div><dt>${k}</dt><dd>${k === '출처' ? srcName(v) : k === '수록' ? albumCell : LM.esc(v)}</dd></div>`).join('');
-    $('#lic').innerHTML = `<i></i>${LM.esc(t.lic || 'PD')} · ${LM.esc(t.licKo || '퍼블릭 도메인')}`;
+    ].concat(t.source_type === 'ai' ? [['제작', 'AI 생성' + (t.ai_model ? ' · ' + t.ai_model : '') + ' · ' + (t.lic || 'CC0')]] : []).map(([k, v]) => `<div><dt>${k}</dt><dd>${k === '출처' ? srcName(v) : k === '수록' ? albumCell : LM.esc(v)}</dd></div>`).join('');
+    const licText = `${LM.esc(t.lic || 'PD')} · ${LM.esc(t.licKo || '퍼블릭 도메인')}`;
+    $('#lic').innerHTML = `<i></i>${t.licUrl ? `<a class="meta-link" href="${LM.esc(t.licUrl)}" target="_blank" rel="noopener">${licText}</a>` : licText}`;
     $('#srclink').href = t.page; $('#srcBtn').href = t.page;
     $('#srclink').textContent = t.source_type === 'ai' ? '출처 · 원본 컬렉션 ↗' : '원본 아카이브 ↗';
     $('#srcBtn').textContent = t.source_type === 'ai' ? '출처 보기 ↗' : '원본 보기 ↗';
