@@ -1,36 +1,36 @@
 {
   "schema_version": "1.0.0",
   "service": "music",
-  "observed_at": "2026-12-23T10:43:36Z",
-  "run_id": "music-20261223T104336Z-be034b62b2",
+  "observed_at": "2026-12-23T21:23:53Z",
+  "run_id": "music-20261223T212353Z-40c2ee0a44",
   "note": "Collected and quality-reviewed locally on the iMac; only the compressed public catalog and aggregate telemetry are published. Raw catalog remains on the external LETS data volume.",
   "stages": {
     "collect": {
       "status": "success",
-      "ok": 3747,
+      "ok": 3243,
       "fail": null,
       "source_requests_succeeded": null,
       "failed_sources": [],
       "filtered_spoken_word": 0,
-      "detail": "재생 카탈로그 수집 — 신규 3,747곡 (총 39,738곡) · 콘텐츠·권리 품질 유지보수",
+      "detail": "재생 카탈로그 수집 — 신규 3,243곡 (총 42,663곡) · 콘텐츠·권리 품질 유지보수",
       "artifact": true
     },
     "analyze": {
       "status": "success",
-      "ok": 39738,
+      "ok": 42663,
       "fail": 0
     },
     "quality": {
       "blocking_issue_count": 0,
-      "quality_issue_count": 31179,
+      "quality_issue_count": 31553,
       "status": "degraded",
       "legacy_warning_counts": {
         "mojibake_titles": 4,
         "metadata_only_works_without_recordings": 315,
         "recordings_needing_rights_review": 6973,
-        "spoken_word_hidden_from_music_shelves": 286,
-        "unverified_creator_credits": 23601,
-        "machine_translation_drafts": 212
+        "spoken_word_hidden_from_music_shelves": 287,
+        "unverified_creator_credits": 23974,
+        "machine_translation_drafts": 227
       },
       "catalog_validation": "structural validation passed; quality warnings describe rights and metadata review queues",
       "artifact": true
@@ -41,12 +41,12 @@
     }
   },
   "counts": {
-    "records": 39738,
-    "increment": 3747,
-    "recordings": 23601,
-    "compressed_bytes": 2199018,
-    "playable_tracks": 39738,
-    "playable_catalog_bytes": 4096913,
-    "legacy_records": 23916
+    "records": 42663,
+    "increment": 3243,
+    "recordings": 23974,
+    "compressed_bytes": 2237552,
+    "playable_tracks": 42663,
+    "playable_catalog_bytes": 4316373,
+    "legacy_records": 24289
   }
 }
