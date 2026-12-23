@@ -212,18 +212,17 @@
     if (!window.LetsAuth || !t) return;
     const A = window.LetsAuth;
     const meta = { title: t.titleKo || t.title, subtitle: t.composerKo || t.composer || t.artist || '', url: location.origin + '/music/' + LM.trackHref(t) };
-    const like = LMS.byId('heroLike');
+    LM._heroTrack = t;
     const down = LMS.byId('heroDown');
     const up = LMS.byId('heroUp');
-    if (like) like.innerHTML = LM.likeBtn(t.id, Object.assign({ cls: 'big' }, meta));
     if (down) down.innerHTML = singleThumb(t, -1);
     if (up) up.innerHTML = singleThumb(t, 1);
     A.repaint(document);
   }
   function singleThumb(t, val) {
     const up = val === 1;
-    return '<span class="lauth-re big" data-re="' + LM.esc(t.id) + '" data-lets-title="' + LM.esc(t.titleKo || t.title) + '" data-lets-tags="' + LM.esc(LM.trackTags(t).join(',')) + '" role="group" aria-label="취향 표시">'
-      + '<button type="button" class="lauth-re-b ' + (up ? 'up' : 'down') + '" data-re-val="' + val + '" aria-pressed="false" aria-label="' + (up ? '추천해요' : '별로예요') + '" title="' + (up ? '추천해요 — 장르·템포·보컬·BPM·시대를 내 취향으로 학습합니다' : '별로예요 — 취향에서 덜어 내고 다음 곡으로 넘어갑니다') + '">'
+    return '<span class="lauth-re big" data-re="' + LM.esc(t.id) + '" data-lets-title="' + LM.esc(t.titleKo || t.title) + '" data-lets-tags="' + LM.esc(LM.trackTags(t).join(',')) + '" role="group" aria-label="좋아요·싫어요">'
+      + '<button type="button" class="lauth-re-b ' + (up ? 'up' : 'down') + '" data-re-val="' + val + '" aria-pressed="false" aria-label="' + (up ? '좋아요' : '싫어요') + '" title="' + (up ? '좋아요 — 곡을 저장하고 취향에 맞는 노래를 추천합니다' : '싫어요 — 취향 추천에서 제외하고 다음 곡으로 넘어갑니다') + '">'
       + (up ? '<svg class="lauth-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 21V9l4.2-6 1.3 1a3 3 0 0 1 1 2.3V9h4.2a2 2 0 0 1 2 2.4l-1.2 7A2.2 2.2 0 0 1 16.3 20H7Z"/><path d="M3 9h4v12H3z"/></svg>'
         : '<svg class="lauth-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3v12l-4.2 6-1.3-1a3 3 0 0 1-1-2.3V15H6.3a2 2 0 0 1-2-2.4l1.2-7A2.2 2.2 0 0 1 7.7 4H17Z"/><path d="M21 15h-4V3h4z"/></svg>')
       + '</button></span>';
@@ -448,7 +447,7 @@
     const mid = kind + ':' + (mix.genre || 'all');
     mixIds[mid] = ids;
     const arts = ids.slice(0, 4).map((x) => LM.byId[x]).filter(Boolean).map(mixArt).join('') || '<span class="mix-face mix-face-empty">♪</span>';
-    const kindLabel = kind === 'suggest' ? '✦ 제안 믹스' : kind === 'taste' ? LM.thumbSvg('up') + ' 취향 믹스' : '♥ 좋아요 믹스';
+    const kindLabel = kind === 'suggest' ? '✦ 제안 믹스' : kind === 'taste' ? LM.thumbSvg('up') + ' 좋아요 · 취향 믹스' : LM.thumbSvg('up') + ' 좋아요 믹스';
     const share = LM.shareBtn({ url: 'index.html?mix=' + encodeURIComponent(mid), title: mix.title + ' — 렛츠뮤직', text: kindLabel + ' · ' + (mix.sub || sub || (ids.length + '곡')) + ' · ' + (mix.genre || '전체 장르'), ariaLabel: mix.title + ' 공유하기', iconOnly: true }, 'mix-share');
     return `<article class="mixcard ${kind}" data-mix-kind="${kind}" data-mix-id="${LM.esc(mid)}">
       ${share}
@@ -459,7 +458,7 @@
       <div class="mix-meta">
         <b class="mix-title">${LM.esc(mix.title)}</b>
         <span class="mix-sub">${LM.esc(mix.sub || sub || (ids.length + '곡'))}</span>
-        <span class="mix-kind">${kind === 'suggest' ? '✦ 제안 믹스' : kind === 'taste' ? LM.thumbSvg('up') + ' 취향 믹스' : '♥ 좋아요 믹스'} · ${mix.genre ? LM.esc(mix.genre) : '전체 장르'} · ${ids.length}곡</span>
+        <span class="mix-kind">${kind === 'suggest' ? '✦ 제안 믹스' : kind === 'taste' ? LM.thumbSvg('up') + ' 좋아요 · 취향 믹스' : LM.thumbSvg('up') + ' 좋아요 믹스'} · ${mix.genre ? LM.esc(mix.genre) : '전체 장르'} · ${ids.length}곡</span>
       </div>
     </article>`;
   }
@@ -475,9 +474,10 @@
     const root = $('#mixRoot');
     if (!root) return;
     const A = window.LetsAuth;
-    if (!A || !A.token) {
+    const hasLocalPrefs = !!(A && A.prefs && Object.keys(A.prefs).some((k) => k.indexOf('music:') === 0 && A.prefs[k] && A.prefs[k].value === 1));
+    if (!A || (!A.token && !hasLocalPrefs)) {
       mixIds = {};
-      root.innerHTML = suggestMixesHtml() + '<div class="mix-suggest-note"><b>로그인하면 나를 위한 믹스가 열립니다</b><span>' + LM.thumbSvg('up') + ' 추천해요·' + LM.thumbSvg('down') + ' 별로예요와 ♥ 좋아요로 취향을 알려 주면 전체 장르와 장르별 자동 믹스가 생깁니다.</span><button type="button" class="btn" data-lauth="login">로그인 · 회원가입</button></div>';
+      root.innerHTML = suggestMixesHtml() + '<div class="mix-suggest-note"><b>👍 좋아요를 누르면 나를 위한 믹스가 열립니다</b><span>' + LM.thumbSvg('up') + ' 좋아요·' + LM.thumbSvg('down') + ' 싫어요로 취향을 알려 주면 곡이 저장되고 전체 장르와 장르별 맞춤 믹스가 생깁니다.</span><button type="button" class="btn" data-lauth="login">로그인 · 회원가입</button></div>';
       applyMixDeepLink();
       return;
     }
@@ -492,7 +492,7 @@
       }
       return `<div class="mix-axis ${kind}">
         <div class="mix-axis-h">
-          <span class="mix-axis-t">${kind === 'suggest' ? '✦ 제안 믹스' : kind === 'taste' ? LM.thumbSvg('up') + ' 취향 믹스' : '♥ 좋아요 믹스'}</span>
+          <span class="mix-axis-t">${kind === 'suggest' ? '✦ 제안 믹스' : kind === 'taste' ? LM.thumbSvg('up') + ' 좋아요 · 취향 믹스' : LM.thumbSvg('up') + ' 좋아요 믹스'}</span>
           <span class="mix-axis-s">${ax && ax.overall ? LM.esc(ax.overall.sub) : ''}</span>
         </div>
         ${cards.length ? `<div class="mix-rail">${cards.join('')}</div>` : `<p class="mix-hint">${LM.esc(hint)}</p>`}

@@ -743,8 +743,8 @@ body.has-miniplayer{padding-bottom:92px}
   .ppage .pbar .controls{margin-top:var(--lds-sp-2, 8px)}
   .ppage .vz-menu{bottom:calc(100% + 10px)}
   .lauth-slot .lauth-like.big,.lauth-re.big .lauth-re-b{width:34px;height:34px}
-  .vz-toggle{height:36px;min-width:44px;justify-content:center;padding:0 var(--lds-sp-2, 8px)}
-  .vz-toggle .vz-lbl,.vz-toggle .vz-now{display:none}   /* 좁은 화면에서는 아이콘+▾ 만 (이름은 패널 안에서) */
+  .vz-toggle{width:36px;height:36px;min-width:36px;min-height:36px;aspect-ratio:1/1;flex:0 0 auto;justify-content:center;padding:0;border-radius:50%}
+  .vz-toggle .vz-lbl,.vz-toggle .vz-now,.vz-toggle .vz-caret{display:none}
 }
 
 /* 파형 선택 — 버튼 하나(현재 모양 + 이름)를 누르면 7종 패널이 열린다 */
@@ -812,8 +812,8 @@ html[data-theme="dark"] .ai-badge{ color:#C4C4CA; }
 /* 320~380px: 재생 컨트롤 줄이 화면 밖으로 밀리지 않게 (2026-12-09, 1단계 320px 지원)
    — 기본 .vz-toggle 규칙이 위 @media(max-width:700px) 보다 뒤에 있어 좁은 화면 축소가 덮어써지던 문제도 여기서 바로잡는다. */
 @media(max-width:700px){
-  .vz-toggle{height:36px;min-width:44px;justify-content:center;padding:0 var(--lds-sp-2, 8px)}
-  .vz-toggle .vz-lbl,.vz-toggle .vz-now{display:none}
+  .vz-toggle{width:36px;height:36px;min-width:36px;min-height:36px;aspect-ratio:1/1;flex:0 0 auto;justify-content:center;padding:0;border-radius:50%}
+  .vz-toggle .vz-lbl,.vz-toggle .vz-now,.vz-toggle .vz-caret{display:none}
 }
 @media(max-width:400px){
   .controls{gap:var(--lds-sp-1, 4px)}
@@ -1917,24 +1917,58 @@ html,body{overflow-x:clip}
 /* 플레이어 배경 앰비언트가 뷰포트 좌우를 넘지 않도록 고정 */
 .pg-ambient{inset:0 0 auto 0;transform:none}
 
-/* 320~480px 플레이어 컨트롤 바: 모든 버튼(👍👎·이전·재생·다음·담기·목록·파형)이 1줄 안에 넘침 없이 정렬 */
+/* 파형 시각화 + 원형 파형 선택 버튼을 같은 가로줄에 배치 */
+.spectrum-row{display:flex;align-items:center;gap:10px;width:100%;margin-top:4px}
+.spectrum-row .spectrum{flex:1 1 0%;min-width:0;width:100%;margin-top:0}
+.spectrum-row .vizpick{flex:0 0 auto;margin:0;position:relative}
+.spectrum-row .vz-toggle{width:38px;height:38px;min-width:38px;min-height:38px;aspect-ratio:1/1;flex:0 0 auto;padding:0;border-radius:50%;justify-content:center;gap:0}
+.spectrum-row .vz-toggle .vz-lbl,.spectrum-row .vz-toggle .vz-now,.spectrum-row .vz-toggle .vz-caret{display:none}
+.spectrum-row .vz-menu{right:0;left:auto;bottom:calc(100% + 8px)}
+
+/* 모든 원형 아이콘 버튼 절대 1:1 정원 보장 (타원/찌그러짐 방지) */
+.pbtn,.skip,.mp-ic,.mp-list,.qp-ic,.volbtn,.lauth-re-b,.qmv .mv,.qrow .rm,.lm-info{aspect-ratio:1/1;flex-shrink:0}
+.controls .lauth-re.big .lauth-re-b,.ctr-side .mp-ic,.ctr-main .mp-ic,.ctr-main .skip,.ctr-main .pbtn,.volbtn{padding:0;border-radius:50%;box-sizing:border-box}
+
+/* 재생목록 드로어 상단: 현재 곡 빠른 추가·제거·내 플레이리스트 담기 */
+.qp-cur{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:10px 14px 2px;padding:8px 10px;border:1px solid var(--rule);border-radius:12px;background:color-mix(in srgb,var(--paper-2,var(--paper)) 75%,transparent)}
+.qp-cur[hidden]{display:none}
+.qp-cur-meta{min-width:0;flex:1 1 120px;display:flex;flex-direction:column;gap:1px}
+.qp-cur-lbl{font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--accent)}
+.qp-cur-meta b{font-size:13px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qp-cur-acts{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.qp-cur-acts .qp-btn span{display:inline}
+.qp-mv{display:inline-flex;align-items:center;gap:2px;flex:0 0 auto}
+.qp-ic.sm{width:28px;height:28px;min-width:28px;min-height:28px;padding:0;border-radius:50%;aspect-ratio:1/1;flex:0 0 auto}
+.qp-ic.sm:disabled{opacity:.3;cursor:default}
+
+/* 320~480px 플레이어 컨트롤 바: 6개 원형 버튼(👍·👎·이전·재생·다음·재생목록) 여유로운 1줄 정렬 */
 @media (max-width:480px){
-  .controls{display:flex;align-items:center;justify-content:space-between;gap:4px;width:100%;max-width:100%}
-  .ctr-side{flex:0 1 auto;min-width:0;gap:2px}
+  .spectrum-row{gap:8px}
+  .spectrum-row .vz-toggle{width:36px;height:36px;min-width:36px;min-height:36px}
+  .controls{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;max-width:100%}
+  .ctr-side{flex:0 0 auto;gap:6px}
   .ctr-side.left{justify-content:flex-start}
   .ctr-side.right{justify-content:flex-end}
-  .ctr-main{flex:0 0 auto;gap:3px}
-  .ctr-main .pbtn{width:44px;height:44px}
-  .ctr-main .skip{width:28px;height:28px}
-  .ctr-side .mp-ic{width:28px;height:28px}
-  .ctr-side .mp-ic svg{width:16px;height:16px}
-  .controls .lauth-slot .lauth-like.big,.controls .lauth-re.big .lauth-re-b{width:28px;height:28px}
-  .controls .lauth-slot .lauth-like.big .lauth-i,.controls .lauth-re.big .lauth-re-b .lauth-i{width:16px;height:16px}
-  .ctr-side .vizpick{margin-left:0}
-  .ctr-side .vz-toggle{width:28px;min-width:28px;height:28px;padding:0;border-radius:50%}
-  .ctr-side .vz-toggle .vz-caret{display:none}
+  .ctr-main{flex:0 0 auto;gap:6px}
+  .ctr-main .pbtn{width:48px;height:48px;min-width:48px;min-height:48px}
+  .ctr-main .skip{width:34px;height:34px;min-width:34px;min-height:34px}
+  .ctr-side .mp-ic{width:36px;height:36px;min-width:36px;min-height:36px}
+  .ctr-side .mp-ic svg{width:18px;height:18px}
+  .controls .lauth-re.big .lauth-re-b{width:36px;height:36px;min-width:36px;min-height:36px}
+  .controls .lauth-re.big .lauth-re-b .lauth-i{width:18px;height:18px}
 
-  /* 플레이리스트 카드 4버튼(재생·내 목록에·액자·공유) 잘림 방지 2×2 배치 */
+
+  /* 320~480px 재생목록 드로어: 헤더 1줄 유지 + 곡 제목 가로폭 확보 */
+  .qp-head{flex-wrap:nowrap;gap:4px;padding:12px 12px 10px 14px}
+  .qp-head .qp-ttl{min-width:0;gap:6px}
+  .qp-head .qp-ic{width:32px;height:32px;min-width:32px;min-height:32px}
+  .qp-row{gap:4px;padding:4px 4px 4px 6px}
+  .qp-row .qp-grip,.qp-row .qp-mark{display:none}
+  .qp-play{gap:8px;padding:4px 2px}
+  .qp-th{width:34px;height:34px}
+  .qp-ic.sm{width:26px;height:26px;min-width:26px;min-height:26px}
+
+  /* 플레이리스트 카드 4버튼(재생·목록 추가·액자·공유) 잘림 방지 2×2 배치 */
   .plcard .acts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .plcard .acts button,.plcard .acts a{height:36px;padding:0 10px}
 }
@@ -1950,3 +1984,6 @@ html,body{overflow-x:clip}
   .genre-hero{padding:20px 18px}
   .genre-hero .gstats{gap:16px}
 }
+
+/* 외부 SDK가 카드 등에 하트 버튼을 주입해도 뮤직에서는 표시하지 않음 (엄지 좋아요로 통합) */
+.lauth-like[data-lets-like]{display:none!important}

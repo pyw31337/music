@@ -922,7 +922,6 @@
     if (fc) fc.innerHTML = LM.cover(t);
     if (window.LetsAuth) {
       const lk = $('#fpLike'), up = $('#fpUp'), dn = $('#fpDown');
-      if (lk) lk.innerHTML = LM.likeBtn(t.id, { cls: 'big', title: t.titleKo || t.title, subtitle: t.composerKo || t.composer || '', url: LM.trackHref(t) });
       if (up) up.innerHTML = LM.singleThumb(t, 1);
       if (dn) dn.innerHTML = LM.singleThumb(t, -1);
       LetsAuth.repaint($('#bottombar'));

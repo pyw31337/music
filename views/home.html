@@ -63,10 +63,13 @@
         <p class="dj-hint">원반을 드래그해 스크래치 · 시계방향은 가속, 반시계방향은 되감기 · 현재 <span id="djRateNow">1.00x</span></p>
       </div>
 
-      <canvas class="spectrum" id="spectrum" aria-hidden="true"></canvas>
+      <div class="spectrum-row">
+        <canvas class="spectrum" id="spectrum" aria-hidden="true"></canvas>
+        <div class="vizpick" id="vizPick"></div>
+      </div>
 
       <!-- 일반 음원 사이트 순서 — 진행 바가 위, 그 아래 가운데에 재생 컨트롤.
-           순서: ♥ 좋아요 · 👍 추천해요 · 이전 · 재생 · 다음 · 👎 별로예요 · 파형 · 음량 -->
+           순서: 👍 좋아요 · 👎 싫어요 · 이전 · 재생 · 다음 · 재생목록 · 음량 (파형은 파형 줄에 배치) -->
       <div class="pbar">
         <div class="seekline">
           <span class="time" id="tNow" aria-live="polite">0:00</span>
@@ -75,7 +78,6 @@
         </div>
         <div class="controls">
           <div class="ctr-side left">
-            <span class="lauth-slot" id="heroLike"></span>
             <span class="lauth-slot" id="heroUp"></span>
             <span class="lauth-slot" id="heroDown" data-lm-skip></span>
           </div>
@@ -97,14 +99,9 @@
             </button>
           </div>
           <div class="ctr-side right">
-            <button class="mp-ic" data-pbar="plist" type="button" aria-label="플레이리스트에 담기" title="플레이리스트에 담기">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12v17l-6-4-6 4z"/><path d="M12 7.5v5M9.5 10h5"/></svg>
-            </button>
             <button class="mp-ic mp-qbtn" data-pbar="queue" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="재생목록 및 플레이리스트 열기" title="재생목록 · 플레이리스트">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h12M4 12h12M4 18h8"/><path d="m17 14 4 3-4 3z"/></svg>
             </button>
-            <!-- 파형 선택 -->
-            <div class="vizpick" id="vizPick"></div>
             <div class="volctl" id="volCtl">
               <button type="button" class="volbtn" id="volBtn" aria-haspopup="true" aria-expanded="false" aria-label="음량 조절" title="음량">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h3l4-3v12l-4-3H4z"/><path class="vw1" d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path class="vw2" d="M18 6.5a7.6 7.6 0 0 1 0 11"/></svg>
@@ -135,13 +132,13 @@
     <aside class="panel" id="panel" aria-live="polite"></aside>
   </section>
 
-  <!-- 자동 믹스 — 👍 취향과 ♥ 좋아요, 전체 장르 + 장르별 (YouTube Music 스타일) -->
+  <!-- 자동 믹스 — 👍 좋아요·👎 싫어요 취향 기반, 전체 장르 + 장르별 -->
   <section class="band" id="mixes">
     <div class="band-head">
       <div>
         <div class="eyebrow"><i class="dot"></i>MIXES · 자동 믹스</div>
         <h2>나를 위한 믹스</h2>
-        <p>👍 추천해요 취향(장르·템포·보컬·BPM·시대 등)과 ♥ 좋아요한 곡에서 만든 믹스입니다. 카드를 누르면 바로 재생됩니다.</p>
+        <p>👍 좋아요로 저장한 곡과 메타데이터(장르·템포·보컬·BPM·시대 등)를 분석해 만든 맞춤 믹스입니다. 카드를 누르면 바로 재생됩니다.</p>
       </div>
       <a class="all" href="taste.html">내 취향 보기</a>
     </div>

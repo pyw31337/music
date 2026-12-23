@@ -1473,6 +1473,198 @@
     }
   })();
 
+
+  /* ---------------- 통합 좋아요(👍)/싫어요(👎) 브리지 (외부 lets-auth SDK 위에서 동작) ----------------
+     - 하트(♥) 개념을 없애고 엄지(👍 좋아요 · 👎 싫어요)로 단일화
+     - 👍 좋아요: 곡 저장(A.likes + localStorage) + 메타데이터 태그 분석/저장(A.prefs) → 취향 추천 반영
+     - 👎 싫어요: 취향 제외 + 저장 해제 + 플레이어에서 다음 곡 이동
+     - 기존 하트 저장 내역(localStorage 및 서버 A.likes) 자동 마이그레이션 */
+  (function initUnifiedLikes() {
+    const LOCAL_KEY = 'letsmusic.prefs.v1';
+    const tagsOf = (v) => {
+      const arr = Array.isArray(v) ? v : (typeof v === 'string' && v.trim() ? v.split(',') : []);
+      const out = [];
+      for (const x of arr) {
+        const s = String(x || '').trim().replace(/\s+/g, ' ').slice(0, 48);
+        if (s && !out.includes(s)) { out.push(s); if (out.length >= 16) break; }
+      }
+      return out;
+    };
+    const readLocal = () => {
+      let map = {};
+      try {
+        const raw = JSON.parse(localStorage.getItem(LOCAL_KEY) || 'null');
+        if (raw && typeof raw === 'object' && !Array.isArray(raw)) map = Object.assign({}, raw);
+      } catch (_) {}
+      ['letsmusic.likes', 'lm_likes', 'lets_likes_music', 'lets.likes.music'].forEach((lk) => {
+        try {
+          const legacy = JSON.parse(localStorage.getItem(lk) || 'null');
+          if (!legacy) return;
+          const items = Array.isArray(legacy) ? legacy : (typeof legacy === 'object' ? Object.keys(legacy) : []);
+          items.forEach((raw) => {
+            const id = String(raw || '').replace(/^music:/, '');
+            if (!id) return;
+            const k = 'music:' + id;
+            if (!map[k]) {
+              const meta = (!Array.isArray(legacy) && legacy[raw] && typeof legacy[raw] === 'object') ? legacy[raw] : { app: 'music', item: id };
+              map[k] = { value: 1, tags: tagsOf(meta.tags), meta: Object.assign({ app: 'music', item: id }, meta) };
+            }
+          });
+        } catch (_) {}
+      });
+      return map;
+    };
+    const saveLocal = (A) => {
+      const out = {};
+      Object.keys((A && A.prefs) || {}).forEach((k) => {
+        if (k.indexOf('music:') !== 0) return;
+        const r = A.prefs[k];
+        if (!r || (r.value !== 1 && r.value !== -1)) return;
+        out[k] = { value: r.value, tags: tagsOf(r.tags), meta: r.meta || { app: 'music', item: k.slice(6) } };
+      });
+      try { localStorage.setItem(LOCAL_KEY, JSON.stringify(out)); } catch (_) {}
+    };
+    const syncLikes = (A) => {
+      if (!A) return;
+      A.likes = A.likes || {};
+      Object.keys(A.likes).forEach((k) => { if (k.indexOf('music:') === 0) delete A.likes[k]; });
+      Object.keys(A.prefs || {}).forEach((k) => {
+        if (k.indexOf('music:') !== 0) return;
+        const r = A.prefs[k];
+        if (r && r.value === 1) A.likes[k] = Object.assign({ app: 'music', item: k.slice(6) }, r.meta || {});
+      });
+      A.bookmarks = A.likes;
+    };
+    const mergeServerLikes = (A) => {
+      if (!A || !A.likes) return;
+      let changed = false;
+      Object.keys(A.likes).forEach((k) => {
+        if (k.indexOf('music:') !== 0) return;
+        if (!A.prefs[k]) {
+          const m = A.likes[k] || {};
+          const id = k.slice(6);
+          const tr = L.byId && L.byId[id];
+          const tags = tagsOf(m.tags && m.tags.length ? m.tags : (tr ? L.trackTags(tr) : []));
+          A.prefs[k] = { value: 1, tags, meta: Object.assign({ app: 'music', item: id, tags }, m) };
+          changed = true;
+        }
+      });
+      if (changed) { A.reactions = A.prefs; syncLikes(A); saveLocal(A); }
+    };
+
+    const patchAuth = () => {
+      const A = window.LetsAuth;
+      if (!A || A._lmUnifiedPatched) return !!A;
+      A._lmUnifiedPatched = true;
+      A.prefs = A.prefs || {};
+      const local = readLocal();
+      Object.keys(local).forEach((k) => { if (!A.prefs[k]) A.prefs[k] = local[k]; });
+      A.reactions = A.prefs;
+      mergeServerLikes(A);
+      syncLikes(A);
+
+      const origSetPref = typeof A.setPref === 'function' ? A.setPref.bind(A) : null;
+      const origSetLike = typeof A.setLike === 'function' ? A.setLike.bind(A) : null;
+      const origPrefBar = typeof A.prefBar === 'function' ? A.prefBar.bind(A) : null;
+
+      if (origPrefBar) {
+        A.prefBar = function (item, opts) {
+          return origPrefBar(item, opts)
+            .replace(/aria-label="취향 표시[^"]*"/g, 'aria-label="좋아요·싫어요"')
+            .replace(/aria-label="추천해요"/g, 'aria-label="좋아요"')
+            .replace(/aria-label="별로예요"/g, 'aria-label="싫어요"')
+            .replace(/title="추천해요[^"]*"/g, 'title="좋아요 — 곡을 저장하고 취향에 맞는 노래를 추천합니다"')
+            .replace(/title="별로예요[^"]*"/g, 'title="싫어요 — 취향 추천에서 제외합니다"');
+        };
+        A.reactionBar = A.prefBar;
+      }
+
+      A.setPref = async function (item, value, meta) {
+        const key = 'music:' + item;
+        const before = A.prefValue ? A.prefValue(item) : (A.prefs[key] ? A.prefs[key].value : 0);
+        const next = before === value ? 0 : value;
+        const tr = L.byId && L.byId[item];
+        const rawTags = (meta && meta.tags && meta.tags.length) ? meta.tags : (tr ? L.trackTags(tr) : []);
+        const tags = tagsOf(rawTags);
+        const nowIso = new Date().toISOString();
+        const mergedMeta = Object.assign(
+          { app: 'music', item, tags, updated_at: nowIso },
+          tr ? { title: tr.titleKo || tr.title || '', subtitle: tr.composerKo || tr.composer || tr.artist || '', target_url: L.trackHref(tr) } : {},
+          meta || {}
+        );
+        if (next === 0) delete A.prefs[key];
+        else A.prefs[key] = { value: next, tags, meta: mergedMeta };
+        A.reactions = A.prefs;
+        syncLikes(A);
+        saveLocal(A);
+        if (A.tasteClear) A.tasteClear();
+        if (A.emit) { A.emit('prefs', A.prefs); A.emit('likes', A.likes); }
+        document.dispatchEvent(new CustomEvent('lets:prefs'));
+        document.dispatchEvent(new CustomEvent('lets:likes'));
+        if (A.repaint) A.repaint(document);
+        if (A.token && origSetPref) {
+          try {
+            await origSetPref(item, value, Object.assign({}, mergedMeta, { tags }));
+            if (origSetLike) origSetLike(item, next === 1, mergedMeta).catch(() => {});
+          } catch (_) {}
+        }
+        return next;
+      };
+
+      if (A.on) {
+        A.on('likes', () => mergeServerLikes(A));
+        A.on('prefs', () => {
+          const loc = readLocal();
+          Object.keys(loc).forEach((k) => { if (!A.prefs[k]) A.prefs[k] = loc[k]; });
+          mergeServerLikes(A);
+          syncLikes(A);
+          saveLocal(A);
+        });
+      }
+      if (A.repaint) A.repaint(document);
+      return true;
+    };
+
+    if (!patchAuth()) {
+      document.addEventListener('DOMContentLoaded', patchAuth, { once: true });
+      const iv = setInterval(() => { if (patchAuth()) clearInterval(iv); }, 80);
+      setTimeout(() => clearInterval(iv), 8000);
+    }
+
+    // window 캡처 단계에서 외부 lets-auth의 로그인 강제 클릭 핸들러보다 먼저 통합 좋아요/싫어요를 처리
+    window.addEventListener('click', async (e) => {
+      const btn = e.target && e.target.closest ? e.target.closest('[data-re] [data-re-val]') : null;
+      if (!btn) return;
+      patchAuth();
+      const A = window.LetsAuth;
+      if (!A) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const host = btn.closest('[data-re]');
+      const item = host && host.dataset.re;
+      if (!item) return;
+      const val = Number(btn.dataset.reVal);
+      const tr = L.byId && L.byId[item];
+      if (tr && host) host.dataset.letsTags = L.trackTags(tr).join(',');
+      const wasDown = A.prefValue && A.prefValue(item) === -1;
+      const meta = {
+        title: host.dataset.letsTitle || (tr ? (tr.titleKo || tr.title || '') : ''),
+        subtitle: host.dataset.letsSubtitle || (tr ? (tr.composerKo || tr.composer || tr.artist || '') : ''),
+        tags: tagsOf(host.dataset.letsTags || (tr ? L.trackTags(tr) : [])),
+        image_url: host.dataset.letsImage || '',
+        target_url: host.dataset.letsUrl || (tr ? L.trackHref(tr) : ''),
+      };
+      const v = await A.setPref(item, val, meta);
+      if (v !== null && L.toast) {
+        L.toast(v === 0 ? '표시를 취소했습니다' : v === 1 ? '좋아요 — 곡을 저장하고 취향 추천에 반영합니다' : '싫어요 — 취향 추천에서 제외합니다');
+      }
+      if (v === -1 && !wasDown && btn.closest('[data-lm-skip]')) {
+        const P = L.player;
+        if (P && P.current && P.current.id === item && P.queue.length >= 2) P.next();
+      }
+    }, true);
+  })();
+
   /* ---------------- 비선호(👎) → 바로 다음 곡 ----------------
      플레이어 UI([data-lm-skip]: 메인 히어로·곡 플레이어·미니플레이어)의 👎 별로예요를 눌러
      지금 듣는 곡이 '새로' 비선호가 되면, 취향 기록을 남기면서 바로 다음 곡으로 넘어가 재생한다.
@@ -1495,7 +1687,7 @@
       const host = btn && btn.closest('[data-re]');
       const id = host && host.dataset.re;
       const A = window.LetsAuth;
-      pending = btn && id && A ? { id, wasDown: A.prefValue(id) === -1, canSave: !!A.token } : null;
+      pending = btn && id && A ? { id, wasDown: A.prefValue(id) === -1, canSave: true } : null;
     }, true);
     document.addEventListener('lets:prefs', () => {
       if (!pending) return;
@@ -1756,11 +1948,13 @@
   /* 취향 가중치 — 로그인해 좋아요·싫어요를 누른 곡의 장르·작곡가·연주자·지역 */
   L.tasteProfile = function () {
     const A = window.LetsAuth;
-    const r = (A && A.reactions) || {};
+    const r = (A && (A.prefs || A.reactions)) || {};
     const prof = { genres: {}, composers: {}, artists: {}, regions: {}, likes: 0, dislikes: 0, n: 0 };
-    Object.keys(r).forEach((id) => {
+    Object.keys(r).forEach((k) => {
+      const id = k.indexOf('music:') === 0 ? k.slice(6) : k;
       const t = L.byId[id];
-      const v = Number(r[id]);
+      const entry = r[k];
+      const v = entry && typeof entry === 'object' ? Number(entry.value) : Number(entry);
       if (!t || (v !== 1 && v !== -1)) return;
       if (v === 1) prof.likes++; else prof.dislikes++;
       prof.n++;
@@ -1953,8 +2147,8 @@
       if (v === -1) likedSet[id] = -1; else if (v === 1) likedSet[id] = 1;
     });
 
-    /* 👍 취향 믹스 */
-    if (A && A.token && L.analysisReady) {
+    /* 👍 좋아요 기반 취향 추천 믹스 (비로그인 로컬 좋아요도 즉시 반영) */
+    if (A && L.analysisReady) {
       const { wmap, up, down } = L.tasteWeightMap(prefs);
       if (up > 0) {
         const scored = []; const byGenre = new Map();
@@ -1980,43 +2174,11 @@
           .slice(0, 4)
           .map((x) => ({ genre: x.g, title: x.g + ' 취향 믹스', ids: pickDiverse(x.items, 20, 20), w: x.w }))
           .filter((x) => x.ids.length >= 4);
-        if (overall.length) res.taste = { up, down, overall: { title: '취향 믹스', sub: `추천해요 ${up}곡 · 별로예요 ${down}곡의 장르·템포·보컬·BPM·시대를 학습한 믹스`, ids: overall }, genres };
+        if (overall.length) res.taste = { up, down, overall: { title: '취향 믹스', sub: `좋아요 ${up}곡 · 싫어요 ${down}곡의 장르·템포·보컬·BPM·시대를 분석한 추천 믹스`, ids: overall }, genres };
       }
     }
 
-    /* ♥ 좋아요 믹스 */
-    if (A && A.token) {
-      const likeIds = [];
-      Object.keys(A.likes || {}).forEach((k) => { if (k.indexOf('music:') === 0) { const id = k.slice(6); if (L.byId[id]) likeIds.push(id); } });
-      if (likeIds.length) {
-        const wl = {};
-        likeIds.forEach((id) => { const a = an[id]; if (!a) return; L.facetsOf(a).forEach((f) => { wl[f] = (wl[f] || 0) + 1; }); });
-        const scored = [];
-        tracks.forEach((t) => {
-          const a = an[t.id]; if (!a || quality(t) <= -2 || likedSet[t.id] === -1) return;
-          let s = 0;
-          L.facetsOf(a).forEach((f) => { if (wl[f]) s += (wl[f] / likeIds.length) * (MIX_W[f.split(':')[0]] || 0.5); });
-          if (s > 0) scored.push({ t, s: s + quality(t) * 0.005 });
-        });
-        scored.sort((a, b) => b.s - a.s);
-        const likedSetIds = new Set(likeIds);
-        const similar = pickDiverse(scored.filter((x) => !likedSetIds.has(x.t.id)), 30, 3);
-        const overall = likeIds.slice(0, 40).concat(similar).slice(0, 30);
-        const byG = new Map();
-        likeIds.forEach((id) => { const g = (an[id] && an[id].g) || (L.byId[id] && L.byId[id].genreKo) || '기타'; if (!byG.has(g)) byG.set(g, []); byG.get(g).push(id); });
-        const genres = Array.from(byG.keys())
-          .sort((a, b) => byG.get(b).length - byG.get(a).length)
-          .slice(0, 4)
-          .map((g) => {
-            const base = byG.get(g).slice();
-            const more = scored.filter((x) => gOf(x.t) === g && !likedSetIds.has(x.t.id));
-            const extra = pickDiverse(more, Math.max(0, 20 - base.length), 20);
-            return { genre: g, title: g + ' 좋아요 믹스', ids: base.concat(extra).slice(0, 20), liked: base.length };
-          })
-          .filter((x) => x.ids.length >= 3);
-        res.likes = { count: likeIds.length, overall: { title: '♥ 좋아요 믹스', sub: `좋아요한 ${likeIds.length}곡에서 이어지는 믹스`, ids: overall }, genres };
-      }
-    }
+    /* 👍 좋아요로 통합됨 — 별도 하트 믹스 없음 */
     return res;
   };
 
@@ -2073,8 +2235,8 @@
     const title = t.titleKo || t.title || '';
     const meta = { title, subtitle: (t.composerKo || t.composer || t.artist || ''), url: location.origin + location.pathname.replace(/[^/]*$/, '') + 'player.html?id=' + encodeURIComponent(t.id), image: (t.cover || t.art || '') };
     return '<span class="lm-acts' + (opts.cls ? ' ' + opts.cls : '') + '">' +
-      L.likeBtn(t.id, Object.assign({ cls: opts.small ? 'sm' : '' }, meta)) +
-      A.prefBar(t.id, { title: meta.title, tags: L.trackTags(t), url: meta.url }) +       '<button type="button" class="addbtn roll-add" data-add="' + L.esc(t.id) + '" aria-label="플레이리스트에 넣기" title="플레이리스트에 넣기">+</button>' +
+      A.prefBar(t.id, { title: meta.title, tags: L.trackTags(t), url: meta.url }) +
+      '<button type="button" class="addbtn roll-add" data-add="' + L.esc(t.id) + '" aria-label="플레이리스트에 넣기" title="플레이리스트에 넣기">+</button>' +
       '</span>';
   };
 
@@ -2297,6 +2459,7 @@
         <button type="button" role="tab" data-qp="tab-p" aria-selected="false">내 플레이리스트</button>
       </div>
       <div class="qp-pane qp-pane-q">
+        <div class="qp-cur" hidden></div>
         <div class="qp-tools">
           <button type="button" class="qp-btn" data-qp="save">${QI.save}<span>플레이리스트로 저장</span></button>
           <button type="button" class="qp-btn" data-qp="clear"><span>목록 비우기</span></button>
@@ -2383,6 +2546,22 @@
       $('.qp-src').textContent = P.plId ? '내 플레이리스트 · ' + (P.plName || '') + ' — 편집이 바로 반영됩니다' : '';
       const saveBtn = $('[data-qp="save"]');
       if (saveBtn && !saveBtn.hasAttribute('data-lds-done')) saveBtn.hidden = !!P.plId || !n;
+      const curBox = $('.qp-cur');
+      if (curBox) {
+        const curTrack = (P.mode === "playing" && P.current) ? P.current : (L._heroTrack || P.current || (P.queue.length ? L.byId[P.queue[P.index >= 0 ? P.index : 0]] : null));
+        if (curTrack) {
+          const inQ = P.queue.includes(curTrack.id);
+          curBox.hidden = false;
+          curBox.innerHTML = `<div class="qp-cur-meta"><span class="qp-cur-lbl">현재 곡</span><b>${L.esc(nameOf(curTrack))}</b></div><div class="qp-cur-acts">`
+            + (inQ
+              ? `<button type="button" class="qp-btn on" data-qp="cur-rm" data-id="${L.esc(curTrack.id)}">${QI.x}<span>목록에서 빼기</span></button>`
+              : `<button type="button" class="qp-btn" data-qp="cur-add" data-id="${L.esc(curTrack.id)}">${QI.plus}<span>목록에 추가</span></button>`)
+            + `<button type="button" class="qp-btn" data-qp="add-cur">${QI.save}<span>내 플레이리스트</span></button></div>`;
+        } else {
+          curBox.hidden = true;
+          curBox.innerHTML = '';
+        }
+      }
       if (!n) { list.innerHTML = '<li class="qp-empty">재생 목록이 비어 있습니다. 위 검색창에서 곡을 추가하거나 다른 곡을 재생해 보세요.</li>'; return; }
       list.innerHTML = P.queue.map((id, i) => {
         const t = L.byId[id];
@@ -2693,7 +2872,27 @@
         return;
       }
       if (act === 'tab-q' || act === 'tab-p') { showTab(act === 'tab-p' ? 'p' : 'q'); return; }
-      if (act === 'add-cur') { L.openAddToPlaylist(P.current && P.current.id); return; }
+      if (act === 'add-cur') { const t = P.current || L._heroTrack; L.openAddToPlaylist(t && t.id); return; }
+      if (act === 'cur-add') {
+        const id = b.dataset.id || (P.current && P.current.id) || (L._heroTrack && L._heroTrack.id);
+        if (id && !P.queue.includes(id)) {
+          if (P.add(id)) syncAdd(id);
+          paintList();
+          L.toast('현재 곡을 재생목록에 추가했습니다');
+        }
+        return;
+      }
+      if (act === 'cur-rm') {
+        const id = b.dataset.id || (P.current && P.current.id) || (L._heroTrack && L._heroTrack.id);
+        const idx = id ? P.queue.indexOf(id) : -1;
+        if (idx >= 0) {
+          P.removeAt(idx);
+          syncRemove(id);
+          paintList();
+          L.toast('현재 곡을 재생목록에서 뺐습니다');
+        }
+        return;
+      }
       if (act === 'pl-open' || act === 'pl-play' || act === 'pl-shuf' || act === 'pl-add' || act === 'pl-ren' || act === 'pl-del') { await plAction(b); return; }
       if (act === 'pl-back') { activePlDetail = null; await paintPls(); return; }
       if (act === 'pld-ren' && activePlDetail) {
@@ -2883,8 +3082,8 @@
   };
   L.singleThumb = function (t, val) {
     const up = val === 1;
-    return '<span class="lauth-re big" data-re="' + L.esc(t.id) + '" data-lets-title="' + L.esc(t.titleKo || t.title) + '" data-lets-tags="' + L.esc(L.trackTags(t).join(',')) + '" role="group" aria-label="취향 표시">'
-      + '<button type="button" class="lauth-re-b ' + (up ? 'up' : 'down') + '" data-re-val="' + val + '" aria-pressed="false" aria-label="' + (up ? '추천해요' : '별로예요') + '" title="' + (up ? '추천해요 — 장르·템포·보컬·BPM·시대를 내 취향으로 학습합니다' : '별로예요 — 취향에서 덜어 내고 다음 곡으로 넘어갑니다') + '">'
+    return '<span class="lauth-re big" data-re="' + L.esc(t.id) + '" data-lets-title="' + L.esc(t.titleKo || t.title) + '" data-lets-tags="' + L.esc(L.trackTags(t).join(',')) + '" role="group" aria-label="좋아요·싫어요">'
+      + '<button type="button" class="lauth-re-b ' + (up ? 'up' : 'down') + '" data-re-val="' + val + '" aria-pressed="false" aria-label="' + (up ? '좋아요' : '싫어요') + '" title="' + (up ? '좋아요 — 곡을 저장하고 취향에 맞는 노래를 추천합니다' : '싫어요 — 취향 추천에서 제외하고 다음 곡으로 넘어갑니다') + '">'
       + '<svg class="lauth-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (up ? THUMB_PATH.up : THUMB_PATH.down) + '</svg>'
       + '</button></span>';
   };
@@ -2985,11 +3184,9 @@
         </div>
         <div class="mp-right">
           <div class="mp-taste">
-            <span class="mp-like lauth-slot" data-mp="like"></span>
             <span class="mp-up lauth-slot" data-mp="up" data-lm-skip></span>
             <span class="mp-down lauth-slot" data-mp="down" data-lm-skip></span>
           </div>
-          <button type="button" class="mp-ic mp-plist" data-mp="plist" aria-label="플레이리스트에 담기" title="플레이리스트에 담기">${PBI.plist}</button>
           <div class="mp-volctl">
             <button type="button" class="mp-ic mp-volbtn" data-mp="volbtn" aria-haspopup="true" aria-expanded="false" aria-label="음량 조절" title="음량">${PBI.vol}</button>
             <div class="mp-volpop" data-mp="volpop" hidden>
@@ -3014,7 +3211,6 @@
     q('next').addEventListener('click', () => P.next());
     q('shuffle').addEventListener('click', () => { P.setShuffle(!P.shuffle); L.toast(P.shuffle ? '셔플 재생을 켰습니다' : '셔플 재생을 껐습니다'); });
     q('repeat').addEventListener('click', () => { const m = P.cycleRepeat(); L.toast(m === 'one' ? '한 곡 반복' : m === 'all' ? '전체 반복' : '반복 끄기'); });
-    q('plist').addEventListener('click', () => L.openAddToPlaylist(P.current && P.current.id));
     seek.addEventListener('input', (e) => { seek.style.setProperty('--p', (e.target.value / 10) + '%'); P.seek(e.target.value / 1000); });
 
     // 음량 팝오버 (미니플레이어 공용)
@@ -3068,8 +3264,6 @@
       const frameRef = P.plId && String(P.plId).startsWith('local:') ? (P.plId === LPL_DEFAULT_ID ? 'mine' : P.plId) : 'shelf:classic';
       q('frame').href = L.frameHref(frameRef, { theme: (localStorage.getItem('letsmusic.frameTheme') || 'mood'), go: 1, start: t.id });
       if (window.LetsAuth) {
-        const lk = q('like');
-        if (lk) lk.innerHTML = L.likeBtn(t.id, { cls: 'big', title: t.titleKo || t.title, subtitle: t.composerKo || t.composer || '', url: L.trackHref(t) });
         q('up').innerHTML = L.singleThumb(t, 1);
         q('down').innerHTML = L.singleThumb(t, -1);
         LetsAuth.repaint(el);
