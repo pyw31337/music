@@ -1857,3 +1857,50 @@ body.has-miniplayer{padding-bottom:calc(var(--mp-h,82px) + 24px)!important}
 @media (max-width:600px){
   .queue-panel{right:8px;left:8px;width:auto;bottom:calc(var(--mp-h,70px) + 8px);max-height:calc(100dvh - var(--mp-h,70px) - 20px)}
 }
+/* ================= 2026-12-23 앨범 커버 버튼 — 기본은 모두 숨김, 커버 어디에나 롤오버·키보드 포커스·터치 시 한 번에 표시 ================= */
+/* 기본 상태: 공유 · 재생 · 좋아요 · 선호/비선호 · 추가(+) 모두 숨김 */
+.card .art .lm-share.card-share,
+.card .art .play,
+.card .art .add,
+.card .art .card-acts .lauth-like,
+.card .art .card-acts .lauth-re,
+.card .art .card-acts .lauth-re-b,
+.card .art .card-acts .roll-add,
+.mixcard .lm-share.mix-share,
+.mixcard .mix-play{opacity:0;pointer-events:none;transition:opacity .2s ease,transform .28s ease,background .16s ease,color .16s ease}
+.card .art .play{visibility:visible}
+/* 추가(+) 버튼: 다른 커버 버튼과 같은 밝은 반투명 원형 배경 */
+.card .art .card-acts .roll-add{width:30px;height:30px;border-radius:50%;border:1px solid color-mix(in srgb,var(--paper) 70%,transparent);background:color-mix(in srgb,var(--paper) 88%,transparent);color:#5c564b;backdrop-filter:blur(4px);box-shadow:0 1px 4px rgba(20,16,8,.14);font-size:19px;font-weight:600;display:grid;place-items:center;padding:0}
+.card .art .card-acts .roll-add:hover{background:var(--paper);color:var(--ink)}
+/* 표시: 커버 롤오버(마우스) · 카드 안 키보드 포커스 · 터치로 연 카드 */
+@media (hover:hover){
+  .card:hover .art .lm-share.card-share,
+  .card:hover .art .play,
+  .card:hover .art .add,
+  .card:hover .art .card-acts .lauth-like,
+  .card:hover .art .card-acts .lauth-re,
+  .card:hover .art .card-acts .lauth-re-b,
+  .card:hover .art .card-acts .roll-add,
+  .mixcard:hover .lm-share.mix-share,
+  .mixcard:hover .mix-play{opacity:1;pointer-events:auto}
+}
+.card:focus-within .art .lm-share.card-share,
+.card:focus-within .art .play,
+.card:focus-within .art .add,
+.card:focus-within .art .card-acts .lauth-like,
+.card:focus-within .art .card-acts .lauth-re,
+.card:focus-within .art .card-acts .lauth-re-b,
+.card:focus-within .art .card-acts .roll-add,
+.mixcard:focus-within .lm-share.mix-share,
+.mixcard:focus-within .mix-play,
+.card.cover-touch-open .art .lm-share.card-share,
+.card.cover-touch-open .art .play,
+.card.cover-touch-open .art .add,
+.card.cover-touch-open .art .card-acts .lauth-like,
+.card.cover-touch-open .art .card-acts .lauth-re,
+.card.cover-touch-open .art .card-acts .lauth-re-b,
+.card.cover-touch-open .art .card-acts .roll-add,
+.mixcard.cover-touch-open .lm-share.mix-share,
+.mixcard.cover-touch-open .mix-play{opacity:1;pointer-events:auto}
+.card:focus-within .art .play,.card.cover-touch-open .art .play{visibility:visible;transform:translate(-50%,-50%)}
+@media (hover:hover){.card:hover .art .play{visibility:visible}}

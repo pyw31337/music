@@ -3218,3 +3218,37 @@
   var go = function () { navigator.serviceWorker.register('sw.js?v=20261217b').catch(function () {}); };
   if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
 })();
+
+/* 앨범 커버 버튼 — 터치 기기: 커버를 처음 터치하면 버튼들을 모두 보여 주고(재생하지 않음), 바깥을 터치하면 숨긴다.
+   버튼이 보이는 상태에서 커버를 다시 터치하면 기존처럼 재생된다. 마우스 클릭 동작은 바꾸지 않는다. */
+(function () {
+  var OPEN = 'cover-touch-open';
+  var lastType = '';
+  function cardOf(t) {
+    if (!t || !t.closest) return null;
+    var art = t.closest('.card .art, .mixcard');
+    if (!art) return null;
+    return art.closest('.card, .mixcard');
+  }
+  function closeAll(except) {
+    document.querySelectorAll('.' + OPEN).forEach(function (c) { if (c !== except) c.classList.remove(OPEN); });
+  }
+  document.addEventListener('pointerdown', function (e) { lastType = e.pointerType || ''; }, true);
+  document.addEventListener('click', function (e) {
+    var touch = lastType ? (lastType === 'touch' || lastType === 'pen') : matchMedia('(hover: none)').matches;
+    var card = cardOf(e.target);
+    if (!touch) { if (!card) closeAll(null); return; }
+    if (!card) { closeAll(null); return; }
+    var ctl = e.target.closest('button, a, input, select, [data-lm-share]');
+    if (ctl && card.contains(ctl) && !(ctl.classList.contains('mix-art'))) {
+      /* 커버 위 버튼을 누른 경우 — 버튼 고유 동작 그대로 */
+      closeAll(card);
+      return;
+    }
+    closeAll(card);
+    if (card.classList.contains(OPEN)) return; /* 이미 열려 있으면 기존 동작(재생) */
+    card.classList.add(OPEN);
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
+})();
