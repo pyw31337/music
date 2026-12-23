@@ -169,17 +169,15 @@ const srcName = (v) => { const name = v || 'Internet Archive'; const hit = SRC_S
   const THUMB_DOWN = '<svg class="lauth-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3v12l-4.2 6-1.3-1a3 3 0 0 1-1-2.3V15H6.3a2 2 0 0 1-2-2.4l1.2-7A2.2 2.2 0 0 1 7.7 4H17Z"/><path d="M21 15h-4V3h4z"/></svg>';
   function thumbHTML(t, val) {
     const up = val === 1;
-    return '<span class="lauth-re big" data-re="' + LM.esc(t.id) + '" data-lets-title="' + LM.esc(t.titleKo || t.title || '') + '" data-lets-tags="' + LM.esc(LM.trackTags(t).join(',')) + '" data-lets-url="' + LM.esc(location.origin + location.pathname + '?id=' + encodeURIComponent(t.id)) + '" role="group" aria-label="취향 표시">'
-      + '<button type="button" class="lauth-re-b ' + (up ? 'up' : 'down') + '" data-re-val="' + val + '" aria-pressed="false" aria-label="' + (up ? '추천해요' : '별로예요') + '" title="' + (up ? '추천해요 — 장르·템포·보컬·BPM·시대를 내 취향으로 학습합니다' : '별로예요 — 취향에서 덜어 내고 다음 곡으로 넘어갑니다') + '">' + (up ? THUMB_UP : THUMB_DOWN) + '</button></span>';
+    return '<span class="lauth-re big" data-re="' + LM.esc(t.id) + '" data-lets-title="' + LM.esc(t.titleKo || t.title || '') + '" data-lets-tags="' + LM.esc(LM.trackTags(t).join(',')) + '" data-lets-url="' + LM.esc(location.origin + location.pathname + '?id=' + encodeURIComponent(t.id)) + '" role="group" aria-label="좋아요·싫어요">'
+      + '<button type="button" class="lauth-re-b ' + (up ? 'up' : 'down') + '" data-re-val="' + val + '" aria-pressed="false" aria-label="' + (up ? '좋아요' : '싫어요') + '" title="' + (up ? '좋아요 — 곡을 저장하고 취향에 맞는 노래를 추천합니다' : '싫어요 — 취향 추천에서 제외하고 다음 곡으로 넘어갑니다') + '">' + (up ? THUMB_UP : THUMB_DOWN) + '</button></span>';
   }
   function paintTrackActs(t) {
     if (!window.LetsAuth || !t) return;
     const A2 = window.LetsAuth;
-    const tl = LMS.byId('trackLike');
+    LM._heroTrack = t;
     const td = LMS.byId('trackDown');
     const tu = LMS.byId('trackUp');
-    const meta = { title: (t.titleKo || t.title || ''), subtitle: (t.composerKo || t.composer || ''), url: location.origin + location.pathname + '?id=' + encodeURIComponent(t.id) };
-    if (tl) tl.innerHTML = LM.likeBtn(t.id, Object.assign({ cls: 'big' }, meta));
     if (td) td.innerHTML = thumbHTML(t, -1);
     if (tu) tu.innerHTML = thumbHTML(t, 1);
     A2.repaint(document);

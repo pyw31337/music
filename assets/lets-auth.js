@@ -359,6 +359,65 @@
   /* 좋아요는 하트 하나뿐이다. 누르면 내 목록(마이페이지)에 모이는 스크랩이고,
      서버에는 bookmarks 에 남는다(/me/likes). 취향 학습과는 섞이지 않는다.
      모양: 기본 라인 하트(fill=none, stroke=currentColor) → 누르면 채운 하트(fill=currentColor) */
+  /* 통합 좋아요(👍)/싫어요(👎) 로컬 저장 및 기존 하트 좋아요 마이그레이션 */
+  const LOCAL_PREF_KEY = 'letsmusic.prefs.v1';
+  function readLocalPrefs() {
+    const saved = store.get(LOCAL_PREF_KEY, null);
+    const map = (saved && typeof saved === 'object' && !Array.isArray(saved)) ? Object.assign({}, saved) : {};
+    // 기존 로컬 하트/좋아요 키가 있으면 통합 좋아요(value: 1)로 마이그레이션
+    ['letsmusic.likes', 'lm_likes', 'lets_likes_music', 'lets.likes.music'].forEach((lk) => {
+      const legacy = store.get(lk, null);
+      if (!legacy) return;
+      const items = Array.isArray(legacy) ? legacy : (typeof legacy === 'object' ? Object.keys(legacy) : []);
+      items.forEach((raw) => {
+        const id = String(raw || '').replace(/^music:/, '');
+        if (!id) return;
+        const k = 'music:' + id;
+        if (!map[k]) {
+          const meta = (!Array.isArray(legacy) && legacy[raw] && typeof legacy[raw] === 'object') ? legacy[raw] : { app: 'music', item: id };
+          map[k] = { value: 1, tags: tagsOf(meta.tags), meta: Object.assign({ app: 'music', item: id }, meta) };
+        }
+      });
+    });
+    return map;
+  }
+  function saveLocalPrefs() {
+    const out = {};
+    Object.keys(A.prefs || {}).forEach((k) => {
+      const r = A.prefs[k];
+      if (!r || (r.value !== 1 && r.value !== -1)) return;
+      out[k] = { value: r.value, tags: tagsOf(r.tags), meta: r.meta || { app: A.app, item: k.replace(/^[^:]+:/, '') } };
+    });
+    store.set(LOCAL_PREF_KEY, out);
+  }
+  function syncLikesFromPrefs() {
+    const nextLikes = {};
+    Object.keys(A.prefs || {}).forEach((k) => {
+      const r = A.prefs[k];
+      if (r && r.value === 1) {
+        nextLikes[k] = Object.assign({ app: k.split(':')[0] || A.app, item: k.replace(/^[^:]+:/, '') }, r.meta || {});
+      }
+    });
+    A.likes = nextLikes;
+    A.bookmarks = nextLikes;
+  }
+  function mergeLegacyLikesIntoPrefs(likesMap) {
+    Object.keys(likesMap || {}).forEach((k) => {
+      if (A.app === 'music' && k.indexOf('music:') !== 0) return;
+      if (!A.prefs[k]) {
+        const m = likesMap[k] || {};
+        A.prefs[k] = { value: 1, tags: tagsOf(m.tags), meta: Object.assign({ app: m.app || A.app, item: m.item || k.replace(/^[^:]+:/, '') }, m) };
+      }
+    });
+  }
+  // 초기 부트 시 로컬 저장된 좋아요/싫어요를 즉시 복원
+  (function hydrateLocalPrefs() {
+    const local = readLocalPrefs();
+    Object.keys(local).forEach((k) => { if (!A.prefs[k]) A.prefs[k] = local[k]; });
+    A.reactions = A.prefs;
+    syncLikesFromPrefs();
+  })();
+
   let likesLoaded = false;
   async function loadLikes() {
     if (!A.token) return;
@@ -366,11 +425,14 @@
       const j = await api('/me/likes?scope=all&limit=2000');
       const next = {};
       (j.items || []).forEach((x) => { next[x.app + ':' + x.item] = x; });
-      A.likes = next;
-      A.bookmarks = next;   // 옛 이름(서비스 코드 호환)
+      mergeLegacyLikesIntoPrefs(next);
+      syncLikesFromPrefs();
+      saveLocalPrefs();
       likesLoaded = true;
       A.emit('likes', A.likes);
+      A.emit('prefs', A.prefs);
       document.dispatchEvent(new CustomEvent('lets:likes'));
+      document.dispatchEvent(new CustomEvent('lets:prefs'));
       repaintSoon();
     } catch (e) { /* 오프라인 */ }
   }
@@ -421,9 +483,9 @@
     await loadLikes();
   };
 
-  /* ------------------------------------------------------------ 취향 표시 (👍 추천해요 · 👎 별로예요)
+  /* ------------------------------------------------------------ 취향 표시 (👍 좋아요 · 👎 싫어요)
      하트와 별개다. 누른 기록은 '내 취향'을 배워 맞춤 추천에만 쓰고, 서버에는 tags 와 함께 reactions 에 남는다
-     (/me/preferences). 값 1 = 추천해요, -1 = 별로예요, 0 = 취소. */
+     (/me/preferences). 값 1 = 좋아요, -1 = 싫어요, 0 = 취소. */
   let prefLoaded = false;
   async function loadPrefs() {
     if (!A.token) return;
@@ -433,11 +495,18 @@
       (j.items || []).forEach((x) => {
         next[x.app + ':' + x.item] = { value: x.value, tags: x.tags || [], meta: x };
       });
+      const local = readLocalPrefs();
+      Object.keys(local).forEach((k) => { if (!next[k]) next[k] = local[k]; });
       A.prefs = next;
       A.reactions = next;   // 옛 이름(서비스 코드 호환)
+      mergeLegacyLikesIntoPrefs(A.likes);
+      syncLikesFromPrefs();
+      saveLocalPrefs();
       prefLoaded = true;
       A.emit('prefs', A.prefs);
+      A.emit('likes', A.likes);
       document.dispatchEvent(new CustomEvent('lets:prefs'));
+      document.dispatchEvent(new CustomEvent('lets:likes'));
       repaintSoon();
     } catch (e) { /* 오프라인 */ }
   }
@@ -451,23 +520,36 @@
     return r ? r.meta || null : null;
   };
   A.setPref = async function (item, value, meta) {
-    if (!A.token) { openPanel('login'); return null; }
     const key = rkey(item);
     const before = A.prefValue(item);
+    const prevEntry = A.prefs[key] || null;
     const next = before === value ? 0 : value;
     const tags = tagsOf(meta && meta.tags);
+    const nowIso = new Date().toISOString();
     if (next === 0) delete A.prefs[key];
-    else A.prefs[key] = { value: next, tags, meta: Object.assign({ app: A.app, item, tags }, meta || {}) };
+    else A.prefs[key] = { value: next, tags, meta: Object.assign({ app: A.app, item, tags, updated_at: nowIso }, meta || {}) };
+    A.reactions = A.prefs;
+    syncLikesFromPrefs();
+    saveLocalPrefs();
     A.emit('prefs', A.prefs);
+    A.emit('likes', A.likes);
     document.dispatchEvent(new CustomEvent('lets:prefs'));
+    document.dispatchEvent(new CustomEvent('lets:likes'));
+    repaintSoon();
+    if (!A.token) return next;
     try {
       const bodyTags = tags.length ? { tags } : {};
       await api('/me/preferences', { method: 'PUT', body: Object.assign({ app: A.app, item, value: next }, meta || {}, bodyTags) });
+      api('/me/likes', { method: 'PUT', body: Object.assign({ app: A.app, item, value: next === 1 ? 1 : 0 }, meta || {}) }).catch(() => {});
       repaintSoon();
     } catch (e) {
-      if (before === 0) delete A.prefs[key]; else A.prefs[key] = { value: before, tags: [], meta: { app: A.app, item } };
+      if (!prevEntry) delete A.prefs[key]; else A.prefs[key] = prevEntry;
+      A.reactions = A.prefs;
+      syncLikesFromPrefs();
+      saveLocalPrefs();
       A.emit('prefs', A.prefs);
-      toast('취향을 저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요');
+      A.emit('likes', A.likes);
+      toast('좋아요/싫어요를 저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요');
       return null;
     }
     return next;
@@ -482,7 +564,7 @@
   };
 
   /* ------------------------------------------------------------ 취향 계산
-     태그(장르·분야·품목군·인물·키워드 …)마다 추천해요는 +1, 별로예요는 -1.5 로 합산한다.
+     태그(장르·분야·품목군·인물·키워드 …)마다 좋아요는 +1, 싫어요는 -1.5 로 합산한다.
      서버 요약(/me/taste)을 먼저 쓰고, 응답이 없으면 이 기기에 있는 기록으로 같은 식을 계산한다.
      서비스는 A.tasteScore(tags) / A.rankByTaste(list, {tags}) 로 추천 목록을 정렬하면 된다. */
   const tasteCache = {};
@@ -1529,11 +1611,11 @@
     const max = top.length ? top[0].score : 1;
     const bar = (x) => `<div class="lauth-tbar"><span class="k">${esc(x.tag)}</span><span class="track"><i style="width:${Math.max(6, Math.round((x.score / max) * 100))}%"></i></span><span class="v">${x.score > 0 ? '+' : ''}${x.score}</span></div>`;
     return `<div class="lauth-taste">
-      <div class="lauth-taste-h"><b>추천해요 <span>${t.up || 0}</span> · 별로예요 <span>${t.down || 0}</span></b><span>${t.total || 0}건으로 계산</span></div>
-      ${top.length ? `<div class="lauth-tbars">${top.map(bar).join('')}</div>` : '<div class="lauth-empty"><b>아직 취향을 배우는 중입니다</b><p>콘텐츠의 👍 추천해요 · 👎 별로예요를 누르면 여기에 취향 축이 쌓입니다.</p></div>'}
+      <div class="lauth-taste-h"><b>좋아요 <span>${t.up || 0}</span> · 싫어요 <span>${t.down || 0}</span></b><span>${t.total || 0}건으로 계산</span></div>
+      ${top.length ? `<div class="lauth-tbars">${top.map(bar).join('')}</div>` : '<div class="lauth-empty"><b>아직 취향을 배우는 중입니다</b><p>콘텐츠의 👍 좋아요 · 👎 싫어요를 누르면 여기에 취향 축이 쌓입니다.</p></div>'}
       ${neg.length ? `<div class="lauth-tneg"><span>덜 보여 줄 결</span>${neg.map((x) => `<em>${esc(x.tag)}</em>`).join('')}</div>` : ''}
       ${items.length ? `<div class="lauth-tlist">${items.map(itemRow).join('')}</div>` : ''}
-      <p class="lauth-fine">취향 표시는 맞춤 추천에만 쓰고 공개하지 않습니다. 좋아요(♥)와는 다른 기록입니다.</p>
+      <p class="lauth-fine">👍 좋아요는 곡 저장과 맞춤 추천에 함께 쓰이며, 👎 싫어요는 추천에서 제외하는 데 씁니다.</p>
     </div>`;
   }
 
@@ -1570,7 +1652,7 @@
   function appLabel(app) { return APPS[app] || app; }
   function itemRow(x) {
     const href = x.target_url || '#';
-    const badge = x.kind === 'like' ? '좋아요' : x.kind === 'pref_up' ? '추천해요' : x.kind === 'pref_down' ? '별로예요' : x.kind === 'comment' ? '메모' : '최근 본';
+    const badge = x.kind === 'like' ? '좋아요' : x.kind === 'pref_up' ? '좋아요' : x.kind === 'pref_down' ? '싫어요' : x.kind === 'comment' ? '메모' : '최근 본';
     return `<a class="lauth-frow" href="${esc(href)}" ${/^https?:/.test(href) ? '' : 'data-noop'}>
       ${thumb(x)}
       <span class="lauth-rowtx"><span class="lauth-rowk">${badge}</span>
@@ -1835,7 +1917,7 @@
 
   /* ------------------------------------------------------------ 좋아요 버튼·취향 버튼
      좋아요(♥) — 라인 하트 → 누르면 채운 하트. 지금 화면의 콘텐츠를 마이페이지 목록에 모은다.
-     취향(👍/👎) — 추천해요/별로예요. 누른 기록은 맞춤 추천을 배우는 데만 쓴다. */
+     취향(👍/👎) — 좋아요/싫어요. 누른 기록은 맞춤 추천을 배우는 데만 쓴다. */
   A.likeButton = function (item, opts) {
     const o = opts || {};
     const on = A.isLiked(item);
@@ -1849,9 +1931,9 @@
     const v = A.prefValue(item);
     const meta = ` data-lets-title="${esc(o.title || '')}" data-lets-subtitle="${esc(o.subtitle || '')}"`
       + ` data-lets-tags="${esc(tagsOf(o.tags).join(','))}" data-lets-image="${esc(o.image || '')}" data-lets-url="${esc(o.url || '')}"`;
-    return `<span class="lauth-re ${o.cls || ''}" data-re="${esc(item)}"${meta} role="group" aria-label="취향 표시 — 추천해요·별로예요">`
-      + `<button type="button" class="lauth-re-b up ${v === 1 ? 'on' : ''}" data-re-val="1" aria-pressed="${v === 1}" aria-label="추천해요" title="추천해요 — 내 취향으로 배워 맞춤 추천에 씁니다">${svg('thumbUp')}</button>`
-      + `<button type="button" class="lauth-re-b down ${v === -1 ? 'on' : ''}" data-re-val="-1" aria-pressed="${v === -1}" aria-label="별로예요" title="별로예요 — 맞춤 추천에서 줄입니다">${svg('thumbDown')}</button>`
+    return `<span class="lauth-re ${o.cls || ''}" data-re="${esc(item)}"${meta} role="group" aria-label="좋아요·싫어요">`
+      + `<button type="button" class="lauth-re-b up ${v === 1 ? 'on' : ''}" data-re-val="1" aria-pressed="${v === 1}" aria-label="좋아요" title="좋아요 — 곡을 저장하고 취향에 맞는 노래를 추천합니다">${svg('thumbUp')}</button>`
+      + `<button type="button" class="lauth-re-b down ${v === -1 ? 'on' : ''}" data-re-val="-1" aria-pressed="${v === -1}" aria-label="싫어요" title="싫어요 — 취향 추천에서 제외합니다">${svg('thumbDown')}</button>`
       + `</span>`;
   };
   A.reactionBar = A.prefBar;   // 옛 이름(음악·아트 호환)
@@ -1903,14 +1985,13 @@
       const host = rb.closest('[data-re]');
       const item = host.dataset.re;
       const val = Number(rb.dataset.reVal);
-      if (!A.token) { openPanel('login'); return; }
       const meta = {
         title: host.dataset.letsTitle || '', subtitle: host.dataset.letsSubtitle || '',
         tags: tagsOf(host.dataset.letsTags), image_url: host.dataset.letsImage || '', target_url: host.dataset.letsUrl || '',
       };
       const v = await A.setPref(item, val, meta);
       A.repaint(document);
-      if (v !== null) toast(v === 0 ? '취향 표시를 취소했습니다' : v === 1 ? '추천해요 — 취향에 담았습니다' : '별로예요 — 취향에서 덜어냅니다');
+      if (v !== null) toast(v === 0 ? '표시를 취소했습니다' : v === 1 ? '좋아요 — 곡을 저장하고 취향 추천에 반영합니다' : '싫어요 — 취향 추천에서 제외합니다');
       return;
     }
     const cr = e.target.closest('[data-href]');
@@ -1942,17 +2023,7 @@
   /* 뮤직 카드(.card[data-id])에 좋아요(♥)와 취향(👍/👎)을 붙인다 */
   const cardObserver = ('MutationObserver' in window) ? new MutationObserver(() => paintCards()) : null;
   function paintCards() {
-    if (!A.token || A.app !== 'music') return;
-    document.querySelectorAll('.card[data-id]').forEach((card) => {
-      const art = card.querySelector('.art');
-      if (!art || art.querySelector('[data-lets-like]')) return;
-      const id = card.dataset.id;
-      const title = (card.querySelector('.ttl, .title, b') || {}).textContent || '';
-      const span = document.createElement('span');
-      span.className = 'card-acts';
-      span.innerHTML = A.likeButton(id, { title: title.trim(), cls: 'card-like' });
-      art.appendChild(span);
-    });
+    if (A.app !== 'music') return;
     A.repaint(document);
   }
   A.on('ready', paintCards);

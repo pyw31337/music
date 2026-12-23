@@ -54,12 +54,13 @@
     const items = k === 'scope' ? [['국내',(LM.tracks||[]).filter((t)=>t.region==='KR').length],['현대',(LM.tracks||[]).filter((t)=>t.scene==='현대').length]] : (groups[k] || []);
     const isOn = (n) => k === 'scope' ? (n === '국내' ? !!state.region && !state.scene : !!state.scene && !state.region) : state[k] === n;
     const none = k === 'scope' ? !state.region && !state.scene : !state[k];
+    const totalAll = (LM.tracks || []).length;
     const sh = document.createElement('div');
     sh.className = 'fsheet';
     sh.innerHTML = `<div class="fs-scrim" data-fs="x"></div><div class="fs-card" role="dialog" aria-modal="true" aria-label="${names[k]} 선택">
       <div class="fs-grab"></div><div class="fs-head"><b>${names[k]}</b><button type="button" class="fs-close" data-fs="x" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-      <ul class="fs-list"><li><button type="button" data-v="" class="${none ? 'on' : ''}"><span>전체</span>${none ? '<i>✓</i>' : ''}</button></li>
-      ${items.map(([n, c]) => `<li><button type="button" data-v="${LM.esc(n)}" class="${isOn(n) ? 'on' : ''}"><span>${LM.esc(n)}</span>${c ? '<em>' + c + '</em>' : ''}${isOn(n) ? '<i>✓</i>' : ''}</button></li>`).join('')}</ul></div>`;
+      <ul class="fs-list"><li><button type="button" data-v="" class="${none ? 'on' : ''}"><span>전체</span><em>${LM.nf(totalAll)}곡</em>${none ? '<i>✓</i>' : ''}</button></li>
+      ${items.map(([n, c]) => `<li><button type="button" data-v="${LM.esc(n)}" class="${isOn(n) ? 'on' : ''}"><span>${LM.esc(n)}</span><em>${LM.nf(c || 0)}곡</em>${isOn(n) ? '<i>✓</i>' : ''}</button></li>`).join('')}</ul></div>`;
     /* LDS §32-2 필터 버튼 자리에서 고르기 시트가 이어서 펼쳐진다 */
     LM.motionOpen(src, () => {
       document.body.appendChild(sh);

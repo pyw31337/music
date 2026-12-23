@@ -680,3 +680,6 @@ html[data-theme="dark"][data-lets-app="news"] .chip.org { background: #242b3e; }
 }
 .lauth-smore { color: var(--lauth-accent); font-weight: 700; text-decoration: none; }
 .lauth-smore:hover { text-decoration: underline; }
+
+/* 원형 취향 버튼 1:1 정원 보장 */
+.lauth-re-b { aspect-ratio: 1 / 1; flex-shrink: 0; box-sizing: border-box; padding: 0; }

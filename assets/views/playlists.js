@@ -23,7 +23,7 @@
             <svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>재생
           </button>
           <button type="button" data-pl-add="${p.id}">
-            <svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>내 목록에
+            <svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>목록 추가
           </button>
           <a href="${LM.frameHref('pl:' + p.id, { theme: 'lp', go: 1 })}">
             <svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z"/></svg>액자
@@ -114,7 +114,7 @@
         <span class="t">${LM.fmt(t.dur)}</span>
         <span class="qmv"><button class="mv" type="button" data-mv="-1" data-id="${t.id}" aria-label="위로 이동">↑</button><button class="mv" type="button" data-mv="1" data-id="${t.id}" aria-label="아래로 이동">↓</button></span>
         <button class="rm" type="button" data-rm="${t.id}" aria-label="큐에서 빼기">✕</button>
-      </li>`).join('') + (q.length > shown.length ? `<li class="empty" style="border:0">… 외 ${q.length - shown.length}곡 (이어서 재생됩니다)</li>` : '') : `<li class="empty" style="border:0">아직 담은 곡이 없습니다. 플레이리스트의 <b>내 목록에</b>나 곡 상세의 <b>＋</b>로 담아 보세요.</li>`;
+      </li>`).join('') + (q.length > shown.length ? `<li class="empty" style="border:0">… 외 ${q.length - shown.length}곡 (이어서 재생됩니다)</li>` : '') : `<li class="empty" style="border:0">아직 담은 곡이 없습니다. 플레이리스트의 <b>목록 추가</b>나 곡 상세의 <b>＋</b>로 담아 보세요.</li>`;
     $('#queueMeta').textContent = q.length ? `${q.length}곡 · ${LM.fmtLong(q.reduce((a, t) => a + (t.dur || 0), 0))}` : '';
     $('#queue').classList.toggle('is-empty', !q.length);
     $('#stack').innerHTML = q.slice(0, 3).map((t) => `<div class="art" data-tid="${t.id}">${LM.cover(t)}</div>`).join('') || '<div class="art"></div>';
