@@ -42,6 +42,7 @@ STATE = DATA / "playable_state.json"
 CURATION = DATA / "curation.json"
 FEATURED = DATA / "featured.json"
 LICENSE_POLICY = DATA / "license_policy.json"
+TAKEDOWNS = DATA / "takedowns.json"
 UA = "letsmusic-catalog/1.0 (personal public-domain music archive; +https://pyw31337.github.io/music/)"
 
 # ---------------------------------------------------------------- 소스 정의
@@ -860,6 +861,15 @@ def merge_curation(tracks: list[dict]) -> list[dict]:
 _COMPOSER_INDEX: tuple[dict, dict] = ({}, {})
 
 
+def load_takedowns(kind: str) -> set[str]:
+    """신고로 내린 곡(scripts/sync_takedowns.py). removed 는 카탈로그에서 지우고, hidden 은 확인이 끝날 때까지
+    기록은 두고 첫 화면 목록에서만 뺀다(다시 공개하면 그대로 돌아온다)."""
+    try:
+        return set(json.loads(TAKEDOWNS.read_text(encoding="utf-8")).get(kind) or [])
+    except (OSError, ValueError):
+        return set()
+
+
 def normalize_tracks(tracks: list[dict]) -> list[dict]:
     """카탈로그 전체에 규칙을 소급 적용한다 — 장르 재계산·연대 재계산·중복 제거·곡 정보 정리.
 
@@ -867,8 +877,9 @@ def normalize_tracks(tracks: list[dict]) -> list[dict]:
     한 번 고친 제목·작곡가가 되돌아가지 않게 한다(결정적·멱등)."""
     out, seen = [], {}
     policy = load_policy()
+    removed = load_takedowns("removed")
     for t in tracks:
-        if not policy_allows(t, policy):
+        if t.get("id") in removed or not policy_allows(t, policy):
             continue
         clean_track(t, _COMPOSER_INDEX[0], _COMPOSER_INDEX[1], AMBIGUOUS_SURNAMES, PERFORMER_LIKE, anachronistic)
         subs = split_subjects([s for s in (t.get("subject") or "").split(",") if s.strip()])
@@ -1112,7 +1123,8 @@ def main() -> int:
         json.dump(out, fh, ensure_ascii=False, separators=(",", ":"))
     tmp.replace(CATALOG)
 
-    featured = pick_featured(tracks_list)[:170]
+    hidden = load_takedowns("hidden")
+    featured = pick_featured([t for t in tracks_list if t["id"] not in hidden])[:170]
     out = {"meta": meta, "tracks": tracks_list}
     FEATURED.write_text(json.dumps({"updated": now, "meta": meta, "tracks": featured},
                                    ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

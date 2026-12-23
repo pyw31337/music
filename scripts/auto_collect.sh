@@ -62,6 +62,9 @@ if [[ -f "$RAW_CATALOG" ]]; then python3 scripts/collect_large.py; python3 scrip
 : # legacy classify runs below only when the raw catalog exists
 : # legacy translate runs below only when the raw catalog exists
 
+# 1-1) 신고로 내린 곡 목록 — 완전히 내린 곡은 아래 단계에서 카탈로그에서 빠진다(실패하면 직전 목록 유지)
+python3 scripts/sync_takedowns.py || true
+
 # 2) 본서비스 카탈로그 — 재생 검증된 곡만 (초기 백필 이후에는 신규분만)
 #    LETS_MUSIC_BACKFILL_PAGES 를 주면 그만큼 깊게(백필), 없으면 기본 증분 페이지 수
 if [[ -n "${LETS_MUSIC_BACKFILL_PAGES:-}" ]]; then
@@ -120,7 +123,7 @@ git add data/catalog.json.gz data/observability/latest.json search-index.json \
         data/playable_state.json data/recredit_state.json data/art_feed.json data/cover_pool.json data/cover_pool_dims.json data/cover_pool_boxes.json \
         data/modern_catalog.json.gz data/gugak_catalog.json.gz data/magazine.json data/magazine_auto.json \
         data/analysis.json.gz data/lyrics.json.gz data/lyrics-state.json data/analysis_summary.json \
-        data/ai_catalog.json.gz data/ai_sources.json data/ai_state.json data/bpm_measured.json
+        data/ai_catalog.json.gz data/ai_sources.json data/ai_state.json data/bpm_measured.json data/takedowns.json
 if ! git diff --cached --quiet; then
   git -c user.name="pyw31337 iMac collector" \
       -c user.email="pyw31337@users.noreply.github.com" \

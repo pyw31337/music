@@ -336,10 +336,47 @@
     const ds = new DecompressionStream('gzip');
     return new Response(res.body.pipeThrough(ds)).json();
   }
+  /* 신고로 내린 곡 — 서버 목록이 우선이고, 서버가 안 되면 이 기기의 마지막 목록과 수집 때 저장한 목록을 쓴다.
+     목록에서 빼는 일은 여기 한 곳에서만 한다(화면들은 L.tracks·L.byId·L.featured 만 읽는다). */
+  L.REPORT_API = (window.LETS_ACCOUNT_BASE || 'https://lets-account.pages.dev').replace(/\/$/, '');
+  L.blocked = new Set();
+  let blocksAt = 0, blocksRun = null;
+  try { L.blocked = new Set(JSON.parse(localStorage.getItem('lm.blocked') || '[]')); } catch (e) { /* 무시 */ }
+  L.isBlocked = (id) => L.blocked.has(id);
+  const unblocked = (list) => (L.blocked.size ? list.filter((t) => !L.blocked.has(t.id)) : list);
+  function setBlocked(ids) {
+    const added = ids.some((id) => !L.blocked.has(id));
+    L.blocked = new Set(ids);
+    try { localStorage.setItem('lm.blocked', JSON.stringify(ids)); } catch (e) { /* 무시 */ }
+    if (!added) return;
+    const P = L.player;
+    if (P) for (let i = P.queue.length - 1; i >= 0; i--) if (L.blocked.has(P.queue[i])) P.removeAt(i);
+    const same = L.tracks === L.featured;
+    if (L.featured) L.featured = unblocked(L.featured);
+    L.tracks = same ? L.featured : unblocked(L.tracks);
+    ids.forEach((id) => { delete L.byId[id]; });
+  }
+  L.loadBlocks = function () {
+    if (blocksRun) return blocksRun;
+    if (Date.now() - blocksAt < 300000) return Promise.resolve();
+    const get = (u) => {
+      const c = new AbortController(); const t = setTimeout(() => c.abort(), 6000);
+      return fetch(u, { signal: c.signal, cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then((j) => [].concat(j.hidden || [], j.removed || [])).finally(() => clearTimeout(t));
+    };
+    blocksRun = get(L.REPORT_API + '/music/blocks').then(setBlocked)
+      .catch(() => get('data/takedowns.json').then((ids) => setBlocked([...new Set([...L.blocked, ...ids])])))
+      .catch(() => {}).then(() => { blocksAt = Date.now(); blocksRun = null; });
+    return blocksRun;
+  };
+  /* 서버가 느려도 화면을 2초 넘게 붙잡지 않는다. 늦게 온 목록은 setBlocked 가 그때 반영한다. */
+  const blocksSoon = () => Promise.race([L.loadBlocks(), new Promise((res) => setTimeout(res, 2000))]);
+
   function adopt(data) {
     if (!data || !data.tracks) return;
     L.meta = data.meta || L.meta;
-    L.tracks = data.tracks;
+    L.tracks = unblocked(data.tracks);
+    if (L.meta && L.meta.total) L.meta.total -= data.tracks.length - L.tracks.length;
     L.byId = {};
     L.tracks.forEach((t) => (L.byId[t.id] = t));
     L.ready = true;
@@ -351,7 +388,7 @@
     L._featuredPromise = (async () => {
     try {
       /* 표지 그림 풀(작음)을 같이 받는다 — 늦어도 3초까지만 기다린다 */
-      await Promise.race([L.loadCoverPool(), new Promise((res) => setTimeout(res, 3000))]);
+      await Promise.all([blocksSoon(), Promise.race([L.loadCoverPool(), new Promise((res) => setTimeout(res, 3000))])]);
       const ctl = typeof AbortController === 'function' ? new AbortController() : null;
       const timer = ctl ? setTimeout(() => ctl.abort(), 12000) : 0;
       const r = await fetch('data/featured.json?v=' + (L.cacheKey || '1'), ctl ? { signal: ctl.signal } : undefined);
@@ -359,7 +396,7 @@
       if (!r.ok) throw new Error('featured ' + r.status);
       const d = await r.json();
       try { const at = (d.meta && (d.meta.updated_at || d.meta.generated_at || d.meta.built_at)) || ''; if (at) localStorage.setItem('lm.lastData', at); } catch (_) { /* ignore */ }
-      L.featured = d.tracks || [];
+      L.featured = unblocked(d.tracks || []);
       if (!L.ready) {
         L.meta = d.meta || {};
         L.tracks = L.featured;
@@ -380,7 +417,9 @@
       const timer = setTimeout(() => ctl.abort(), 15000);
       const r = await fetch('data/playable_catalog.json.gz?v=' + (L.cacheKey || '1'), { signal: ctl.signal });
       clearTimeout(timer);
-      adopt(await gunzip(r));
+      const data = await gunzip(r);
+      await blocksSoon();
+      adopt(data);
       return L.tracks;
     } catch (e) {
       L.lastError = 'catalog: ' + (e && e.message);
@@ -1231,6 +1270,9 @@
     use(v) { this.viz.push(v); if (this.analyser && v.attach) v.attach(this.analyser); return v; }
     off(ev, fn) { const a = this.listeners[ev]; if (!a) return; const i = a.indexOf(fn); if (i >= 0) a.splice(i, 1); }
     async play(id, queueIds, meta) {
+      L.loadBlocks();
+      if (id && L.isBlocked(id)) { L.toast('신고가 접수돼 내린 곡입니다'); return; }
+      if (queueIds) queueIds = queueIds.filter((x) => !L.isBlocked(x));
       if (queueIds && queueIds.length) {
         this.setQueue(queueIds, Math.max(0, queueIds.indexOf(id)));
         this.plId = (meta && meta.id) || null; this.plName = (meta && meta.name) || '';   // 내 플레이리스트에서 재생한 경우 편집이 서버에 바로 반영된다
@@ -3392,6 +3434,72 @@
     el.textContent = msg; el.classList.add('on');
     clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 2600);
   };
+
+  /* ---------------- 곡 신고 ----------------
+     [data-lm-report="곡 id"] 를 누르면 신고 창을 연다. 접수되면 서버가 곡을 먼저 내리고 관리자가 나중에 판단한다. */
+  const REPORT_REASONS = [
+    ['owner', '제가 이 곡의 권리자입니다'],
+    ['rights', '허락 없이 올라온 곡 같습니다'],
+    ['content', '내용이 부적절합니다'],
+    ['info', '곡 정보가 틀렸거나 재생되지 않습니다'],
+  ];
+  L.openReport = function (id) {
+    const t = L.byId[id];
+    if (!t) { L.toast('곡 정보를 찾지 못했습니다'); return; }
+    const back = document.activeElement;
+    const title = t.titleKo || t.title || '', artist = t.composerKo || t.composer || t.artist || '';
+    const d = document.createElement('dialog');
+    d.className = 'lm-report';
+    d.setAttribute('aria-labelledby', 'lmReportT');
+    d.innerHTML = `<form novalidate>
+      <h2 id="lmReportT">이 음악 신고하기</h2>
+      <p class="lm-report-track"><b>${L.esc(title)}</b><span>${L.esc(artist)}</span></p>
+      <fieldset><legend>신고 이유</legend>${REPORT_REASONS.map(([k, v]) => `<label><input type="radio" name="reason" value="${k}" data-lds-native><span>${v}</span></label>`).join('')}</fieldset>
+      <label class="lm-report-f"><span>자세한 내용 (선택)</span><textarea name="detail" rows="3" maxlength="1000"></textarea></label>
+      <label class="lm-report-f"><span data-contact>답변 받을 이메일 (선택)</span><input name="contact" type="email" maxlength="120" autocomplete="email"></label>
+      <label class="lm-report-hp" aria-hidden="true">비워 두세요<input name="website" tabindex="-1" autocomplete="off"></label>
+      <p class="lm-report-note" data-note>신고 이유를 고르면 처리 방법을 알려 드립니다.</p>
+      <p class="lm-report-err" role="alert"></p>
+      <div class="lm-report-act"><button type="button" class="btn ghost" data-close>취소</button><button type="submit" class="btn">신고하기</button></div>
+    </form>`;
+    document.body.appendChild(d);
+    const f = d.querySelector('form'), err = d.querySelector('.lm-report-err'), send = d.querySelector('[type=submit]');
+    d.addEventListener('close', () => { d.remove(); if (back && back.isConnected) back.focus(); });
+    d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
+    d.addEventListener('keydown', (e) => e.stopPropagation());
+    f.addEventListener('change', () => {
+      const r = f.reason.value;
+      d.querySelector('[data-contact]').textContent = '답변 받을 이메일' + (r === 'owner' ? ' (필수)' : ' (선택)');
+      d.querySelector('[data-note]').textContent = (r === 'info' ? '확인한 뒤 고치겠습니다. 곡은 바로 내려가지 않습니다.' : '접수되면 곡을 먼저 내리고 확인합니다.') + ' 이메일은 답변에만 쓰고 180일 뒤 지웁니다.';
+      err.textContent = '';
+    });
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const reason = f.reason.value;
+      if (!reason) { err.textContent = '신고 이유를 골라 주세요.'; return; }
+      if ((reason === 'owner' || f.contact.value) && (!f.contact.value || !f.contact.checkValidity())) { err.textContent = '이메일 주소를 확인해 주세요.'; f.contact.focus(); return; }
+      send.disabled = true; err.textContent = '';
+      try {
+        const r = await fetch(L.REPORT_API + '/music/reports', { method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ track: id, title, artist, reason, detail: f.detail.value, contact: f.contact.value, website: f.website.value }) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(r.status === 400 || r.status === 429 ? (j.error && j.error.message) : '');
+        d.close();
+        if (j.hidden) { setBlocked([...L.blocked, id]); window.dispatchEvent(new CustomEvent('lm:blocked', { detail: { id } })); }
+        L.toast(j.hidden ? '신고를 접수하고 곡을 내렸습니다' : '신고를 접수했습니다. 확인하겠습니다');
+      } catch (x) {
+        err.textContent = (x && x.message && !/fetch|network|load failed/i.test(x.message)) ? x.message : '신고를 보내지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
+        send.disabled = false;
+      }
+    });
+    d.showModal();
+  };
+  document.addEventListener('click', (e) => {
+    const b = e.target && e.target.closest ? e.target.closest('[data-lm-report]') : null;
+    if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    L.openReport(b.getAttribute('data-lm-report'));
+  }, true);
 
   /* ---------------- 공유하기 (곡 · 앨범 · 플레이리스트 · 믹스) ----------------
      Web Share API가 있으면 네이티브 공유 시트(navigator.share({title,text,url}))를 띄우고,
