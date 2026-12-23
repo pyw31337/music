@@ -1634,3 +1634,226 @@ body.fs-open{overflow:hidden}
 .genre-hero::after{z-index:0}
 .pg-ambient{position:fixed;inset:-10% -10% auto -10%;height:70vh;z-index:-1;pointer-events:none;background-size:cover;background-position:center;filter:blur(64px) saturate(1.25);opacity:.22;transform:scale(1.1)}
 @media (prefers-reduced-motion:no-preference){.pg-ambient{transition:opacity .8s,background-image .4s}}
+
+
+/* ================= 2026-12-23: 통일 플레이바 · 전 화면 재생목록/플레이리스트 드로어 · 겹침 방지 ================= */
+body.has-miniplayer{padding-bottom:calc(var(--mp-h,82px) + 24px)!important}
+@media (max-width:760px){
+  /* 곡 상세 모바일에서 하단 고정 .ppage .pbar가 미니플레이어와 겹치지 않도록 흐름 안에 유지 */
+  body.has-miniplayer .ppage .pbar{position:static;background:transparent;border-top:0;padding:0;margin-top:var(--lds-sp-5,20px);backdrop-filter:none}
+}
+
+/* ---- 통일 하단 미니플레이어 (YouTube Music / Spotify 스타일 3-Zone + 상단 풀폭 시크바) ---- */
+.miniplayer.mp-unified{
+  display:none;flex-direction:column;align-items:stretch;gap:0;padding:0;
+  background:color-mix(in srgb,var(--paper) 94%,transparent);
+  border-top:1px solid var(--rule-2);
+  backdrop-filter:blur(18px) saturate(1.2);
+  -webkit-backdrop-filter:blur(18px) saturate(1.2);
+  box-shadow:0 -10px 34px -22px rgba(25,23,18,.35);
+}
+.miniplayer.mp-unified.on{display:flex}
+.miniplayer.mp-unified .mp-topseek{
+  position:relative;height:14px;margin-top:-7px;display:flex;align-items:center;padding:0;cursor:pointer;z-index:2;
+}
+.miniplayer.mp-unified .mp-topseek input.seek{
+  -webkit-appearance:none;appearance:none;width:100%;height:14px;margin:0;background:transparent;cursor:pointer;
+}
+.miniplayer.mp-unified .mp-topseek input.seek::-webkit-slider-runnable-track{
+  height:3px;border-radius:0;
+  background:linear-gradient(90deg,var(--accent) var(--p,0%),rgba(28,25,21,.14) var(--p,0%));
+  transition:height .15s ease;
+}
+.miniplayer.mp-unified .mp-topseek:hover input.seek::-webkit-slider-runnable-track{height:5px}
+.miniplayer.mp-unified .mp-topseek input.seek::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:13px;height:13px;margin-top:-5px;border-radius:50%;
+  background:var(--accent);border:2px solid var(--paper);box-shadow:0 1px 6px rgba(0,0,0,.3);
+  transform:scale(0);transition:transform .15s ease;
+}
+.miniplayer.mp-unified .mp-topseek:hover input.seek::-webkit-slider-thumb,
+.miniplayer.mp-unified .mp-topseek input.seek:focus-visible::-webkit-slider-thumb{transform:scale(1)}
+.miniplayer.mp-unified .mp-topseek input.seek::-moz-range-track{height:3px;background:rgba(28,25,21,.14);border:0}
+.miniplayer.mp-unified .mp-topseek input.seek::-moz-range-progress{height:3px;background:var(--accent)}
+.miniplayer.mp-unified .mp-topseek input.seek::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--accent);border:2px solid var(--paper)}
+
+.miniplayer.mp-unified .mp-row{
+  display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;
+  gap:clamp(8px,1.6vw,20px);
+  padding:8px clamp(14px,3vw,36px) max(10px,env(safe-area-inset-bottom));
+}
+.miniplayer.mp-unified .mp-left{display:flex;align-items:center;gap:12px;min-width:0}
+.miniplayer.mp-unified .mp-art{width:46px;height:46px;border-radius:8px;overflow:hidden;flex:none;display:block}
+.miniplayer.mp-unified .mp-meta{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;flex:1 1 auto;white-space:normal}
+.miniplayer.mp-unified .mp-title{font-size:14px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.miniplayer.mp-unified .mp-artist{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.miniplayer.mp-unified .mp-time-inline{font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums;white-space:nowrap;flex:none;margin-left:4px}
+.miniplayer.mp-unified .mp-time-inline em{font-style:normal;opacity:.55;margin:0 3px}
+
+.miniplayer.mp-unified .mp-center{display:flex;align-items:center;justify-content:center;gap:clamp(4px,0.8vw,8px)}
+.miniplayer.mp-unified .mp-right{display:flex;align-items:center;justify-content:flex-end;gap:4px;min-width:0}
+.miniplayer.mp-unified .mp-taste{display:inline-flex;align-items:center;gap:2px}
+.miniplayer.mp-unified .mp-taste .lauth-slot{margin:0;display:inline-flex;align-items:center}
+.miniplayer.mp-unified .mp-taste .lauth-like.big,
+.miniplayer.mp-unified .mp-taste .lauth-re-b{width:36px;height:36px}
+.miniplayer.mp-unified .mp-taste .lauth-like.big .lauth-i{width:19px;height:19px}
+.miniplayer.mp-unified .mp-taste .lauth-re-b .lauth-i{width:18px;height:18px}
+.miniplayer.mp-unified .mp-taste .lauth-i{fill:none;stroke:currentColor}
+.miniplayer.mp-unified .mp-taste .lauth-re-b.up.on .lauth-i,
+.miniplayer.mp-unified .mp-taste .lauth-re-b.down.on .lauth-i,
+.miniplayer.mp-unified .mp-taste .lauth-like.on .lauth-i{fill:currentColor}
+
+/* 공용 플레이바 아이콘 버튼 (.miniplayer 및 .pbar 공통) */
+.mp-ic{
+  position:relative;flex:none;width:36px;height:36px;border-radius:50%;border:0;
+  background:transparent;color:var(--ink-2);display:grid;place-items:center;cursor:pointer;
+  transition:background-color .15s,color .15s;
+}
+.mp-ic svg{width:18px;height:18px}
+.mp-ic:hover{background:rgba(28,25,21,.07);color:var(--ink)}
+.mp-ic.on{color:var(--accent)}
+.mp-ic.on::after{content:"";position:absolute;bottom:3px;width:4px;height:4px;border-radius:50%;background:var(--accent)}
+.miniplayer.mp-unified .skip{width:36px;height:36px;border-radius:50%;color:var(--ink-2);display:grid;place-items:center;cursor:pointer}
+.miniplayer.mp-unified .skip:hover{background:rgba(28,25,21,.07);color:var(--ink)}
+.miniplayer.mp-unified .skip svg{width:18px;height:18px;fill:currentColor}
+.miniplayer.mp-unified .pbtn{width:46px;height:46px;border-radius:50%;background:var(--ink);color:var(--paper);display:grid;place-items:center;cursor:pointer;margin:0 2px;flex:none}
+.miniplayer.mp-unified .pbtn:hover{background:#2B251A}
+.miniplayer.mp-unified .pbtn svg{width:19px;height:19px;fill:currentColor}
+.miniplayer.mp-unified .mp-volctl{position:relative;display:inline-flex;align-items:center}
+.miniplayer.mp-unified .mp-volpop{
+  position:absolute;right:-6px;bottom:calc(100% + 10px);z-index:70;display:flex;align-items:center;gap:10px;
+  padding:8px 14px;border-radius:999px;background:var(--paper-3,var(--paper));
+  border:1px solid var(--rule-2);box-shadow:0 14px 32px -16px rgba(25,23,18,.45);
+}
+.miniplayer.mp-unified .mp-volpop[hidden]{display:none!important}
+.miniplayer.mp-unified .mp-volbtn.muted .vw1,.miniplayer.mp-unified .mp-volbtn.muted .vw2{display:none}
+.miniplayer.mp-unified .mp-volbtn.low .vw2{display:none}
+.miniplayer.mp-unified .mp-frame{
+  display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 11px;border-radius:999px;
+  border:1px solid var(--rule-2);color:var(--ink-2);font-size:12px;font-weight:700;white-space:nowrap;flex:none;
+}
+.miniplayer.mp-unified .mp-frame svg{width:14px;height:14px;fill:currentColor}
+.miniplayer.mp-unified .mp-frame:hover{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+
+@media (max-width:1080px){
+  .miniplayer.mp-unified .mp-time-inline,.miniplayer.mp-unified .mp-volctl{display:none}
+  .miniplayer.mp-unified .mp-row{grid-template-columns:minmax(0,1fr) auto auto}
+}
+@media (max-width:760px){
+  .miniplayer.mp-unified .mp-taste,
+  .miniplayer.mp-unified [data-mp="shuffle"],
+  .miniplayer.mp-unified [data-mp="repeat"],
+  .miniplayer.mp-unified .mp-frame span{display:none}
+  .miniplayer.mp-unified .mp-frame{width:34px;height:34px;padding:0;justify-content:center}
+  .miniplayer.mp-unified .mp-art{width:40px;height:40px}
+  .miniplayer.mp-unified .pbtn{width:42px;height:42px}
+  .miniplayer.mp-unified .mp-row{padding:6px 12px max(8px,env(safe-area-inset-bottom));gap:8px}
+}
+
+/* ---- 인라인 .pbar(메인·곡 상세) 통일 컨트롤 정렬 ---- */
+.pbar .ctr-main{display:flex;align-items:center;justify-content:center;gap:6px}
+.pbar .ctr-side{display:flex;align-items:center;gap:2px}
+@media (max-width:600px){
+  .pbar [data-pbar="shuffle"],.pbar [data-pbar="repeat"]{display:none}
+}
+
+/* ---- 전 화면 공용: 통합 재생목록 · 플레이리스트 드로어 (.queue-panel) ---- */
+.qp-scrim{z-index:90}
+.queue-panel{
+  z-index:95;
+  bottom:calc(var(--mp-h,82px) + 12px);
+  max-height:min(78dvh,calc(100dvh - var(--mp-h,82px) - 28px));
+  width:min(460px,calc(100vw - 24px));
+}
+.qp-ic.sm{width:28px;height:28px}
+.qp-ic.sm svg{width:14px;height:14px}
+.qp-ic:disabled{opacity:.28;cursor:default;pointer-events:none}
+.qp-mv{display:inline-flex;align-items:center;gap:0;flex:none}
+.qp-btn-acc{background:var(--ink);color:var(--paper)!important;border-color:var(--ink)!important}
+.qp-btn-acc:hover{background:#2B251A;color:var(--paper)!important}
+
+/* 내 플레이리스트 탭 UI */
+.qp-pane-p{display:flex;flex-direction:column;min-height:0;flex:1;overflow:hidden}
+.qp-pane-p[hidden]{display:none!important}
+.qp-pls{display:flex;flex-direction:column;min-height:0;flex:1;overflow:auto;padding:10px 14px 14px;gap:10px}
+.qp-pl-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.qp-pl-new{display:flex;flex:1 1 200px;gap:6px;align-items:center}
+.qp-pl-new input{
+  flex:1;min-width:0;height:34px;padding:0 12px;border:1px solid var(--rule-2);border-radius:999px;
+  background:var(--paper);color:var(--ink);font:inherit;font-size:13px;outline:0;
+}
+.qp-pl-new input:focus{border-color:var(--ink-2)}
+.qp-pl-hint{
+  font-size:12px;color:var(--muted);padding:7px 11px;border-radius:10px;
+  background:color-mix(in srgb,var(--accent) 8%,transparent);
+}
+.lm-linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--accent);font-weight:700;text-decoration:underline;cursor:pointer}
+.qp-pl-grid{display:flex;flex-direction:column;gap:6px}
+.qp-pl{
+  display:flex;align-items:center;gap:4px;padding:6px 6px 6px 8px;
+  border:1px solid var(--rule);border-radius:12px;background:var(--paper);
+  transition:border-color .15s,background-color .15s;
+}
+.qp-pl:hover{border-color:var(--rule-2);background:var(--paper-2)}
+.qp-pl.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--paper))}
+.qp-pl-open{flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-align:left;background:none;border:0;padding:2px;cursor:pointer;color:inherit}
+.qp-pl-art{
+  width:42px;height:42px;border-radius:8px;overflow:hidden;flex:none;
+  display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);
+  background:var(--paper-2);color:var(--muted);place-items:center;
+}
+.qp-pl-art>*{width:100%;height:100%;object-fit:cover}
+.qp-pl-art>svg{grid-column:1 / -1;grid-row:1 / -1;width:20px;height:20px}
+.qp-pltx{min-width:0;display:flex;flex-direction:column;gap:2px}
+.qp-pltx b{font-size:13px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qp-pltx em{font-style:normal;font-size:12px;color:var(--muted)}
+
+/* 플레이리스트 상세 편집기 */
+.qp-pld-head{display:flex;align-items:center;gap:8px;padding-bottom:6px;border-bottom:1px solid var(--rule)}
+.qp-pld-ttl{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.qp-pld-ttl b{font-size:15px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qp-pld-ttl span{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.qp-pld-list{padding:4px 0 8px}
+
+/* ---- 전 화면 공용: 곡을 플레이리스트에 담기 모달 (.lm-plmodal) ---- */
+.lm-plmodal{position:fixed;inset:0;z-index:110;display:grid;place-items:center;padding:16px}
+.lm-plmodal-bd{position:absolute;inset:0;background:rgba(16,14,12,.52);backdrop-filter:blur(4px)}
+.lm-plmodal-box{
+  position:relative;z-index:1;width:min(420px,100%);max-height:min(80dvh,560px);
+  display:flex;flex-direction:column;gap:10px;padding:16px 18px 18px;
+  background:var(--paper-3,var(--paper));color:var(--ink);border:1px solid var(--rule-2);
+  border-radius:18px;box-shadow:0 28px 64px -24px rgba(0,0,0,.55);overflow:hidden;
+}
+.lm-plmodal-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.lm-plmodal-track{display:flex;align-items:center;gap:10px;min-width:0}
+.lm-plmodal-th{width:40px;height:40px;border-radius:8px;overflow:hidden;flex:none}
+.lm-plmodal-th img{width:100%;height:100%;object-fit:cover;display:block}
+.lm-plmodal-tx{display:flex;flex-direction:column;min-width:0;gap:1px}
+.lm-plmodal-tx b{font-size:14px;font-weight:700;color:var(--ink)}
+.lm-plmodal-tx span{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lm-plmodal-note{font-size:12px;color:var(--muted);padding:7px 10px;border-radius:10px;background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.lm-plmodal-new{display:flex;gap:6px;align-items:center}
+.lm-plmodal-new input{
+  flex:1;min-width:0;height:36px;padding:0 12px;border:1px solid var(--rule-2);border-radius:999px;
+  background:var(--paper);color:var(--ink);font:inherit;font-size:13px;outline:0;
+}
+.lm-plmodal-new input:focus{border-color:var(--ink-2)}
+.lm-plmodal-list{display:flex;flex-direction:column;gap:6px;overflow:auto;min-height:60px;padding-right:2px}
+.lm-plmodal-row{
+  display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border-radius:12px;
+  border:1px solid var(--rule);background:var(--paper);color:var(--ink);text-align:left;cursor:pointer;
+  transition:border-color .15s,background-color .15s;
+}
+.lm-plmodal-row:hover{border-color:var(--rule-2);background:var(--paper-2)}
+.lm-plmodal-row.has{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--paper))}
+.lm-plmodal-chk{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--paper-2);color:var(--ink-2);flex:none}
+.lm-plmodal-row.has .lm-plmodal-chk{background:var(--accent);color:#fff}
+.lm-plmodal-chk svg{width:14px;height:14px}
+.lm-plmodal-name{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.lm-plmodal-name b{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lm-plmodal-name em{font-style:normal;font-size:12px;color:var(--muted)}
+.lm-plmodal-st{font-size:12px;font-weight:700;color:var(--muted);flex:none}
+.lm-plmodal-row.has .lm-plmodal-st{color:var(--accent)}
+
+@media (max-width:600px){
+  .queue-panel{right:8px;left:8px;width:auto;bottom:calc(var(--mp-h,70px) + 8px);max-height:calc(100dvh - var(--mp-h,70px) - 20px)}
+}

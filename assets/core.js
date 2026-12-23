@@ -550,6 +550,105 @@
     clear() { this.write([]); },
   };
 
+  /* ---------------- 로컬 멀티 플레이리스트 (비로그인 포함 모든 화면 공용, L.store와 동기화) ---------------- */
+  const LPL_KEY = 'letsmusic.localPlaylists.v1';
+  const LPL_DEFAULT_ID = 'local:default';
+  function _readLocalPls() {
+    let arr = [];
+    try { arr = JSON.parse(localStorage.getItem(LPL_KEY) || '[]'); } catch (e) { arr = []; }
+    if (!Array.isArray(arr)) arr = [];
+    const legacy = L.store.read();
+    let def = arr.find((p) => p && p.id === LPL_DEFAULT_ID);
+    if (!def && legacy.length) {
+      def = { id: LPL_DEFAULT_ID, name: '내 보관함', items: legacy.slice(0, 500), createdAt: Date.now(), updatedAt: Date.now() };
+      arr.unshift(def);
+      try { localStorage.setItem(LPL_KEY, JSON.stringify(arr)); } catch (e) { /* 무시 */ }
+    } else if (def && legacy.length) {
+      // L.store에 새로 추가된 곡이 있으면 기본 보관함에 합친다
+      let changed = false;
+      for (const id of legacy) { if (!def.items.includes(id)) { def.items.push(id); changed = true; } }
+      if (changed) { def.updatedAt = Date.now(); try { localStorage.setItem(LPL_KEY, JSON.stringify(arr)); } catch (e) { /* 무시 */ } }
+    }
+    return arr;
+  }
+  function _writeLocalPls(arr) {
+    try { localStorage.setItem(LPL_KEY, JSON.stringify(arr)); } catch (e) { /* private mode */ }
+    const def = arr.find((p) => p && p.id === LPL_DEFAULT_ID);
+    if (def) L.store.write(def.items || []);
+    document.dispatchEvent(new CustomEvent('lets:local-playlists'));
+  }
+  L.localPl = {
+    list() { return _readLocalPls(); },
+    get(id) { return _readLocalPls().find((p) => p.id === id) || null; },
+    create(name, items = []) {
+      const arr = _readLocalPls();
+      const pl = {
+        id: 'local:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        name: String(name || '새 플레이리스트').trim().slice(0, 60) || '새 플레이리스트',
+        items: Array.from(new Set((items || []).filter(Boolean))).slice(0, 500),
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      };
+      arr.unshift(pl);
+      _writeLocalPls(arr);
+      return pl;
+    },
+    rename(id, name) {
+      const arr = _readLocalPls();
+      const pl = arr.find((p) => p.id === id);
+      if (!pl) return null;
+      pl.name = String(name || '').trim().slice(0, 60) || pl.name;
+      pl.updatedAt = Date.now();
+      _writeLocalPls(arr);
+      return pl;
+    },
+    remove(id) {
+      const arr = _readLocalPls().filter((p) => p.id !== id);
+      if (id === LPL_DEFAULT_ID) L.store.clear();
+      _writeLocalPls(arr);
+    },
+    addTrack(id, trackId) {
+      if (!trackId) return false;
+      const arr = _readLocalPls();
+      const pl = arr.find((p) => p.id === id);
+      if (!pl || pl.items.includes(trackId) || pl.items.length >= 500) return false;
+      pl.items.push(trackId);
+      pl.updatedAt = Date.now();
+      _writeLocalPls(arr);
+      return true;
+    },
+    removeTrack(id, trackId) {
+      const arr = _readLocalPls();
+      const pl = arr.find((p) => p.id === id);
+      if (!pl) return false;
+      const prev = pl.items.length;
+      pl.items = pl.items.filter((x) => x !== trackId);
+      if (pl.items.length === prev) return false;
+      pl.updatedAt = Date.now();
+      _writeLocalPls(arr);
+      return true;
+    },
+    setItems(id, items) {
+      const arr = _readLocalPls();
+      const pl = arr.find((p) => p.id === id);
+      if (!pl) return false;
+      pl.items = Array.from(new Set((items || []).filter(Boolean))).slice(0, 500);
+      pl.updatedAt = Date.now();
+      _writeLocalPls(arr);
+      return true;
+    },
+    moveItem(id, from, to) {
+      const arr = _readLocalPls();
+      const pl = arr.find((p) => p.id === id);
+      if (!pl || from === to || from < 0 || to < 0 || from >= pl.items.length || to >= pl.items.length) return false;
+      const [x] = pl.items.splice(from, 1);
+      pl.items.splice(to, 0, x);
+      pl.updatedAt = Date.now();
+      _writeLocalPls(arr);
+      return true;
+    },
+  };
+
   /* ---------------- 시각화 (파형 7종 + 취향 저장) ---------------- */
   const VIZ_KEY = 'letsmusic.vizStyle';
   const VIZ_STYLES = [
@@ -949,7 +1048,7 @@
       this.audio.preload = 'metadata';
       if (!/nocors/.test(location.search)) this.audio.crossOrigin = 'anonymous';
       this.audio.volume = 0.9;
-      this.queue = []; this.index = -1; this.hist = []; try { this._shuffle = localStorage.getItem('lm_shuffle') === '1'; } catch (e) { this._shuffle = false; } this.ctx = null; this.analyser = null;
+      this.queue = []; this.index = -1; this.hist = []; try { this._shuffle = localStorage.getItem('lm_shuffle') === '1'; } catch (e) { this._shuffle = false; } try { const r = localStorage.getItem('lm_repeat'); this._repeat = (r === 'one' || r === 'off' || r === 'all') ? r : 'all'; } catch (e) { this._repeat = 'all'; } this.ctx = null; this.analyser = null;
       this.viz = []; this.mode = 'idle'; this.listeners = {};
       this._loading = false; this._failAttempts = 0;
       const a = this.audio;
@@ -964,6 +1063,15 @@
       a.addEventListener('ended', () => {
         // 취침 타이머가 '이 곡이 끝나면'이면 다음 곡으로 넘어가지 않고 멈춘다
         if (this._sleep && this._sleep.mode === 'track') { this.setSleep(0); L.toast && L.toast('곡이 끝나 재생을 멈췄습니다'); this.emit('state', 'paused'); return; }
+        if (this._repeat === 'one') {
+          a.currentTime = 0;
+          a.play().catch((e) => this._playErr(e, this.current));
+          return;
+        }
+        if (this._repeat === 'off' && !this._shuffle && this.index >= this.queue.length - 1) {
+          this.emit('state', 'paused');
+          return;
+        }
         this.next(true);
       });
       a.addEventListener('play', () => { this.viz.forEach((v) => v.setPlaying(true)); this._vinylSync(); this.emit('state', 'playing'); });
@@ -1021,6 +1129,20 @@
       this._shuffle = !!on; this.hist = [];
       try { localStorage.setItem('lm_shuffle', on ? '1' : '0'); } catch (e) { /* 무시 */ }
       this.emit('shuffle', this._shuffle);
+    }
+    /* 반복 모드: 'all'(전체 반복) · 'one'(한 곡 반복) · 'off'(반복 끄기) */
+    get repeat() { return this._repeat || 'all'; }
+    setRepeat(mode) {
+      const m = (mode === 'one' || mode === 'off' || mode === 'all') ? mode : 'all';
+      this._repeat = m;
+      try { localStorage.setItem('lm_repeat', m); } catch (e) { /* 무시 */ }
+      this.emit('repeat', m);
+    }
+    cycleRepeat() {
+      const order = ['all', 'one', 'off'];
+      const next = order[(order.indexOf(this.repeat) + 1) % order.length];
+      this.setRepeat(next);
+      return next;
     }
     _pickNext() {
       const n = this.queue.length; if (n < 2) return 0;
@@ -1260,7 +1382,7 @@
       if (s.t > 1) this.emit('time', s.t);
       return true;
     }
-    setVolume(v) { this.audio.volume = Math.max(0, Math.min(1, v)); this._vinylSync(); }
+    setVolume(v) { this.audio.volume = Math.max(0, Math.min(1, v)); this._vinylSync();  this.emit('volume', this.audio.volume); }
     /* LP 노이즈 — 음악 경로는 건드리지 않고 병렬로만 얹는다. 백색소음은 거칠어 핑크 계열로 눌러
        320Hz 하이패스(웅웅거림 제거)·4.2kHz 로우패스(쉬익거림 제거)를 거치고, 팝은 드물게만 넣는다.
        게인은 볼륨 비례 0.018로 조용한 도입부에서만 은은히 들리는 수준. 재생 중에만, 램프로 켜고 끈다. */
@@ -2015,28 +2137,169 @@
     box.addEventListener('pointerup', (e) => end(e, false));
     box.addEventListener('pointercancel', (e) => end(e, true));
   };
-  L.queuePanel = function (mini, listBtn) {
+  /* ---------------- 공용 SVG 아이콘 (플레이바·드로어 통일) ---------------- */
+  const PBI = {
+    shuf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.8l2.4 4.4c1.1 1.8 2.3 2.8 4.3 2.8H21M3 17h3.5c1.4 0 2.4-.5 3.2-1.4M13.5 8.6C14.3 7.6 15.4 7 17 7h4"/><path d="m18.5 4.5 2.5 2.5-2.5 2.5M18.5 14.5l2.5 2.5-2.5 2.5"/></svg>',
+    rep: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>',
+    rep1: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/><path d="M11 10.5l1.5-1v5" stroke-width="2"/></svg>',
+    prev: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h2.2v14H6zM18 5.5v13L9.5 12z"/></svg>',
+    next: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.8 5H18v14h-2.2zM6 5.5v13L14.5 12z"/></svg>',
+    play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>',
+    pause: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z"/></svg>',
+    plist: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12v17l-6-4-6 4z"/><path d="M12 7.5v5M9.5 10h5"/></svg>',
+    queue: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h12M4 12h12M4 18h8"/><path d="m17 14 4 3-4 3z"/></svg>',
+    vol: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h3l4-3v12l-4-3H4z"/><path class="vw1" d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path class="vw2" d="M18 6.5a7.6 7.6 0 0 1 0 11"/></svg>',
+    frame: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z"/></svg>',
+    up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>',
+    down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
+    edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+    trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>',
+    back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>',
+  };
+  L.PBI = PBI;
+
+  /* ---------------- 전 화면 공용: 곡을 플레이리스트에 담기 모달 (로그인·비로그인 모두 지원) ---------------- */
+  L.openAddToPlaylist = async function (trackId) {
+    const id = trackId || (L.player.current && L.player.current.id);
+    if (!id) { L.toast('먼저 재생하거나 선택할 곡을 골라 주세요'); return; }
+    const t = L.byId[id];
+    const A = window.LetsAuth;
+    const isServer = !!(A && A.token);
+    document.querySelectorAll('.lm-plmodal').forEach((x) => x.remove());
+    const modal = document.createElement('div');
+    modal.className = 'lm-plmodal';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-label', '플레이리스트에 담기');
+    modal.innerHTML = `
+      <div class="lm-plmodal-bd" data-plm="close"></div>
+      <div class="lm-plmodal-box">
+        <div class="lm-plmodal-head">
+          <div class="lm-plmodal-track">
+            ${t ? '<span class="lm-plmodal-th">' + L.cover(t) + '</span>' : ''}
+            <div class="lm-plmodal-tx">
+              <b>플레이리스트에 담기</b>
+              <span>${L.esc(t ? (t.titleKo || t.title) : id)}</span>
+            </div>
+          </div>
+          <button type="button" class="qp-ic" data-plm="close" aria-label="닫기">${QI.x}</button>
+        </div>
+        ${!isServer ? '<div class="lm-plmodal-note">이 기기에 바로 저장됩니다 · <button type="button" class="lm-linkbtn" data-plm="login">로그인</button>하면 서버에 동기화됩니다</div>' : ''}
+        <form class="lm-plmodal-new" data-plm-new>
+          <input type="text" maxlength="60" placeholder="새 플레이리스트 이름으로 바로 만들기…" aria-label="새 플레이리스트 이름">
+          <button type="submit" class="qp-btn">＋ 만들어 담기</button>
+        </form>
+        <div class="lm-plmodal-list" data-plm-list><p class="qp-empty">불러오는 중…</p></div>
+      </div>`;
+    document.body.appendChild(modal);
+    const close = () => modal.remove();
+    modal.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-plm]');
+      if (!b) return;
+      if (b.dataset.plm === 'close') close();
+      if (b.dataset.plm === 'login') { close(); const lb = document.querySelector('[data-lauth="login"]'); if (lb) lb.click(); }
+    });
+    const onEsc = (e) => { if (e.key === 'Escape') { close(); document.removeEventListener('keydown', onEsc); } };
+    document.addEventListener('keydown', onEsc);
+
+    const listBox = modal.querySelector('[data-plm-list]');
+    const renderList = async () => {
+      let pls = [];
+      let membership = new Map();
+      if (isServer) {
+        try {
+          pls = await A.myPlaylists(true);
+          await Promise.all(pls.map(async (p) => {
+            try { const d = await A.playlistItems(p.id); membership.set(p.id, (d.items || []).includes(id)); } catch (_) { membership.set(p.id, false); }
+          }));
+        } catch (e) { listBox.innerHTML = '<p class="qp-empty">플레이리스트를 불러오지 못했습니다.</p>'; return; }
+      } else {
+        pls = L.localPl.list().map((p) => ({ id: p.id, name: p.name, count: (p.items || []).length, items: p.items || [] }));
+        pls.forEach((p) => membership.set(p.id, p.items.includes(id)));
+      }
+      if (!pls.length) {
+        listBox.innerHTML = '<p class="qp-empty">아직 만든 플레이리스트가 없습니다. 위 입력창에서 새 플레이리스트를 만들어 바로 담아 보세요.</p>';
+        return;
+      }
+      listBox.innerHTML = pls.map((p) => {
+        const has = !!membership.get(p.id);
+        return `<button type="button" class="lm-plmodal-row${has ? ' has' : ''}" data-toggle-pl="${L.esc(p.id)}" data-name="${L.esc(p.name)}" aria-pressed="${has}">
+          <span class="lm-plmodal-chk">${has ? QI.check : QI.plus}</span>
+          <span class="lm-plmodal-name"><b>${L.esc(p.name)}</b><em>${p.count}곡</em></span>
+          <span class="lm-plmodal-st">${has ? '담김' : '담기'}</span>
+        </button>`;
+      }).join('');
+      listBox.querySelectorAll('[data-toggle-pl]').forEach((row) => {
+        row.addEventListener('click', async () => {
+          const pid = row.dataset.togglePl, pname = row.dataset.name;
+          const had = row.getAttribute('aria-pressed') === 'true';
+          row.disabled = true;
+          try {
+            if (isServer) {
+              if (had) { await A.removeFromPlaylist(pid, id); L.toast(pname + '에서 뺐습니다'); }
+              else { await A.addToPlaylist(pid, id); L.toast(pname + '에 담았습니다'); }
+            } else {
+              if (had) { L.localPl.removeTrack(pid, id); L.toast(pname + '에서 뺐습니다'); }
+              else { L.localPl.addTrack(pid, id); L.toast(pname + '에 담았습니다'); }
+            }
+            if (L.player.plId === pid) {
+              if (had) { const idx = L.player.queue.indexOf(id); if (idx >= 0) L.player.removeAt(idx); }
+              else L.player.add(id);
+            }
+            await renderList();
+          } catch (err) { L.toast('변경하지 못했습니다. 잠시 후 다시 시도해 주세요.'); row.disabled = false; }
+        });
+      });
+    };
+
+    const form = modal.querySelector('[data-plm-new]');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const inp = form.querySelector('input');
+      const name = String(inp.value || '').trim().slice(0, 60);
+      if (!name) { inp.focus(); return; }
+      try {
+        if (isServer) {
+          const pl = await A.createPlaylist(name, '');
+          await A.addToPlaylist(pl.id, id);
+        } else {
+          L.localPl.create(name, [id]);
+        }
+        inp.value = '';
+        L.toast('"' + name + '" 플레이리스트를 만들고 곡을 담았습니다');
+        await renderList();
+      } catch (err) { L.toast('플레이리스트를 만들지 못했습니다'); }
+    });
+
+    await renderList();
+  };
+
+  /* ---------------- 전 화면 공용: 통합 재생목록 · 플레이리스트 드로어 ---------------- */
+  L.queuePanel = function (mini, listBtn, opts) {
+    if (L._qpanel) return L._qpanel;
     const P = L.player;
     const A = () => window.LetsAuth;
-    const panel = document.createElement('div');
+    const isServer = () => !!(A() && A().token);
+    const panel = document.createElement('aside');
     panel.className = 'queue-panel';
     panel.setAttribute('role', 'dialog');
-    panel.setAttribute('aria-label', '재생 목록');
+    panel.setAttribute('aria-label', '재생 목록 및 플레이리스트');
     panel.innerHTML = `
       <div class="qp-head">
         <div class="qp-ttl"><b>재생 목록</b><span class="qp-count">0곡</span></div>
-        <button type="button" class="qp-ic qp-shuf" data-qp="shuffle" aria-pressed="false" aria-label="셔플" title="셔플 — 무작위 순서로 재생">${QI.shuf}</button>
+        <button type="button" class="qp-ic qp-shuf" data-qp="shuffle" aria-pressed="false" aria-label="셔플" title="셔플 — 무작위 순서로 재생">${PBI.shuf}</button>
+        <button type="button" class="qp-ic qp-rep" data-qp="repeat" aria-label="반복 모드" title="전체 반복">${PBI.rep}</button>
         <button type="button" class="qp-ic" data-qp="close" aria-label="재생 목록 닫기" title="닫기">${QI.x}</button>
         <span class="qp-src"></span>
       </div>
       <div class="qp-tabs" role="tablist">
-        <button type="button" role="tab" data-qp="tab-q" aria-selected="true">지금 재생 목록</button>
+        <button type="button" role="tab" data-qp="tab-q" aria-selected="true">현재 재생목록</button>
         <button type="button" role="tab" data-qp="tab-p" aria-selected="false">내 플레이리스트</button>
       </div>
       <div class="qp-pane qp-pane-q">
         <div class="qp-tools">
           <button type="button" class="qp-btn" data-qp="save">${QI.save}<span>플레이리스트로 저장</span></button>
-          <button type="button" class="qp-btn" data-qp="clear"><span>지금 곡만 남기기</span></button>
+          <button type="button" class="qp-btn" data-qp="clear"><span>목록 비우기</span></button>
           <button type="button" class="qp-btn qp-sleepbtn" data-qp="sleep" aria-expanded="false" aria-controls="qpSleep">${QI.moon}<span>취침 타이머</span></button>
         </div>
         <div class="qp-sleep" id="qpSleep" role="group" aria-label="취침 타이머" hidden>
@@ -2049,27 +2312,46 @@
         </div>
         <div class="qp-add">
           ${QI.search}
-          <input type="search" class="qp-q" placeholder="곡·작곡가·연주자를 검색해 추가" aria-label="추가할 곡 검색" autocomplete="off">
+          <input type="search" class="qp-q" placeholder="곡·작곡가·연주자를 검색해 재생목록에 추가" aria-label="추가할 곡 검색" autocomplete="off">
         </div>
         <ul class="qp-res" hidden></ul>
         <ol class="qp-list"></ol>
       </div>
-      <div class="qp-pane qp-pane-p" hidden><div class="qp-pls"></div></div>`;
+      <div class="qp-pane qp-pane-p" hidden>
+        <div class="qp-pls"></div>
+      </div>`;
 
-    /* LDS §32-3 뒤를 어둡게 — 재생목록 패널 뒤 배경 딤 */
     const scrim = document.createElement('div');
     scrim.className = 'qp-scrim';
     scrim.setAttribute('aria-hidden', 'true');
     document.body.appendChild(scrim);
     document.body.appendChild(panel);
     scrim.addEventListener('click', () => open(false));
+
     const $ = (sel) => panel.querySelector(sel);
-    const list = $('.qp-list'), res = $('.qp-res'), qin = $('.qp-q'), badge = listBtn.querySelector('.mp-listn');
+    const list = $('.qp-list'), res = $('.qp-res'), qin = $('.qp-q');
     const nameOf = (t) => t.titleKo || t.title || '';
     const subOf = (t) => [t.composerKo || t.composer, t.artist].filter(Boolean).join(' · ') || t.genreKo || '';
     const norm = (x) => String(x || '').toLowerCase().replace(/\s+/g, '');
+    let activePlDetail = null; // { id, name, items, server }
 
-    /* 취침 타이머 표시 — 버튼 글자와 선택된 칩을 지금 상태에 맞추고, 남은 시간은 분 단위로 갱신한다 */
+    function updateBadges() {
+      const n = P.queue.length;
+      const txt = n > 99 ? '99+' : String(n);
+      document.querySelectorAll('.mp-listn').forEach((b) => { b.textContent = txt; });
+    }
+
+    function paintRepeatBtn(btn) {
+      if (!btn) return;
+      const m = P.repeat;
+      btn.innerHTML = m === 'one' ? PBI.rep1 : PBI.rep;
+      btn.classList.toggle('on', m !== 'off');
+      btn.dataset.repeat = m;
+      const label = m === 'one' ? '한 곡 반복 중 (누르면 반복 끄기)' : m === 'all' ? '전체 반복 중 (누르면 한 곡 반복)' : '반복 꺼짐 (누르면 전체 반복)';
+      btn.setAttribute('aria-label', label);
+      btn.title = label;
+    }
+
     let sleepTick = 0;
     function paintSleep() {
       const st = P.sleepState, sb = panel.querySelector('.qp-sleepbtn'); if (!sb) return;
@@ -2081,16 +2363,27 @@
       clearInterval(sleepTick); sleepTick = st && st.mode === 'time' ? setInterval(paintSleep, 15000) : 0;
     }
     P.on('sleep', paintSleep);
+
+    async function syncQueueToActivePl() {
+      if (!P.plId) return;
+      if (String(P.plId).startsWith('local:')) {
+        L.localPl.setItems(P.plId, P.queue.slice());
+      } else if (isServer()) {
+        try { await A().setPlaylistItems(P.plId, P.queue.slice(0, L.MAX_Q)); } catch (_) { L.toast('순서를 저장하지 못했습니다'); }
+      }
+    }
+
     function paintList() {
       if (list.classList.contains('ds-active')) return;
       const n = P.queue.length;
       $('.qp-count').textContent = n + ' / ' + L.MAX_Q + '곡';
       const sb = $('[data-qp="shuffle"]'); sb.setAttribute('aria-pressed', String(P.shuffle)); sb.classList.toggle('on', P.shuffle);
-      badge.textContent = n > 99 ? '99+' : String(n);
-      $('.qp-src').textContent = P.plId ? '내 플레이리스트 · ' + (P.plName || '') + ' — 편집이 바로 저장됩니다' : '';
+      paintRepeatBtn($('[data-qp="repeat"]'));
+      updateBadges();
+      $('.qp-src').textContent = P.plId ? '내 플레이리스트 · ' + (P.plName || '') + ' — 편집이 바로 반영됩니다' : '';
       const saveBtn = $('[data-qp="save"]');
-      if (saveBtn && !saveBtn.hasAttribute('data-lds-done')) saveBtn.hidden = !!P.plId;
-      if (!n) { list.innerHTML = '<li class="qp-empty">재생 목록이 비어 있습니다. 위 검색창에서 곡을 추가해 보세요.</li>'; return; }
+      if (saveBtn && !saveBtn.hasAttribute('data-lds-done')) saveBtn.hidden = !!P.plId || !n;
+      if (!n) { list.innerHTML = '<li class="qp-empty">재생 목록이 비어 있습니다. 위 검색창에서 곡을 추가하거나 다른 곡을 재생해 보세요.</li>'; return; }
       list.innerHTML = P.queue.map((id, i) => {
         const t = L.byId[id];
         if (!t) return '';
@@ -2102,12 +2395,18 @@
             <span class="qp-tx"><b>${L.esc(nameOf(t))}</b><em>${L.esc(subOf(t))}</em></span>
             <span class="qp-mark">${cur ? QI.eq : '<i>' + L.fmt(t.dur || 0) + '</i>'}</span>
           </button>
-          <button type="button" class="qp-ic" data-qp="rm" aria-label="재생 목록에서 빼기" title="빼기">${QI.x}</button>
+          <span class="qp-mv">
+            <button type="button" class="qp-ic sm" data-qp="mv-up" ${i === 0 ? 'disabled' : ''} aria-label="위로 이동" title="위로">${PBI.up}</button>
+            <button type="button" class="qp-ic sm" data-qp="mv-dn" ${i === n - 1 ? 'disabled' : ''} aria-label="아래로 이동" title="아래로">${PBI.down}</button>
+          </span>
+          <button type="button" class="qp-ic sm" data-qp="to-pl" aria-label="플레이리스트에 담기" title="플레이리스트에 담기">${QI.plus}</button>
+          <button type="button" class="qp-ic sm" data-qp="rm" aria-label="재생 목록에서 빼기" title="빼기">${QI.x}</button>
         </li>`;
       }).join('');
       const on = list.querySelector('.qp-row.on');
       if (on && panel.classList.contains('on') && !list._userScrolled) on.scrollIntoView({ block: 'nearest' });
     }
+
     async function runSearch() {
       const v = norm(qin.value);
       if (!v) { res.hidden = true; res.innerHTML = ''; return; }
@@ -2121,7 +2420,9 @@
       res.hidden = false;
       res.innerHTML = hits.length ? hits.map((t) => {
         const has = P.queue.includes(t.id);
-        return `<li class="qp-hit" data-id="${L.esc(t.id)}"><span class="qp-th">${L.cover(t)}</span><span class="qp-tx"><b>${L.esc(nameOf(t))}</b><em>${L.esc(subOf(t))}</em></span>
+        return `<li class="qp-hit" data-id="${L.esc(t.id)}">
+          <span class="qp-th">${L.cover(t)}</span>
+          <span class="qp-tx"><b>${L.esc(nameOf(t))}</b><em>${L.esc(subOf(t))}</em></span>
           <button type="button" class="qp-ic add${has ? ' done' : ''}" data-qp="add" ${has ? 'disabled' : ''} aria-label="${has ? '이미 담긴 곡' : '재생 목록에 추가'}" title="${has ? '이미 담긴 곡' : '추가'}">${has ? QI.check : QI.plus}</button></li>`;
       }).join('') : '<li class="qp-empty">검색 결과가 없습니다.</li>';
     }
@@ -2130,21 +2431,261 @@
     qin.addEventListener('keydown', (e) => { if (e.key === 'Escape') { qin.value = ''; runSearch(); e.stopPropagation(); } });
 
     async function syncRemove(id) {
-      if (!P.plId || !A() || !A().token) return;
-      try { await A().removeFromPlaylist(P.plId, id); } catch (e) { L.toast('내 플레이리스트에서 빼지 못했습니다. 잠시 후 다시 시도해 주세요.'); }
+      if (!P.plId) return;
+      if (String(P.plId).startsWith('local:')) { L.localPl.removeTrack(P.plId, id); return; }
+      if (!isServer()) return;
+      try { await A().removeFromPlaylist(P.plId, id); } catch (e) { L.toast('내 플레이리스트에서 빼지 못했습니다.'); }
     }
     async function syncAdd(id) {
-      if (!P.plId || !A() || !A().token) return;
-      if (P.queue.length > L.MAX_Q) return;
-      try { await A().addToPlaylist(P.plId, id); } catch (e) { L.toast('내 플레이리스트에 담지 못했습니다. 잠시 후 다시 시도해 주세요.'); }
+      if (!P.plId) return;
+      if (String(P.plId).startsWith('local:')) { L.localPl.addTrack(P.plId, id); return; }
+      if (!isServer() || P.queue.length > L.MAX_Q) return;
+      try { await A().addToPlaylist(P.plId, id); } catch (e) { L.toast('내 플레이리스트에 담지 못했습니다.'); }
     }
+
+    /* ---- 내 플레이리스트 탭 (목록 + 상세 편집기, 로그인·비로그인 모두 완전 지원) ---- */
+    function showTab(k) {
+      panel.dataset.tab = k;
+      panel.querySelectorAll('.qp-tabs [role="tab"]').forEach((t) => t.setAttribute('aria-selected', String(t.dataset.qp === 'tab-' + k)));
+      panel.querySelector('.qp-pane-q').hidden = k !== 'q';
+      panel.querySelector('.qp-pane-p').hidden = k !== 'p';
+      if (k === 'p') {
+        if (activePlDetail) paintPlDetail(activePlDetail.id, activePlDetail.name);
+        else paintPls();
+      }
+    }
+
+    async function fetchAllPlaylists() {
+      if (isServer()) {
+        const list = await A().myPlaylists(true);
+        return { server: true, items: list.map((p) => ({ id: p.id, name: p.name, count: p.count || 0, preview: [] })) };
+      }
+      const list = L.localPl.list();
+      return { server: false, items: list.map((p) => ({ id: p.id, name: p.name, count: (p.items || []).length, preview: (p.items || []).slice(0, 4) })) };
+    }
+
+    async function fetchPlaylistItems(id) {
+      if (String(id).startsWith('local:') || !isServer()) {
+        const p = L.localPl.get(id);
+        return p ? { id: p.id, name: p.name, items: (p.items || []).slice(), server: false } : null;
+      }
+      const res = await A().playlistItems(id);
+      return { id, name: (res.playlist && res.playlist.name) || '플레이리스트', items: (res.items || []).slice(), server: true };
+    }
+
+    async function paintPls() {
+      activePlDetail = null;
+      const box = $('.qp-pls');
+      box.innerHTML = '<p class="qp-empty">불러오는 중…</p>';
+      let data;
+      try { data = await fetchAllPlaylists(); } catch (e) { box.innerHTML = '<p class="qp-empty">플레이리스트를 불러오지 못했습니다.</p>'; return; }
+      const curT = P.current;
+      box.innerHTML = `
+        <div class="qp-pl-bar">
+          <form class="qp-pl-new" data-qp-new>
+            <input type="text" maxlength="60" placeholder="새 플레이리스트 이름…" aria-label="새 플레이리스트 이름">
+            <button type="submit" class="qp-btn">＋ 만들기</button>
+          </form>
+          ${curT ? '<button type="button" class="qp-btn qp-btn-acc" data-qp="add-cur">' + QI.plus + '<span>현재 곡 담기</span></button>' : ''}
+        </div>
+        ${!data.server ? '<div class="qp-pl-hint">이 기기에 저장됩니다 · <button type="button" class="lm-linkbtn" data-qp="login">로그인</button>하면 모든 기기에 동기화</div>' : ''}
+        ${data.items.length ? '<div class="qp-pl-grid">' + data.items.map((p) => {
+          const thumbs = (p.preview || []).map((tid) => L.byId[tid]).filter(Boolean).slice(0, 4);
+          return `<div class="qp-pl${P.plId === p.id ? ' on' : ''}" data-pl="${L.esc(p.id)}" data-name="${L.esc(p.name)}">
+            <button type="button" class="qp-pl-open" data-qp="pl-open" aria-label="${L.esc(p.name)} 열기·편집">
+              <span class="qp-pl-art">${thumbs.length ? thumbs.map((t) => L.cover(t)).join('') : QI.pls}</span>
+              <span class="qp-pltx"><b>${L.esc(p.name)}</b><em>${p.count}곡${P.plId === p.id ? ' · 재생 중' : ''}</em></span>
+            </button>
+            <button type="button" class="qp-ic sm" data-qp="pl-play" aria-label="${L.esc(p.name)} 재생" title="바로 재생">${QI.play}</button>
+            <button type="button" class="qp-ic sm" data-qp="pl-shuf" aria-label="${L.esc(p.name)} 셔플 재생" title="셔플 재생">${PBI.shuf}</button>
+            <button type="button" class="qp-ic sm" data-qp="pl-add" aria-label="재생목록 뒤에 추가" title="재생목록 뒤에 추가">${QI.plus}</button>
+            <button type="button" class="qp-ic sm" data-qp="pl-ren" aria-label="이름 변경" title="이름 변경">${PBI.edit}</button>
+            <button type="button" class="qp-ic sm" data-qp="pl-del" aria-label="삭제" title="삭제">${PBI.trash}</button>
+          </div>`;
+        }).join('') + '</div>' : '<p class="qp-empty">아직 만든 플레이리스트가 없습니다. 위에서 새 플레이리스트를 만들어 보세요.</p>'}`;
+
+      const form = box.querySelector('[data-qp-new]');
+      if (form) form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const inp = form.querySelector('input');
+        const name = String(inp.value || '').trim().slice(0, 60);
+        if (!name) { inp.focus(); return; }
+        try {
+          if (isServer()) await A().createPlaylist(name, '');
+          else L.localPl.create(name, []);
+          L.toast('"' + name + '" 플레이리스트를 만들었습니다');
+          await paintPls();
+        } catch (_) { L.toast('플레이리스트를 만들지 못했습니다'); }
+      });
+    }
+
+    async function paintPlDetail(plId, fallbackName) {
+      const box = $('.qp-pls');
+      box.innerHTML = '<p class="qp-empty">플레이리스트 불러오는 중…</p>';
+      let detail;
+      try { detail = await fetchPlaylistItems(plId); } catch (_) { detail = null; }
+      if (!detail) { L.toast('플레이리스트를 찾지 못했습니다'); return paintPls(); }
+      if (!detail.name && fallbackName) detail.name = fallbackName;
+      activePlDetail = detail;
+      const tracks = detail.items.map((id) => L.byId[id]).filter(Boolean);
+      const totalDur = tracks.reduce((s, t) => s + (t.dur || 0), 0);
+      const curT = P.current;
+      const curIn = curT && detail.items.includes(curT.id);
+      const frameRef = detail.server ? null : (detail.id === LPL_DEFAULT_ID ? 'mine' : detail.id);
+
+      box.innerHTML = `
+        <div class="qp-pld-head">
+          <button type="button" class="qp-ic" data-qp="pl-back" aria-label="목록으로 돌아가기" title="목록으로">${PBI.back}</button>
+          <div class="qp-pld-ttl">
+            <b>${L.esc(detail.name)}</b>
+            <span>${tracks.length}곡 · ${L.fmtLong(totalDur)}</span>
+          </div>
+          <button type="button" class="qp-ic sm" data-qp="pld-ren" aria-label="이름 변경" title="이름 변경">${PBI.edit}</button>
+          <button type="button" class="qp-ic sm" data-qp="pld-del" aria-label="삭제" title="삭제">${PBI.trash}</button>
+        </div>
+        <div class="qp-tools">
+          <button type="button" class="qp-btn qp-btn-acc" data-qp="pld-play">${QI.play}<span>전체 재생</span></button>
+          <button type="button" class="qp-btn" data-qp="pld-shuf">${PBI.shuf}<span>셔플</span></button>
+          ${curT ? '<button type="button" class="qp-btn" data-qp="pld-addcur" ' + (curIn ? 'disabled' : '') + '>' + (curIn ? QI.check : QI.plus) + '<span>' + (curIn ? '현재 곡 담김' : '현재 곡 추가') + '</span></button>' : ''}
+          ${frameRef ? '<a class="qp-btn" href="' + L.frameHref(frameRef, { theme: localStorage.getItem('letsmusic.frameTheme') || 'mood', go: 1 }) + '">' + PBI.frame + '<span>액자</span></a>' : ''}
+        </div>
+        <div class="qp-add">
+          ${QI.search}
+          <input type="search" class="qp-pld-q" placeholder="이 플레이리스트에 곡 검색해 추가…" aria-label="플레이리스트에 추가할 곡 검색" autocomplete="off">
+        </div>
+        <ul class="qp-res qp-pld-res" hidden></ul>
+        <ol class="qp-list qp-pld-list">
+          ${tracks.length ? tracks.map((t, i) => {
+            const on = P.current && P.current.id === t.id && P.plId === detail.id;
+            return `<li class="qp-row${on ? ' on' : ''}" data-i="${i}" data-id="${L.esc(t.id)}">
+              <span class="qp-grip" role="button" tabindex="-1" aria-label="끌어서 순서 바꾸기">${QI.grip}</span>
+              <button type="button" class="qp-play" data-qp="pld-go" aria-label="${L.esc(nameOf(t))} 재생">
+                <span class="qp-th">${L.cover(t)}</span>
+                <span class="qp-tx"><b>${L.esc(nameOf(t))}</b><em>${L.esc(subOf(t))}</em></span>
+                <span class="qp-mark">${on ? QI.eq : '<i>' + L.fmt(t.dur || 0) + '</i>'}</span>
+              </button>
+              <span class="qp-mv">
+                <button type="button" class="qp-ic sm" data-qp="pld-up" ${i === 0 ? 'disabled' : ''} aria-label="위로 이동">${PBI.up}</button>
+                <button type="button" class="qp-ic sm" data-qp="pld-dn" ${i === tracks.length - 1 ? 'disabled' : ''} aria-label="아래로 이동">${PBI.down}</button>
+              </span>
+              <button type="button" class="qp-ic sm" data-qp="pld-rm" aria-label="플레이리스트에서 빼기" title="빼기">${QI.x}</button>
+            </li>`;
+          }).join('') : '<li class="qp-empty">아직 곡이 없습니다. 위 검색창에서 곡을 추가하거나 현재 재생 중인 곡을 담아 보세요.</li>'}
+        </ol>`;
+
+      const dList = box.querySelector('.qp-pld-list');
+      L.dragSort(dList, {
+        rowSel: '.qp-row',
+        handleSel: '.qp-grip',
+        async onDrop(from, to) {
+          if (!activePlDetail) return;
+          const items = activePlDetail.items.slice();
+          const [moved] = items.splice(from, 1);
+          items.splice(to, 0, moved);
+          await savePlDetailItems(items);
+        }
+      });
+
+      const dIn = box.querySelector('.qp-pld-q');
+      const dRes = box.querySelector('.qp-pld-res');
+      let dt = null;
+      const runDetailSearch = async () => {
+        const v = norm(dIn.value);
+        if (!v) { dRes.hidden = true; dRes.innerHTML = ''; return; }
+        await L.loadAll();
+        if (norm(dIn.value) !== v) return;
+        const hits = [];
+        for (const t of L.tracks) {
+          if (norm([t.titleKo, t.title, t.composerKo, t.composer, t.artist].join(' ')).includes(v)) { hits.push(t); if (hits.length >= 8) break; }
+        }
+        dRes.hidden = false;
+        dRes.innerHTML = hits.length ? hits.map((t) => {
+          const has = activePlDetail && activePlDetail.items.includes(t.id);
+          return `<li class="qp-hit" data-id="${L.esc(t.id)}">
+            <span class="qp-th">${L.cover(t)}</span>
+            <span class="qp-tx"><b>${L.esc(nameOf(t))}</b><em>${L.esc(subOf(t))}</em></span>
+            <button type="button" class="qp-ic add${has ? ' done' : ''}" data-qp="pld-addhit" ${has ? 'disabled' : ''} aria-label="${has ? '이미 담긴 곡' : '추가'}">${has ? QI.check : QI.plus}</button>
+          </li>`;
+        }).join('') : '<li class="qp-empty">검색 결과가 없습니다.</li>';
+      };
+      dIn.addEventListener('input', () => { clearTimeout(dt); dt = setTimeout(runDetailSearch, 180); });
+      dIn.addEventListener('keydown', (e) => { if (e.key === 'Escape') { dIn.value = ''; runDetailSearch(); e.stopPropagation(); } });
+    }
+
+    async function savePlDetailItems(items) {
+      if (!activePlDetail) return;
+      activePlDetail.items = items;
+      try {
+        if (activePlDetail.server) await A().setPlaylistItems(activePlDetail.id, items);
+        else L.localPl.setItems(activePlDetail.id, items);
+        if (P.plId === activePlDetail.id) {
+          const curId = P.current && P.current.id;
+          const idx = curId ? items.indexOf(curId) : 0;
+          P.setQueue(items, Math.max(0, idx));
+          P.emit('queue', P.queue);
+        }
+        await paintPlDetail(activePlDetail.id, activePlDetail.name);
+      } catch (_) { L.toast('플레이리스트 순서를 저장하지 못했습니다'); }
+    }
+
+    async function promptText(msg, def, title) {
+      return window.LDSC && window.LDSC.prompt
+        ? await window.LDSC.prompt(msg, def, { title: title || '입력', okText: '확인' })
+        : window.prompt(msg, def);
+    }
+
+    async function plAction(b) {
+      const row = b.closest('.qp-pl'), id = row.dataset.pl, name = row.dataset.name, act = b.dataset.qp;
+      if (act === 'pl-open') { await paintPlDetail(id, name); return; }
+      if (act === 'pl-ren') {
+        const next = String((await promptText('새 플레이리스트 이름', name, '이름 변경')) || '').trim().slice(0, 60);
+        if (!next || next === name) return;
+        try {
+          if (String(id).startsWith('local:') || !isServer()) L.localPl.rename(id, next);
+          else await A().renamePlaylist(id, next);
+          if (P.plId === id) P.plName = next;
+          L.toast('이름을 변경했습니다');
+          await paintPls();
+        } catch (_) { L.toast('이름을 변경하지 못했습니다'); }
+        return;
+      }
+      if (act === 'pl-del') {
+        const ok = window.LDSC && window.LDSC.confirm
+          ? await window.LDSC.confirm('"' + name + '" 플레이리스트를 삭제할까요?', { title: '플레이리스트 삭제', okText: '삭제' })
+          : window.confirm('"' + name + '" 플레이리스트를 삭제할까요?');
+        if (!ok) return;
+        try {
+          if (String(id).startsWith('local:') || !isServer()) L.localPl.remove(id);
+          else await A().deletePlaylist(id);
+          if (P.plId === id) { P.plId = null; P.plName = ''; }
+          L.toast('플레이리스트를 삭제했습니다');
+          await paintPls();
+        } catch (_) { L.toast('삭제하지 못했습니다'); }
+        return;
+      }
+      const pl = await fetchPlaylistItems(id);
+      const ids = (pl && pl.items || []).filter((x) => L.byId[x]);
+      if (!ids.length) { L.toast('이 플레이리스트에는 아직 곡이 없습니다'); return; }
+      if (act === 'pl-add') { const n = P.addMany(ids); L.toast(n ? n + '곡을 재생 목록 뒤에 추가했습니다' : '이미 모두 담겨 있거나 500곡 한도에 도달했습니다'); return; }
+      if (act === 'pl-shuf') P.setShuffle(true);
+      const start = act === 'pl-shuf' ? ids[Math.floor(Math.random() * ids.length)] : ids[0];
+      P.play(start, ids, { id, name });
+      showTab('q'); L.toast(name + ' · ' + ids.length + '곡을 재생합니다');
+    }
+
     panel.addEventListener('click', async (e) => {
-      e._inQP = true;   // 눌린 버튼이 다시 그려져 DOM 에서 빠져도 '바깥 클릭'으로 오해해 닫지 않는다
+      e._inQP = true;
       const b = e.target.closest('[data-qp]'); if (!b) return;
       const act = b.dataset.qp;
       if (act === 'login') { const lb = document.querySelector('[data-lauth="login"]'); if (lb) lb.click(); return; }
-      if (act === 'close') { open(false); listBtn.focus(); return; }
+      if (act === 'close') { open(false); if (listBtn) listBtn.focus(); return; }
       if (act === 'shuffle') { P.setShuffle(!P.shuffle); paintList(); L.toast(P.shuffle ? '셔플 재생을 켰습니다' : '셔플 재생을 껐습니다'); return; }
+      if (act === 'repeat') {
+        const m = P.cycleRepeat();
+        paintRepeatBtn(b);
+        L.toast(m === 'one' ? '한 곡 반복' : m === 'all' ? '전체 반복' : '반복 끄기');
+        return;
+      }
       if (act === 'sleep') { const bx = panel.querySelector('#qpSleep'); bx.hidden = !bx.hidden; b.setAttribute('aria-expanded', String(!bx.hidden)); return; }
       if (act === 'sleep-set') {
         const v = b.dataset.v; P.setSleep(v === 'track' ? 'track' : Number(v));
@@ -2152,8 +2693,100 @@
         return;
       }
       if (act === 'tab-q' || act === 'tab-p') { showTab(act === 'tab-p' ? 'p' : 'q'); return; }
-      if (act === 'pl-play' || act === 'pl-shuf' || act === 'pl-add') { await plAction(b); return; }
+      if (act === 'add-cur') { L.openAddToPlaylist(P.current && P.current.id); return; }
+      if (act === 'pl-open' || act === 'pl-play' || act === 'pl-shuf' || act === 'pl-add' || act === 'pl-ren' || act === 'pl-del') { await plAction(b); return; }
+      if (act === 'pl-back') { activePlDetail = null; await paintPls(); return; }
+      if (act === 'pld-ren' && activePlDetail) {
+        const next = String((await promptText('새 플레이리스트 이름', activePlDetail.name, '이름 변경')) || '').trim().slice(0, 60);
+        if (!next || next === activePlDetail.name) return;
+        try {
+          if (activePlDetail.server) await A().renamePlaylist(activePlDetail.id, next);
+          else L.localPl.rename(activePlDetail.id, next);
+          activePlDetail.name = next;
+          if (P.plId === activePlDetail.id) P.plName = next;
+          L.toast('이름을 변경했습니다');
+          await paintPlDetail(activePlDetail.id, next);
+        } catch (_) { L.toast('이름을 변경하지 못했습니다'); }
+        return;
+      }
+      if (act === 'pld-del' && activePlDetail) {
+        const ok = window.LDSC && window.LDSC.confirm
+          ? await window.LDSC.confirm('"' + activePlDetail.name + '" 플레이리스트를 삭제할까요?', { title: '플레이리스트 삭제', okText: '삭제' })
+          : window.confirm('"' + activePlDetail.name + '" 플레이리스트를 삭제할까요?');
+        if (!ok) return;
+        try {
+          if (activePlDetail.server) await A().deletePlaylist(activePlDetail.id);
+          else L.localPl.remove(activePlDetail.id);
+          if (P.plId === activePlDetail.id) { P.plId = null; P.plName = ''; }
+          activePlDetail = null;
+          L.toast('플레이리스트를 삭제했습니다');
+          await paintPls();
+        } catch (_) { L.toast('삭제하지 못했습니다'); }
+        return;
+      }
+      if ((act === 'pld-play' || act === 'pld-shuf') && activePlDetail) {
+        const ids = activePlDetail.items.filter((x) => L.byId[x]);
+        if (!ids.length) { L.toast('이 플레이리스트에는 아직 곡이 없습니다'); return; }
+        if (act === 'pld-shuf') P.setShuffle(true);
+        const start = act === 'pld-shuf' ? ids[Math.floor(Math.random() * ids.length)] : ids[0];
+        P.play(start, ids, { id: activePlDetail.id, name: activePlDetail.name });
+        showTab('q'); L.toast(activePlDetail.name + ' · ' + ids.length + '곡을 재생합니다');
+        return;
+      }
+      if (act === 'pld-addcur' && activePlDetail && P.current) {
+        const id = P.current.id;
+        if (activePlDetail.items.includes(id)) return;
+        try {
+          if (activePlDetail.server) await A().addToPlaylist(activePlDetail.id, id);
+          else L.localPl.addTrack(activePlDetail.id, id);
+          L.toast('현재 곡을 담았습니다');
+          await paintPlDetail(activePlDetail.id, activePlDetail.name);
+        } catch (_) { L.toast('곡을 담지 못했습니다'); }
+        return;
+      }
+      if (act === 'pld-addhit' && activePlDetail) {
+        const id = b.closest('.qp-hit').dataset.id;
+        try {
+          if (activePlDetail.server) await A().addToPlaylist(activePlDetail.id, id);
+          else L.localPl.addTrack(activePlDetail.id, id);
+          L.toast('플레이리스트에 추가했습니다');
+          await paintPlDetail(activePlDetail.id, activePlDetail.name);
+        } catch (_) { L.toast('곡을 추가하지 못했습니다'); }
+        return;
+      }
+      if (act === 'pld-go' && activePlDetail) {
+        const row = b.closest('.qp-row');
+        const ids = activePlDetail.items.filter((x) => L.byId[x]);
+        P.play(row.dataset.id, ids, { id: activePlDetail.id, name: activePlDetail.name });
+        return;
+      }
+      if ((act === 'pld-up' || act === 'pld-dn') && activePlDetail) {
+        const i = parseInt(b.closest('.qp-row').dataset.i, 10);
+        const to = act === 'pld-up' ? i - 1 : i + 1;
+        if (to < 0 || to >= activePlDetail.items.length) return;
+        const items = activePlDetail.items.slice();
+        const [x] = items.splice(i, 1); items.splice(to, 0, x);
+        await savePlDetailItems(items);
+        return;
+      }
+      if (act === 'pld-rm' && activePlDetail) {
+        const id = b.closest('.qp-row').dataset.id;
+        try {
+          if (activePlDetail.server) await A().removeFromPlaylist(activePlDetail.id, id);
+          else L.localPl.removeTrack(activePlDetail.id, id);
+          L.toast('플레이리스트에서 뺐습니다');
+          await paintPlDetail(activePlDetail.id, activePlDetail.name);
+        } catch (_) { L.toast('곡을 빼지 못했습니다'); }
+        return;
+      }
       if (act === 'go') { const row = b.closest('.qp-row'); P.play(row.dataset.id); return; }
+      if (act === 'mv-up' || act === 'mv-dn') {
+        const i = parseInt(b.closest('.qp-row').dataset.i, 10);
+        const to = act === 'mv-up' ? i - 1 : i + 1;
+        if (P.moveItem(i, to)) syncQueueToActivePl();
+        return;
+      }
+      if (act === 'to-pl') { const row = b.closest('.qp-row'); L.openAddToPlaylist(row.dataset.id); return; }
       if (act === 'rm') { const row = b.closest('.qp-row'); const id = row.dataset.id; P.removeAt(parseInt(row.dataset.i, 10)); syncRemove(id); if (!res.hidden) runSearch(); return; }
       if (act === 'add') {
         const id = b.closest('.qp-hit').dataset.id;
@@ -2162,21 +2795,26 @@
       }
       if (act === 'clear') {
         const others = P.queue.filter((_, i) => i !== P.index);
-        P.clearOthers(); others.forEach(syncRemove); return;
+        P.clearOthers(); others.forEach(syncRemove);
+        L.toast('현재 곡만 남기고 목록을 비웠습니다');
+        return;
       }
       if (act === 'save') {
-        const a = A();
-        if (!a || !a.token) { L.toast('로그인하면 내 플레이리스트로 저장할 수 있습니다'); const lb = document.querySelector('[data-lauth="login"]'); if (lb) lb.click(); return; }
         const d = new Date();
         const def = '재생 목록 ' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0');
-        const asked = window.LDSC ? await window.LDSC.prompt('저장할 플레이리스트 이름을 입력해 주세요', def, { title: '플레이리스트로 저장', okText: '저장' }) : window.prompt('저장할 플레이리스트 이름을 입력해 주세요', def);
+        const asked = await promptText('저장할 플레이리스트 이름을 입력해 주세요', def, '플레이리스트로 저장');
         const name = String(asked || '').trim().slice(0, 60);
         if (!name) return;
         L.whenMotion(function (m) { if (m.setButtonLoading) m.setButtonLoading(b, true); });
         try {
-          const pl = await a.createPlaylist(name, '');
-          await a.setPlaylistItems(pl.id, P.queue.slice(0, L.MAX_Q));
-          P.plId = pl.id; P.plName = name;
+          if (isServer()) {
+            const pl = await A().createPlaylist(name, '');
+            await A().setPlaylistItems(pl.id, P.queue.slice(0, L.MAX_Q));
+            P.plId = pl.id; P.plName = name;
+          } else {
+            const pl = L.localPl.create(name, P.queue.slice(0, L.MAX_Q));
+            P.plId = pl.id; P.plName = name;
+          }
           L.whenMotion(function (m) {
             if (m.setButtonLoading) m.setButtonLoading(b, false);
             if (m.setButtonDone) m.setButtonDone(b, { resetAfter: 1200 });
@@ -2190,60 +2828,51 @@
         }
       }
     });
-    /* ---- 내 플레이리스트 탭: 다른 플레이리스트를 골라 일괄 재생·셔플 재생·뒤에 추가 ---- */
-    function showTab(k) {
-      panel.dataset.tab = k;
-      panel.querySelectorAll('.qp-tabs [role="tab"]').forEach((t) => t.setAttribute('aria-selected', String(t.dataset.qp === 'tab-' + k)));
-      panel.querySelector('.qp-pane-q').hidden = k !== 'q';
-      panel.querySelector('.qp-pane-p').hidden = k !== 'p';
-      if (k === 'p') paintPls();
-    }
-    async function paintPls() {
-      const box = $('.qp-pls'), a = A();
-      if (!a || !a.token) { box.innerHTML = '<p class="qp-empty">로그인하면 내가 만든 플레이리스트를 여기서 바로 재생할 수 있습니다.</p><button type="button" class="qp-btn qp-login" data-qp="login">로그인 · 회원가입</button>'; return; }
-      box.innerHTML = '<p class="qp-empty">불러오는 중…</p>';
-      let pls = []; try { pls = await a.myPlaylists(true); } catch (e) { box.innerHTML = '<p class="qp-empty">목록을 불러오지 못했습니다.</p>'; return; }
-      box.innerHTML = pls.length ? pls.map((p) => `<div class="qp-pl${P.plId === p.id ? ' on' : ''}" data-pl="${L.esc(p.id)}" data-name="${L.esc(p.name)}">
-          <div class="qp-pltx"><b>${L.esc(p.name)}</b><em>${p.count}곡${P.plId === p.id ? ' · 재생 중' : ''}</em></div>
-          <button type="button" class="qp-ic" data-qp="pl-play" aria-label="${L.esc(p.name)} 재생" title="바로 재생">${QI.play}</button>
-          <button type="button" class="qp-ic" data-qp="pl-shuf" aria-label="${L.esc(p.name)} 셔플 재생" title="셔플 재생">${QI.shuf}</button>
-          <button type="button" class="qp-ic" data-qp="pl-add" aria-label="${L.esc(p.name)}을 재생 목록 뒤에 추가" title="지금 재생 목록 뒤에 추가">${QI.plus}</button>
-        </div>`).join('') : '<p class="qp-empty">아직 만든 플레이리스트가 없습니다. 마이페이지에서 만들 수 있습니다.</p>';
-    }
-    async function plAction(b) {
-      const row = b.closest('.qp-pl'), a = A(), id = row.dataset.pl, name = row.dataset.name, act = b.dataset.qp;
-      let pl; try { pl = await a.playlistItems(id); } catch (e) { L.toast('플레이리스트를 불러오지 못했습니다'); return; }
-      const ids = (pl.items || []).filter((x) => L.byId[x]);
-      if (!ids.length) { L.toast('이 플레이리스트에는 아직 곡이 없습니다'); return; }
-      if (act === 'pl-add') { const n = P.addMany(ids); L.toast(n ? n + '곡을 재생 목록 뒤에 추가했습니다' : '이미 모두 담겨 있거나 500곡 한도에 도달했습니다'); return; }
-      if (act === 'pl-shuf') { P.setShuffle(true); }
-      const start = act === 'pl-shuf' ? ids[Math.floor(Math.random() * ids.length)] : ids[0];
-      P.play(start, ids, { id, name });
-      showTab('q'); L.toast(name + ' · ' + ids.length + '곡을 재생합니다');
-    }
+
     L.dragSort(list, { rowSel: '.qp-row', handleSel: '.qp-grip', onDrop(from, to) {
       if (!P.moveItem(from, to)) return;
-      if (P.plId && A() && A().token) { clearTimeout(list._sy); list._sy = setTimeout(() => { A().setPlaylistItems(P.plId, P.queue.slice()).catch(() => L.toast('순서를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.')); }, 500); }
+      clearTimeout(list._sy); list._sy = setTimeout(syncQueueToActivePl, 400);
     } });
-    function open(on) {
+
+    function open(on, tab) {
       panel.classList.toggle('on', on);
       scrim.classList.toggle('on', on);
-      listBtn.setAttribute('aria-expanded', String(on));
-      listBtn.classList.toggle('open', on);
-      if (on) { paintSleep(); list._userScrolled = false; showTab('q'); paintList(); const o = list.querySelector('.qp-row.on'); if (o) o.scrollIntoView({ block: 'center' }); }
+      document.querySelectorAll('[data-mp="list"], [data-pbar="queue"]').forEach((btn) => {
+        btn.setAttribute('aria-expanded', String(on));
+        btn.classList.toggle('open', on);
+      });
+      if (on) {
+        paintSleep();
+        list._userScrolled = false;
+        showTab(tab || panel.dataset.tab || 'q');
+        paintList();
+        const o = list.querySelector('.qp-row.on');
+        if (o && (!tab || tab === 'q')) o.scrollIntoView({ block: 'center' });
+      }
     }
-    listBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (panel.classList.contains('on')) { open(false); return; }
-      /* LDS §32-2 누른 버튼 자리에서 재생목록 패널이 펼쳐진다 */
-      L.motionOpen(listBtn, () => open(true), panel);
+    L.openQueueDrawer = (tab) => open(true, tab || 'q');
+    L.closeQueueDrawer = () => open(false);
+
+    if (listBtn) {
+      listBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (panel.classList.contains('on')) { open(false); return; }
+        L.motionOpen(listBtn, () => open(true, 'q'), panel);
+      });
+    }
+    document.addEventListener('click', (e) => {
+      if (!panel.classList.contains('on') || e._inQP || panel.contains(e.target)) return;
+      if (mini && mini.contains(e.target)) return;
+      if (e.target.closest && e.target.closest('[data-pbar="queue"], [data-mp="list"], .lm-plmodal')) return;
+      open(false);
     });
-    document.addEventListener('click', (e) => { if (panel.classList.contains('on') && !e._inQP && !panel.contains(e.target) && !mini.contains(e.target)) open(false); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && panel.classList.contains('on')) open(false); });
     list.addEventListener('scroll', () => { list._userScrolled = true; }, { passive: true });
     const refresh = () => paintList();
-    P.on('queue', refresh); P.on('track', refresh);
+    P.on('queue', refresh); P.on('track', refresh); P.on('shuffle', refresh); P.on('repeat', refresh);
+    document.addEventListener('lets:local-playlists', () => { if (panel.classList.contains('on') && panel.dataset.tab === 'p') { if (activePlDetail) paintPlDetail(activePlDetail.id, activePlDetail.name); else paintPls(); } });
     paintList();
+    L._qpanel = panel;
     return panel;
   };
 
@@ -2294,65 +2923,162 @@
     set(saved);
   };
 
+
+  /* ---------------- 인라인 플레이바(메인·곡 상세) 공용 바인딩 ---------------- */
+  L.bindInlinePlaybar = function (root) {
+    if (!root || root._lmBound) return;
+    root._lmBound = true;
+    const P = L.player;
+    const shuf = root.querySelector('[data-pbar="shuffle"]');
+    const rep = root.querySelector('[data-pbar="repeat"]');
+    const plist = root.querySelector('[data-pbar="plist"]');
+    const qbtn = root.querySelector('[data-pbar="queue"]');
+    const paintShuf = () => {
+      if (!shuf) return;
+      shuf.classList.toggle('on', P.shuffle);
+      shuf.setAttribute('aria-pressed', String(P.shuffle));
+    };
+    const paintRep = () => {
+      if (!rep) return;
+      const m = P.repeat;
+      rep.innerHTML = m === 'one' ? PBI.rep1 : PBI.rep;
+      rep.classList.toggle('on', m !== 'off');
+      rep.dataset.repeat = m;
+      const lbl = m === 'one' ? '한 곡 반복' : m === 'all' ? '전체 반복' : '반복 꺼짐';
+      rep.setAttribute('aria-label', lbl);
+      rep.title = lbl;
+    };
+    if (shuf) shuf.addEventListener('click', () => { P.setShuffle(!P.shuffle); L.toast(P.shuffle ? '셔플 재생 켜짐' : '셔플 재생 꺼짐'); });
+    if (rep) rep.addEventListener('click', () => { const m = P.cycleRepeat(); L.toast(m === 'one' ? '한 곡 반복' : m === 'all' ? '전체 반복' : '반복 끄기'); });
+    if (plist) plist.addEventListener('click', () => L.openAddToPlaylist(P.current && P.current.id));
+    if (qbtn) qbtn.addEventListener('click', (e) => { e.stopPropagation(); if (L.openQueueDrawer) L.openQueueDrawer('q'); });
+    P.on('shuffle', paintShuf);
+    P.on('repeat', paintRep);
+    paintShuf(); paintRep();
+  };
+
+  /* ---------------- 통일된 하단 미니 플레이어 (YouTube Music / Spotify 스타일 3-Zone + 상단 풀폭 시크바) ---------------- */
   L.miniPlayer = function () {
     if (document.querySelector('.miniplayer')) return;
     const P = L.player;
     const el = document.createElement('div');
-    el.className = 'miniplayer';
-    /* 메인 화면 플레이어와 같은 순서·같은 아이콘: ♥ · 👎 · 이전 · 재생 · 다음 · 👍 — 전부 한 줄 */
+    el.className = 'miniplayer mp-unified';
     el.innerHTML = `
-      <a class="mp-art" data-mp="art" href="#" aria-label="곡 상세"></a>
-      <div class="mp-meta">
-        <a class="mp-title" data-mp="title" href="#">—</a>
-        <span class="mp-artist">재생할 곡을 골라 주세요</span>
+      <div class="mp-topseek">
+        <input class="seek" data-lds-native type="range" min="0" max="1000" value="0" aria-label="재생 위치">
       </div>
-      <div class="mp-seek seekline"><span class="time mp-now" aria-live="off">0:00</span><input class="seek" data-lds-native type="range" min="0" max="1000" value="0" aria-label="재생 위치"><span class="time end mp-dur">0:00</span></div>
-      <div class="mp-ctl">
-        <span class="mp-like lauth-slot" data-mp="like"></span>
-        <span class="mp-down lauth-slot" data-mp="down" data-lm-skip></span>
-        <button type="button" class="skip" data-mp="prev" aria-label="이전 곡"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5v14M18 5l-8 7 8 7"/></svg></button>
-        <button type="button" class="pbtn mp-play" data-mp="play" aria-label="재생"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></button>
-        <button type="button" class="skip" data-mp="next" aria-label="다음 곡"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 5v14M6 5l8 7-8 7"/></svg></button>
-        <span class="mp-up lauth-slot" data-mp="up" data-lm-skip></span>         <button type="button" class="mp-plist" data-mp="plist" aria-label="이 곡을 내 플레이리스트에 담기" title="이 곡을 내 플레이리스트에 담기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12v17l-6-4-6 4z"/><path d="M12 7.5v5M9.5 10h5"/></svg></button>
-      </div>
-      <button type="button" class="mp-list" data-mp="list" aria-haspopup="dialog" aria-expanded="false" aria-label="재생 목록 보기·편집" title="재생 목록"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h11M4 12h11M4 18h7"/><path d="m17 14 4 3-4 3z"/></svg><b class="mp-listn">0</b></button>
-      <a class="mp-frame" data-mp="frame" href="frame.html" aria-label="액자 모드"><svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z"/></svg><span>액자</span></a>`;
+      <div class="mp-row">
+        <div class="mp-left">
+          <a class="mp-art" data-mp="art" href="#" aria-label="곡 상세"></a>
+          <div class="mp-meta">
+            <a class="mp-title" data-mp="title" href="#">—</a>
+            <span class="mp-artist">재생할 곡을 골라 주세요</span>
+          </div>
+          <span class="mp-time-inline" aria-live="off"><span class="mp-now">0:00</span><em>/</em><span class="mp-dur">0:00</span></span>
+        </div>
+        <div class="mp-center">
+          <button type="button" class="mp-ic" data-mp="shuffle" aria-pressed="false" aria-label="셔플" title="셔플">${PBI.shuf}</button>
+          <button type="button" class="skip" data-mp="prev" aria-label="이전 곡" title="이전 곡">${PBI.prev}</button>
+          <button type="button" class="pbtn mp-play" data-mp="play" aria-label="재생" title="재생 / 일시정지">${PBI.play}</button>
+          <button type="button" class="skip" data-mp="next" aria-label="다음 곡" title="다음 곡">${PBI.next}</button>
+          <button type="button" class="mp-ic" data-mp="repeat" aria-label="반복" title="전체 반복">${PBI.rep}</button>
+        </div>
+        <div class="mp-right">
+          <div class="mp-taste">
+            <span class="mp-like lauth-slot" data-mp="like"></span>
+            <span class="mp-up lauth-slot" data-mp="up" data-lm-skip></span>
+            <span class="mp-down lauth-slot" data-mp="down" data-lm-skip></span>
+          </div>
+          <button type="button" class="mp-ic mp-plist" data-mp="plist" aria-label="플레이리스트에 담기" title="플레이리스트에 담기">${PBI.plist}</button>
+          <div class="mp-volctl">
+            <button type="button" class="mp-ic mp-volbtn" data-mp="volbtn" aria-haspopup="true" aria-expanded="false" aria-label="음량 조절" title="음량">${PBI.vol}</button>
+            <div class="mp-volpop" data-mp="volpop" hidden>
+              <input type="range" data-lds-native class="volrange" data-mp="vol" min="0" max="100" value="90" step="1" aria-label="음량">
+              <output class="volnum" data-mp="volnum">90</output>
+            </div>
+          </div>
+          <button type="button" class="mp-list" data-mp="list" aria-haspopup="dialog" aria-expanded="false" aria-label="재생목록 및 플레이리스트 열기" title="재생목록 · 플레이리스트">${PBI.queue}<b class="mp-listn">0</b></button>
+          <a class="mp-frame" data-mp="frame" href="frame.html" aria-label="액자 모드" title="액자 모드">${PBI.frame}<span>액자</span></a>
+        </div>
+      </div>`;
     document.body.appendChild(el);
     try { sessionStorage.removeItem('lm_mini_closed'); localStorage.removeItem('lm_mini_folded'); } catch (e) { /* 무시 */ }
     const q = (k) => el.querySelector('[data-mp="' + k + '"]');
     const seek = el.querySelector('input.seek');
     L.queuePanel(el, q('list'));
-    const setH = () => { document.documentElement.style.setProperty('--mp-h', el.offsetHeight + 'px'); };
+    const setH = () => { document.documentElement.style.setProperty('--mp-h', (el.offsetHeight || 74) + 'px'); };
     setH(); window.addEventListener('resize', setH); if (window.ResizeObserver) new ResizeObserver(setH).observe(el);
+
     q('play').addEventListener('click', () => P.toggle());
     q('prev').addEventListener('click', () => P.prev());
-    q('next').addEventListener('click', () => P.next());     q('plist').addEventListener('click', () => document.dispatchEvent(new CustomEvent('lets:open-playlists', { detail: { id: P.current && P.current.id } })));
+    q('next').addEventListener('click', () => P.next());
+    q('shuffle').addEventListener('click', () => { P.setShuffle(!P.shuffle); L.toast(P.shuffle ? '셔플 재생을 켰습니다' : '셔플 재생을 껐습니다'); });
+    q('repeat').addEventListener('click', () => { const m = P.cycleRepeat(); L.toast(m === 'one' ? '한 곡 반복' : m === 'all' ? '전체 반복' : '반복 끄기'); });
+    q('plist').addEventListener('click', () => L.openAddToPlaylist(P.current && P.current.id));
     seek.addEventListener('input', (e) => { seek.style.setProperty('--p', (e.target.value / 10) + '%'); P.seek(e.target.value / 1000); });
-    /* 하단 플레이바는 닫기·접기 없이 곡이 재생·선택될 때마다 항상 나타난다 */
-    const paint = (t) => { if (t) { el.classList.add('on'); document.body.classList.add('has-miniplayer'); }
+
+    // 음량 팝오버 (미니플레이어 공용)
+    const vol = q('vol'), volnum = q('volnum'), volbtn = q('volbtn'), volpop = q('volpop'), volctl = el.querySelector('.mp-volctl');
+    let lastVol = 90;
+    try { const sv = parseInt(localStorage.getItem('letsmusic.vol') || '90', 10); if (sv >= 0 && sv <= 100) { vol.value = String(sv); lastVol = sv || 90; } } catch (_) {}
+    const paintVol = (v) => {
+      v = Math.max(0, Math.min(100, Math.round(v)));
+      vol.value = String(v);
+      volnum.textContent = String(v);
+      vol.style.setProperty('--p', v + '%');
+      volbtn.classList.toggle('muted', v === 0);
+      volbtn.classList.toggle('low', v > 0 && v < 40);
+      volbtn.title = v === 0 ? '음소거 해제' : '음량 ' + v;
+    };
+    const setVol = (v) => { P.setVolume(v / 100); try { localStorage.setItem('letsmusic.vol', String(v)); } catch (_) {} paintVol(v); };
+    vol.addEventListener('input', () => { const v = parseInt(vol.value, 10); if (v > 0) lastVol = v; setVol(v); });
+    const hoverUI = window.matchMedia && window.matchMedia('(hover:hover) and (pointer:fine)').matches;
+    let vt = null;
+    const openVol = (on) => { volpop.hidden = !on; volbtn.setAttribute('aria-expanded', String(on)); };
+    volbtn.addEventListener('click', (e) => { e.stopPropagation(); if (hoverUI) setVol(parseInt(vol.value, 10) === 0 ? lastVol : 0); else openVol(volpop.hidden); });
+    if (hoverUI) {
+      volctl.addEventListener('mouseenter', () => { clearTimeout(vt); openVol(true); });
+      volctl.addEventListener('mouseleave', () => { vt = setTimeout(() => openVol(false), 300); });
+    }
+    document.addEventListener('click', (e) => { if (!volpop.hidden && !volctl.contains(e.target)) openVol(false); });
+    P.on('volume', (v) => paintVol(v * 100));
+    paintVol(parseInt(vol.value, 10));
+
+    const paintShufRep = () => {
+      q('shuffle').classList.toggle('on', P.shuffle);
+      q('shuffle').setAttribute('aria-pressed', String(P.shuffle));
+      const m = P.repeat;
+      q('repeat').innerHTML = m === 'one' ? PBI.rep1 : PBI.rep;
+      q('repeat').classList.toggle('on', m !== 'off');
+      q('repeat').title = m === 'one' ? '한 곡 반복' : m === 'all' ? '전체 반복' : '반복 꺼짐';
+    };
+    P.on('shuffle', paintShufRep);
+    P.on('repeat', paintShufRep);
+    paintShufRep();
+
+    const paint = (t) => {
+      if (t) { el.classList.add('on'); document.body.classList.add('has-miniplayer'); setH(); }
       if (!t) return;
-      
       q('art').innerHTML = L.cover(t);
       const href = L.trackHref(t);
       q('art').href = href;
       q('title').href = href;
       q('title').textContent = t.titleKo || t.title;
       el.querySelector('.mp-artist').textContent = [t.composerKo || t.composer, t.artist].filter(Boolean).join(' · ') || t.genreKo || '';
-      q('frame').href = L.frameHref('shelf:classic', { theme: (localStorage.getItem('letsmusic.frameTheme') || 'lp'), go: 1, start: t.id });
+      const frameRef = P.plId && String(P.plId).startsWith('local:') ? (P.plId === LPL_DEFAULT_ID ? 'mine' : P.plId) : 'shelf:classic';
+      q('frame').href = L.frameHref(frameRef, { theme: (localStorage.getItem('letsmusic.frameTheme') || 'mood'), go: 1, start: t.id });
       if (window.LetsAuth) {
         const lk = q('like');
         if (lk) lk.innerHTML = L.likeBtn(t.id, { cls: 'big', title: t.titleKo || t.title, subtitle: t.composerKo || t.composer || '', url: L.trackHref(t) });
-        q('down').innerHTML = L.singleThumb(t, -1);
         q('up').innerHTML = L.singleThumb(t, 1);
+        q('down').innerHTML = L.singleThumb(t, -1);
         LetsAuth.repaint(el);
       }
     };
     P.on('track', paint);
     P.on('state', (st) => {
       el.classList.toggle('playing', st === 'playing');
-      q('play').innerHTML = st === 'playing'
-        ? '<svg viewBox="0 0 24 24"><path d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z"/></svg>'
-        : '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>';
+      q('play').innerHTML = st === 'playing' ? PBI.pause : PBI.play;
     });
     P.on('time', (cur) => {
       const d = P.audio.duration || (P.current && P.current.dur) || 0;
@@ -2362,7 +3088,6 @@
       el.querySelector('.mp-now').textContent = L.fmt(cur);
       el.querySelector('.mp-dur').textContent = L.fmt(d);
     });
-    // 미니 플레이어에도 같은 로딩 표시 (재생 버튼 둘레 고리).
     P.on('loading', (on) => { q('play').classList.toggle('is-loading', !!on); });
     if (P.current) { paint(P.current); el.classList.toggle('playing', P.playing); } else P.restoreResume();
     document.addEventListener('lets:prefs', () => { if (window.LetsAuth) LetsAuth.repaint(el); });

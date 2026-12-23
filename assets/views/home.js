@@ -275,6 +275,7 @@
   $('#prevBtn').addEventListener('click', () => P.prev());
   $('#nextBtn').addEventListener('click', () => P.next());
   $('#seek').addEventListener('input', (e) => P.seek(e.target.value / 1000));
+  if (LM.bindInlinePlaybar) LM.bindInlinePlaybar($('.pbar'));
   /* 음량 — 유튜브 뮤직처럼: 마우스를 올리면 가로 슬라이더(수치 표시)가 열리고, 아이콘을 누르면 음소거. 터치 화면은 누르면 열린다 */
   LM.volumeControl(P);
   LMS.onDoc('keydown', (e) => {

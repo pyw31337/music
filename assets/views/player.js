@@ -152,6 +152,7 @@ const srcName = (v) => { const name = v || 'Internet Archive'; const hit = SRC_S
   $('#prevBtn').addEventListener('click', () => P.prev());
   $('#nextBtn').addEventListener('click', () => P.next());
   $('#seek').addEventListener('input', (e) => P.seek(e.target.value / 1000));
+  if (LM.bindInlinePlaybar) LM.bindInlinePlaybar($('#pbar'));
   $('#addBtn').addEventListener('click', () => {
     if (!track) { toast('담을 곡이 없습니다 — 목록을 불러온 뒤 다시 시도해 주세요.'); return; }
     if (window.LetsAuth && LetsAuth.token) { window.LetsPlaylists && LetsPlaylists.picker(track.id); return; }
