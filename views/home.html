@@ -69,7 +69,7 @@
       </div>
 
       <!-- 일반 음원 사이트 순서 — 진행 바가 위, 그 아래 가운데에 재생 컨트롤.
-           순서: 👍 좋아요 · 👎 싫어요 · 이전 · 재생 · 다음 · 재생목록 · 음량 (파형은 파형 줄에 배치) -->
+           순서: 👎 싫어요 · 이전 · 재생 · 다음 · 👍 좋아요 · 재생목록 · 음량 (파형은 파형 줄에 배치) -->
       <div class="pbar">
         <div class="seekline">
           <span class="time" id="tNow" aria-live="polite">0:00</span>
@@ -78,7 +78,6 @@
         </div>
         <div class="controls">
           <div class="ctr-side left">
-            <span class="lauth-slot" id="heroUp"></span>
             <span class="lauth-slot" id="heroDown" data-lm-skip></span>
           </div>
           <div class="ctr-main">
@@ -99,6 +98,7 @@
             </button>
           </div>
           <div class="ctr-side right">
+            <span class="lauth-slot" id="heroUp"></span>
             <button class="mp-ic mp-qbtn" data-pbar="queue" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="재생목록 및 플레이리스트 열기" title="재생목록 · 플레이리스트">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h12M4 12h12M4 18h8"/><path d="m17 14 4 3-4 3z"/></svg>
             </button>
