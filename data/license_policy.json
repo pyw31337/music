@@ -1,0 +1,6 @@
+{
+  "_doc": "비상업(NC)·변경금지(ND) 곡 스위치. 광고·후원·제휴 링크 등 수익이 생기면 allow_nc 를 false 로 바꾸고 scripts/build_playable.py --skip-collect 를 실행하면 해당 곡이 카탈로그와 첫 화면 목록에서 모두 빠진다. max_restricted_tracks 는 NC·ND 곡 수 상한(기존 곡이 묻히지 않게).",
+  "allow_nc": true,
+  "allow_nd": true,
+  "max_restricted_tracks": 20000
+}
