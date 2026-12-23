@@ -2458,6 +2458,12 @@
         <button type="button" role="tab" data-qp="tab-p" aria-selected="false">내 플레이리스트</button>
       </div>
       <div class="qp-pane qp-pane-q">
+        <!-- 2026-12-23 v4 — 순서: 탭 / 검색 / 검색 결과 / 한 줄 도구막대(재생 설정 | 목록 관리) / 목록 -->
+        <div class="qp-add">
+          ${QI.search}
+          <input type="search" class="qp-q" placeholder="곡·작곡가·연주자 검색" aria-label="곡·작곡가·연주자를 검색해 재생목록에 추가" autocomplete="off">
+        </div>
+        <ul class="qp-res" hidden></ul>
         <!-- 같은 기능끼리 한 줄로: 왼쪽 = 재생 설정(셔플·반복·취침), 오른쪽 = 목록 관리(저장·비우기) -->
         <div class="qp-tools">
           <div class="qp-grp qp-grp-play" role="group" aria-label="재생 설정">
@@ -2467,7 +2473,7 @@
           </div>
           <div class="qp-grp qp-grp-list" role="group" aria-label="목록 관리">
             <button type="button" class="qp-btn" data-qp="save" aria-label="플레이리스트로 저장" title="내 플레이리스트로 저장">${QI.save}<span>저장</span></button>
-            <button type="button" class="qp-btn" data-qp="clear" aria-label="목록 비우기 (현재 곡만 남김)" title="목록 비우기 — 현재 곡만 남깁니다"><span>비우기</span></button>
+            <button type="button" class="qp-btn" data-qp="clear" aria-label="목록 비우기 (현재 곡만 남김)" title="목록 비우기 — 현재 곡만 남깁니다">${QI.x}<span>비우기</span></button>
           </div>
         </div>
         <div class="qp-cur" hidden></div>
@@ -2479,11 +2485,6 @@
           <button type="button" data-qp="sleep-set" data-v="90">1시간 30분</button>
           <button type="button" data-qp="sleep-set" data-v="track">이 곡이 끝나면</button>
         </div>
-        <div class="qp-add">
-          ${QI.search}
-          <input type="search" class="qp-q" placeholder="곡·작곡가·연주자 검색" aria-label="곡·작곡가·연주자를 검색해 재생목록에 추가" autocomplete="off">
-        </div>
-        <ul class="qp-res" hidden></ul>
         <ol class="qp-list"></ol>
       </div>
       <div class="qp-pane qp-pane-p" hidden>
