@@ -128,6 +128,9 @@ if ! git diff --cached --quiet; then
   # 수집이 한 시간 넘게 걸리는 사이 main 이 앞서 나가면 push 가 'fetch first' 로 거부되어
   # 그날 수집분이 통째로 버려진다(2026-12-14: 수집 중 PR #26 이 들어와 같은 위험이 생김).
   # 재기반 후 최대 5회까지 다시 밀고, 끝까지 안 되면 그날 실행을 실패로 남긴다.
+  # 러너에는 git 사용자 정보가 없어 `pull --rebase` 가 'empty ident name' 으로 죽어 재시도가 전부 헛돌았다(2026-12-22).
+  export GIT_COMMITTER_NAME="pyw31337 iMac collector" GIT_COMMITTER_EMAIL="pyw31337@users.noreply.github.com"
+  export GIT_AUTHOR_NAME="$GIT_COMMITTER_NAME" GIT_AUTHOR_EMAIL="$GIT_COMMITTER_EMAIL"
   pushed=0
   for i in 1 2 3 4 5; do
     if git push origin main; then pushed=1; break; fi
