@@ -30,6 +30,13 @@
         </div>
         <div class="magcats" id="cats">${cats.map((c) => `<button type="button" data-cat="${LM.esc(c)}" aria-pressed="${c === cat}">${LM.esc(c)}</button>`).join('')}</div>
       </div>
+      <div class="mfilters mag-mfilter" id="magMobileFilter">
+        <button type="button" class="mf-row${cat !== '전체' ? ' set' : ''}" id="magCatTrigger" aria-haspopup="dialog" aria-label="읽을거리 분류 선택">
+          <span class="mf-l">분류</span>
+          <span class="mf-v">${LM.esc(cat)}</span>
+          <svg class="mf-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+      </div>
       <a class="mag-hero" href="magazine.html?id=${hero.id}" style="display:grid">
         <div class="cover">
           <span class="cat">${LM.esc(hero.cat)} · FEATURED</span>
@@ -55,6 +62,47 @@
     `;
     document.title = cat === '전체' ? '읽을거리 — 렛츠뮤직 매거진' : cat + ' — 렛츠뮤직 읽을거리';
     LMS.$$('#cats button').forEach((b) => b.addEventListener('click', () => renderIndex(b.dataset.cat)));
+    const magTrigger = $('#magCatTrigger');
+    if (magTrigger) {
+      magTrigger.addEventListener('click', () => {
+        const counts = new Map();
+        arts.forEach((a) => counts.set(a.cat, (counts.get(a.cat) || 0) + 1));
+        const prev = document.getElementById('magCatSheet');
+        if (prev) prev.remove();
+        const sheet = document.createElement('div');
+        sheet.id = 'magCatSheet';
+        sheet.className = 'fsheet';
+        sheet.setAttribute('role', 'dialog');
+        sheet.setAttribute('aria-modal', 'true');
+        sheet.setAttribute('aria-label', '읽을거리 분류 선택');
+        const listHtml = cats.map((c) => {
+          const n = c === '전체' ? arts.length : (counts.get(c) || 0);
+          const on = c === cat;
+          return `<li><button type="button" data-cat="${LM.esc(c)}" class="${on ? 'on' : ''}"><span>${LM.esc(c)}</span><em>${n}편</em>${on ? '<i>✓</i>' : ''}</button></li>`;
+        }).join('');
+        sheet.innerHTML = `<div class="fs-scrim"></div><div class="fs-card"><div class="fs-grab"></div><div class="fs-head"><b>분류</b><button type="button" class="fs-close" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><ul class="fs-list">${listHtml}</ul></div>`;
+        document.body.appendChild(sheet);
+        document.body.classList.add('fs-open');
+        const close = () => {
+          sheet.classList.remove('on');
+          document.body.classList.remove('fs-open');
+          document.removeEventListener('keydown', onKey);
+          setTimeout(() => sheet.remove(), 220);
+        };
+        const onKey = (e) => { if (e.key === 'Escape') close(); };
+        document.addEventListener('keydown', onKey);
+        sheet.querySelector('.fs-scrim').addEventListener('click', close);
+        sheet.querySelector('.fs-close').addEventListener('click', close);
+        sheet.querySelectorAll('.fs-list button').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const nextCat = btn.dataset.cat;
+            close();
+            renderIndex(nextCat);
+          });
+        });
+        requestAnimationFrame(() => sheet.classList.add('on'));
+      });
+    }
     const more = $('#moreMag');
     if (more) more.addEventListener('click', () => renderIndex(cat, shown + PAGE));
     $('#footCounts').innerHTML = `읽을거리 <b class="num">${MAG.count}</b>편 · 카탈로그 <b class="num">${LM.nf(LM.meta.total)}</b>곡`;
