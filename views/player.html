@@ -19,7 +19,7 @@
         <div class="vizpick" id="vizPick"></div>
       </div>
 
-      <!-- 메인 화면 플레이어와 같은 모듈·순서: 👍 좋아요 · 👎 싫어요 · 이전 · 재생 · 다음 · 재생목록 · 음량 -->
+      <!-- 메인 화면 플레이어와 같은 모듈·순서: 👎 싫어요 · 이전 · 재생 · 다음 · 👍 좋아요 · 재생목록 · 음량 -->
       <p class="re-help" id="reHelp"><b>👍 좋아요</b>를 누르면 곡을 저장하고 장르·템포·보컬·BPM·시대 등 메타데이터를 분석해 취향에 맞는 노래를 추천합니다. <b>👎 싫어요</b>는 취향 추천에서 제외하고 다음 곡으로 넘어갑니다.</p>
       <div class="pbar" id="pbar">
         <div class="seekline">
@@ -29,7 +29,6 @@
         </div>
         <div class="controls">
           <div class="ctr-side left">
-            <span class="lauth-slot" id="trackUp"></span>
             <span class="lauth-slot" id="trackDown" data-lm-skip></span>
           </div>
           <div class="ctr-main">
@@ -50,6 +49,7 @@
             </button>
           </div>
           <div class="ctr-side right">
+            <span class="lauth-slot" id="trackUp"></span>
             <button class="mp-ic mp-qbtn" data-pbar="queue" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="재생목록 및 플레이리스트 열기" title="재생목록 · 플레이리스트">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h12M4 12h12M4 18h8"/><path d="m17 14 4 3-4 3z"/></svg>
             </button>

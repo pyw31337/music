@@ -1963,7 +1963,8 @@ html,body{overflow-x:clip}
   .qp-head .qp-ttl{min-width:0;gap:6px}
   .qp-head .qp-ic{width:32px;height:32px;min-width:32px;min-height:32px}
   .qp-row{gap:4px;padding:4px 4px 4px 6px}
-  .qp-row .qp-grip,.qp-row .qp-mark{display:none}
+  .qp-row .qp-grip{width:30px;height:40px}
+  .qp-row .qp-mark{display:none}
   .qp-play{gap:8px;padding:4px 2px}
   .qp-th{width:34px;height:34px}
   .qp-ic.sm{width:26px;height:26px;min-width:26px;min-height:26px}
@@ -1987,3 +1988,13 @@ html,body{overflow-x:clip}
 
 /* 외부 SDK가 카드 등에 하트 버튼을 주입해도 뮤직에서는 표시하지 않음 (엄지 좋아요로 통합) */
 .lauth-like[data-lets-like]{display:none!important}
+
+
+/* 재생목록 드로어 — 손잡이(⋮⋮) 버튼 1개로 끌어서 순서 바꾸기, 곡 길이는 아티스트 오른쪽 */
+button.qp-grip{border:0;background:none;padding:0;font:inherit;-webkit-tap-highlight-color:transparent}
+button.qp-grip:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;color:var(--ink)}
+.qp-grip:active{cursor:grabbing}
+.qp-tx em{display:flex;align-items:baseline;gap:4px;min-width:0}
+.qp-tx em .qp-sub{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qp-tx em .qp-dot{flex:none;opacity:.7}
+.qp-tx em .qp-dur{flex:none;font-variant-numeric:tabular-nums;color:var(--faint)}
