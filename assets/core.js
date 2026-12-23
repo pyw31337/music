@@ -2450,8 +2450,6 @@
     panel.innerHTML = `
       <div class="qp-head">
         <div class="qp-ttl"><b>재생 목록</b><span class="qp-count">0곡</span></div>
-        <button type="button" class="qp-ic qp-shuf" data-qp="shuffle" aria-pressed="false" aria-label="셔플" title="셔플 — 무작위 순서로 재생">${PBI.shuf}</button>
-        <button type="button" class="qp-ic qp-rep" data-qp="repeat" aria-label="반복 모드" title="전체 반복">${PBI.rep}</button>
         <button type="button" class="qp-ic" data-qp="close" aria-label="재생 목록 닫기" title="닫기">${QI.x}</button>
         <span class="qp-src"></span>
       </div>
@@ -2460,12 +2458,19 @@
         <button type="button" role="tab" data-qp="tab-p" aria-selected="false">내 플레이리스트</button>
       </div>
       <div class="qp-pane qp-pane-q">
-        <div class="qp-cur" hidden></div>
+        <!-- 같은 기능끼리 한 줄로: 왼쪽 = 재생 설정(셔플·반복·취침), 오른쪽 = 목록 관리(저장·비우기) -->
         <div class="qp-tools">
-          <button type="button" class="qp-btn" data-qp="save">${QI.save}<span>플레이리스트로 저장</span></button>
-          <button type="button" class="qp-btn" data-qp="clear"><span>목록 비우기</span></button>
-          <button type="button" class="qp-btn qp-sleepbtn" data-qp="sleep" aria-expanded="false" aria-controls="qpSleep">${QI.moon}<span>취침 타이머</span></button>
+          <div class="qp-grp qp-grp-play" role="group" aria-label="재생 설정">
+            <button type="button" class="qp-ic qp-shuf" data-qp="shuffle" aria-pressed="false" aria-label="셔플" title="셔플 — 무작위 순서로 재생">${PBI.shuf}</button>
+            <button type="button" class="qp-ic qp-rep" data-qp="repeat" aria-label="반복 모드" title="전체 반복">${PBI.rep}</button>
+            <button type="button" class="qp-ic qp-sleepbtn" data-qp="sleep" aria-expanded="false" aria-controls="qpSleep" aria-label="취침 타이머" title="취침 타이머">${QI.moon}<span class="qp-sleep-lbl" hidden>취침 타이머</span></button>
+          </div>
+          <div class="qp-grp qp-grp-list" role="group" aria-label="목록 관리">
+            <button type="button" class="qp-btn" data-qp="save" aria-label="플레이리스트로 저장" title="내 플레이리스트로 저장">${QI.save}<span>저장</span></button>
+            <button type="button" class="qp-btn" data-qp="clear" aria-label="목록 비우기 (현재 곡만 남김)" title="목록 비우기 — 현재 곡만 남깁니다"><span>비우기</span></button>
+          </div>
         </div>
+        <div class="qp-cur" hidden></div>
         <div class="qp-sleep" id="qpSleep" role="group" aria-label="취침 타이머" hidden>
           <button type="button" data-qp="sleep-set" data-v="0">끄기</button>
           <button type="button" data-qp="sleep-set" data-v="15">15분</button>
@@ -2476,7 +2481,7 @@
         </div>
         <div class="qp-add">
           ${QI.search}
-          <input type="search" class="qp-q" placeholder="곡·작곡가·연주자를 검색해 재생목록에 추가" aria-label="추가할 곡 검색" autocomplete="off">
+          <input type="search" class="qp-q" placeholder="곡·작곡가·연주자 검색" aria-label="곡·작곡가·연주자를 검색해 재생목록에 추가" autocomplete="off">
         </div>
         <ul class="qp-res" hidden></ul>
         <ol class="qp-list"></ol>
@@ -2525,7 +2530,9 @@
     function paintSleep() {
       const st = P.sleepState, sb = panel.querySelector('.qp-sleepbtn'); if (!sb) return;
       const label = !st ? '취침 타이머' : st.mode === 'track' ? '취침 · 곡 끝까지' : '취침 ' + Math.max(1, Math.ceil(st.left / 60)) + '분 남음';
-      sb.querySelector('span').textContent = label; sb.classList.toggle('on', !!st);
+      const lbl = sb.querySelector('span'); if (lbl) lbl.textContent = !st ? '' : st.mode === 'track' ? '곡 끝' : Math.max(1, Math.ceil(st.left / 60)) + '분';
+      if (lbl) lbl.hidden = !st;
+      sb.classList.toggle('on', !!st); sb.setAttribute('aria-label', label); sb.title = label;
       panel.querySelectorAll('[data-qp="sleep-set"]').forEach((c) => {
         const v = c.dataset.v; c.setAttribute('aria-pressed', String(!st ? v === '0' : st.mode === 'track' ? v === 'track' : Number(v) === st.min));
       });
@@ -2554,15 +2561,12 @@
       if (saveBtn && !saveBtn.hasAttribute('data-lds-done')) saveBtn.hidden = !!P.plId || !n;
       const curBox = $('.qp-cur');
       if (curBox) {
+        /* '현재 곡' 상자는 재생목록과 기능이 겹쳐 없앴다. 다만 현재 곡이 재생목록에 없을 때만 '목록에 추가'를 한 줄로 남긴다 */
         const curTrack = (P.mode === "playing" && P.current) ? P.current : (L._heroTrack || P.current || (P.queue.length ? L.byId[P.queue[P.index >= 0 ? P.index : 0]] : null));
-        if (curTrack) {
-          const inQ = P.queue.includes(curTrack.id);
+        if (curTrack && !P.queue.includes(curTrack.id)) {
           curBox.hidden = false;
-          curBox.innerHTML = `<div class="qp-cur-meta"><span class="qp-cur-lbl">현재 곡</span><b>${L.esc(nameOf(curTrack))}</b></div><div class="qp-cur-acts">`
-            + (inQ
-              ? `<button type="button" class="qp-btn on" data-qp="cur-rm" data-id="${L.esc(curTrack.id)}">${QI.x}<span>목록에서 빼기</span></button>`
-              : `<button type="button" class="qp-btn" data-qp="cur-add" data-id="${L.esc(curTrack.id)}">${QI.plus}<span>목록에 추가</span></button>`)
-            + `<button type="button" class="qp-btn" data-qp="add-cur">${QI.save}<span>내 플레이리스트</span></button></div>`;
+          curBox.innerHTML = `<span class="qp-cur-meta"><span class="qp-cur-lbl">현재 곡</span><b>${L.esc(nameOf(curTrack))}</b></span>`
+            + `<button type="button" class="qp-btn" data-qp="cur-add" data-id="${L.esc(curTrack.id)}">${QI.plus}<span>목록에 추가</span></button>`;
         } else {
           curBox.hidden = true;
           curBox.innerHTML = '';
@@ -3144,15 +3148,44 @@
   };
 
 
+  /* 모바일(≤760px) 플레이어: 파형 줄 = [파형 아이콘] [파형 그래프] [재생목록 버튼].
+     넓은 화면에서는 원래 자리(파형 아이콘은 그래프 오른쪽, 재생목록은 컨트롤 줄 오른쪽)로 되돌린다. */
+  L.placeQueueBtn = function () {
+    const mq = window.matchMedia('(max-width: 760px)');
+    const apply = () => {
+      document.querySelectorAll('.spectrum-row').forEach((row) => {
+        const scope = row.parentElement || document;
+        const btn = scope.querySelector('[data-pbar="queue"]') || document.querySelector('.pbar [data-pbar="queue"]');
+        const viz = row.querySelector('.vizpick');
+        if (!btn) return;
+        if (mq.matches) {
+          if (viz && row.firstElementChild !== viz) row.insertBefore(viz, row.firstElementChild);
+          if (btn.parentElement !== row) row.appendChild(btn);
+        } else {
+          if (viz && row.lastElementChild !== viz) row.appendChild(viz);
+          if (btn.parentElement === row) {
+            const side = scope.querySelector('.controls .ctr-side.right') || document.querySelector('.controls .ctr-side.right');
+            if (side) { const vol = side.querySelector('.volctl'); side.insertBefore(btn, vol || null); }
+          }
+        }
+        btn.classList.toggle('in-spectrum', mq.matches);
+      });
+    };
+    apply();
+    if (!L._placeQBound) { L._placeQBound = true; mq.addEventListener ? mq.addEventListener('change', apply) : mq.addListener(apply); }
+  };
+
   /* ---------------- 인라인 플레이바(메인·곡 상세) 공용 바인딩 ---------------- */
   L.bindInlinePlaybar = function (root) {
     if (!root || root._lmBound) return;
     root._lmBound = true;
+    /* 재생목록 버튼은 모바일에서 파형 줄로 옮겨지므로, 옮기기 전에 먼저 찾아 둔다 */
+    const qbtn = root.querySelector('[data-pbar="queue"]');
+    if (L.placeQueueBtn) L.placeQueueBtn();
     const P = L.player;
     const shuf = root.querySelector('[data-pbar="shuffle"]');
     const rep = root.querySelector('[data-pbar="repeat"]');
     const plist = root.querySelector('[data-pbar="plist"]');
-    const qbtn = root.querySelector('[data-pbar="queue"]');
     const paintShuf = () => {
       if (!shuf) return;
       shuf.classList.toggle('on', P.shuffle);
