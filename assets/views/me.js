@@ -261,7 +261,7 @@
     const preftabBtn = e.target.closest && e.target.closest('[data-me-preftab]');
     if (preftabBtn) { prefTab = preftabBtn.dataset.mePreftab; selectedPrefs.clear(); render(); return; }
     const bulkBtn = e.target.closest && e.target.closest('[data-me-bulk]');
-    if (bulkBtn) { const v = Number(bulkBtn.dataset.meBulk); applyPrefs(Array.from(selectedPrefs), v, v === 1 ? '좋아요로 바꿨습니다' : v === -1 ? '비좋아요로 바꿨습니다' : '취향 표시를 해제했습니다'); return; }
+    if (bulkBtn) { const v = Number(bulkBtn.dataset.meBulk); applyPrefs(Array.from(selectedPrefs), v, v === 1 ? '좋아요로 바꿨습니다' : v === -1 ? '싫어요로 바꿨습니다' : '취향 표시를 해제했습니다'); return; }
     const pb = e.target.closest && e.target.closest('[data-mepref]');
     if (pb) {
       e.preventDefault();

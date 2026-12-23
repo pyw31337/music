@@ -1482,6 +1482,7 @@
      - 기존 하트 저장 내역(localStorage 및 서버 A.likes) 자동 마이그레이션 */
   (function initUnifiedLikes() {
     const LOCAL_KEY = 'letsmusic.prefs.v1';
+    const LEGACY_DONE = 'letsmusic.prefs.legacyDone';
     const tagsOf = (v) => {
       const arr = Array.isArray(v) ? v : (typeof v === 'string' && v.trim() ? v.split(',') : []);
       const out = [];
@@ -1497,7 +1498,10 @@
         const raw = JSON.parse(localStorage.getItem(LOCAL_KEY) || 'null');
         if (raw && typeof raw === 'object' && !Array.isArray(raw)) map = Object.assign({}, raw);
       } catch (_) {}
-      ['letsmusic.likes', 'lm_likes', 'lets_likes_music', 'lets.likes.music'].forEach((lk) => {
+      // 옛 하트 목록은 한 번만 옮긴다 — 매번 합치면 취소한 곡이 되살아난다(원래 목록은 지우지 않는다)
+      let migrated = false;
+      try { migrated = localStorage.getItem(LEGACY_DONE) === '1'; } catch (_) {}
+      if (!migrated) ['letsmusic.likes', 'lm_likes', 'lets_likes_music', 'lets.likes.music'].forEach((lk) => {
         try {
           const legacy = JSON.parse(localStorage.getItem(lk) || 'null');
           if (!legacy) return;
@@ -1523,7 +1527,7 @@
         if (!r || (r.value !== 1 && r.value !== -1)) return;
         out[k] = { value: r.value, tags: tagsOf(r.tags), meta: r.meta || { app: 'music', item: k.slice(6) } };
       });
-      try { localStorage.setItem(LOCAL_KEY, JSON.stringify(out)); } catch (_) {}
+      try { localStorage.setItem(LOCAL_KEY, JSON.stringify(out)); localStorage.setItem(LEGACY_DONE, '1'); } catch (_) {}
     };
     const syncLikes = (A) => {
       if (!A) return;
@@ -1593,21 +1597,30 @@
           tr ? { title: tr.titleKo || tr.title || '', subtitle: tr.composerKo || tr.composer || tr.artist || '', target_url: L.trackHref(tr) } : {},
           meta || {}
         );
-        if (next === 0) delete A.prefs[key];
-        else A.prefs[key] = { value: next, tags, meta: mergedMeta };
-        A.reactions = A.prefs;
-        syncLikes(A);
-        saveLocal(A);
-        if (A.tasteClear) A.tasteClear();
-        if (A.emit) { A.emit('prefs', A.prefs); A.emit('likes', A.likes); }
-        document.dispatchEvent(new CustomEvent('lets:prefs'));
-        document.dispatchEvent(new CustomEvent('lets:likes'));
-        if (A.repaint) A.repaint(document);
+        const prev = A.prefs[key] || null;
+        const put = (rec) => { if (rec) A.prefs[key] = rec; else delete A.prefs[key]; };
+        const apply = (rec) => {
+          put(rec);
+          A.reactions = A.prefs;
+          syncLikes(A);
+          saveLocal(A);   // 알리기 전에 저장한다 — 'prefs' 처리기가 기기 저장분을 다시 합친다
+          if (A.tasteClear) A.tasteClear();
+          if (A.emit) { A.emit('prefs', A.prefs); A.emit('likes', A.likes); }
+          document.dispatchEvent(new CustomEvent('lets:prefs'));
+          document.dispatchEvent(new CustomEvent('lets:likes'));
+          if (A.repaint) A.repaint(document);
+        };
+        apply(next === 0 ? null : { value: next, tags, meta: mergedMeta });
         if (A.token && origSetPref) {
-          try {
-            await origSetPref(item, value, Object.assign({}, mergedMeta, { tags }));
-            if (origSetLike) origSetLike(item, next === 1, mergedMeta).catch(() => {});
-          } catch (_) {}
+          // 공용 SDK 의 setPref 는 '지금 값과 같으면 취소'하는 토글이다. 누르기 전 값으로 돌려 놓고 불러야 서버에 같은 값이 저장된다
+          put(prev);
+          let saved = null;
+          try { saved = await origSetPref(item, value, Object.assign({}, mergedMeta, { tags })); } catch (_) {}
+          if (saved === null) {   // 저장 실패 — 안내는 SDK 가 띄운다. 화면과 기기 저장도 누르기 전으로 되돌린다
+            apply(prev);
+            return null;
+          }
+          if (origSetLike) origSetLike(item, next === 1, mergedMeta).catch(() => {});
         }
         return next;
       };
@@ -2184,8 +2197,7 @@
   };
 
   /* ---------------- 좋아요(♥)와 취향(👍/👎) — 모든 화면 공용 ----------------
-     ♥ 좋아요 = 마이페이지에 모으는 목록(스크랩). 👍 추천해요 · 👎 별로예요 = 취향을 배우는 표시.
-     두 버튼은 모양(하트/따봉)·색·툴팁으로 구분하고, 같은 카드 안에 나란히 둔다. */
+     👍 좋아요 = 곡 저장 + 취향 반영, 👎 싫어요 = 취향 추천에서 제외. 하트는 쓰지 않는다. */
   const TAG_COUNTRY = { KR: '대한민국', US: '미국', GB: '영국', DE: '독일', FR: '프랑스', IT: '이탈리아', AT: '오스트리아', RU: '러시아', PL: '폴란드', CZ: '체코', HU: '헝가리', NO: '노르웨이', FI: '핀란드', ES: '스페인', DK: '덴마크', SE: '스웨덴', BR: '브라질', AR: '아르헨티나', JP: '일본', CN: '중국', IN: '인도', UA: '우크라이나', IE: '아일랜드', MX: '멕시코', CU: '쿠바' };
   const TAG_LANG = { ko: '한국어', en: '영어', it: '이탈리아어', fr: '프랑스어', de: '독일어', ru: '러시아어', es: '스페인어', la: '라틴어', el: '그리스어' };
   const TAG_VOCAL = { m: '남성 보컬', f: '여성 보컬', x: '합창·혼성', none: '기악' };
