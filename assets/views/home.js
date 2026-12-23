@@ -194,8 +194,9 @@
     heroTrack = t;
     $('#heroTitle').innerHTML = `<a href="${LM.trackHref(t)}">${LM.esc(t.titleKo || t.title)}</a>`;
     $('#heroSub').innerHTML = `<span><b>${LM.esc(t.composerKo || t.composer || t.artist || '연주자 미상')}</b>${t.composer && t.artist ? ' · ' + LM.esc(t.artist) : ''}</span>
-      <span>${LM.esc(t.genreKo || '')}</span><span>${LM.esc(t.era || '')}</span><span class="num">${LM.fmt(t.dur)}</span>`;
-    $('#heroDate').textContent = `${daily ? daily.label : ''}${t.year ? ' · ' + t.year : ''} · ${t.lic || 'PD'} · 즉시 재생`;
+      <span>${LM.esc(t.genreKo || '')}</span><span>${LM.esc(t.era || '')}</span><span class="num">${LM.fmt(t.dur)}</span>${t.year ? `<span class="num">${LM.esc(String(t.year))}</span>` : ''}<span class="hero-lic">${LM.esc(t.lic || 'PD')}</span>`;
+    /* 2026-12-23: 뱃지 옆에는 날짜만 — 연도·라이선스는 제목 아래 메타 줄로, '즉시 재생'은 제거 */
+    $('#heroDate').textContent = daily ? daily.label : '';
     $('#tDur').textContent = LM.fmt(t.dur);
     $('#heroLabel').innerHTML = LM.cover(t) + `<span class="label-tag"><b>LET'S MUSIC</b>${LM.esc(t.lic || '')} · ${t.year || '—'}</span>`;
     $('#plinthNote').textContent = `${t.genreKo || '음악'} · ${LM.fmt(t.dur)} · 원본 아카이브 스트리밍`;
