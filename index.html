@@ -1,27 +1,31 @@
 <!DOCTYPE html>
-<html lang="ko" data-lets-app="music" data-lets-nobell>
+<html lang="ko" data-lets-app="music" data-lets-nobell data-lets-nobar>
 <head>
+<script>
+/* 첫 칠 전에 화면 모드·글자 크기를 정한다(기본 라이트) — 값은 로그인 도구와 같은 저장소를 쓴다 */
+window.lm6Theme=function(){var s={};try{s=JSON.parse(localStorage.getItem('lets.auth.settings.v1')||'{}')||{}}catch(e){}var d=document.documentElement,p=s.theme||'light',t=p==='system'?(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'):p,f=s.font_scale||'md';d.setAttribute('data-lets-theme',t);d.classList.toggle('dark',t==='dark');d.style.colorScheme=t;d.setAttribute('data-fs',f);d.setAttribute('data-lets-fs',f)};lm6Theme();
+</script>
 <script>
 /* LDS §18 — 외부 출처 이름 앞에 그 서비스의 심볼(자산이 있는 곳만) */
 const SRC_SYMBOL = [['Internet Archive', 'assets/brands/archive-org/symbol.png'], ['archive.org', 'assets/brands/archive-org/symbol.png']];
 const srcName = (v) => { const name = v || 'Internet Archive'; const hit = SRC_SYMBOL.find(([k]) => name.startsWith(k)); return hit ? `<span class="srcbrand"><img src="${hit[1]}" alt="" width="14" height="14" loading="lazy" onerror="this.remove()"><span>${LM.esc(name)}</span></span>` : LM.esc(name); };
 </script>
-<script>window.LETS_SEARCH={hide:'.searchbtn',more:'explore.html?q={q}'};</script>
 <script defer src="https://pyw31337.github.io/lets/sdk/lets-auth.js?v=20261220a"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#F6F1E6">
-<title>렛츠뮤직 — 턴테이블 라운지</title>
-<meta name="description" content="퍼블릭 도메인과 크리에이티브 커먼즈 음원을 한 자리에서 바로 듣는 음악 서비스. 매일 새로운 추천으로 오늘의 음악을 골라 드립니다.">
+<meta name="theme-color" content="#ffffff">
+<title>렛츠뮤직 — 바로 듣는 자유 음악</title>
+<meta name="description" content="인디와 클래식, 100년 전 레코드, AI 음악까지. 자유롭게 들을 수 있는 음악을 한자리에서 바로 재생합니다.">
 <link rel="canonical" href="https://pyw31337.github.io/music/">
 <link rel="stylesheet" href="https://pyw31337.github.io/lets/sdk/lds-tokens.css?v=5.9.0">
 <link rel="stylesheet" href="https://pyw31337.github.io/lets/sdk/lds-base.css?v=5.9.0">
 <link rel="stylesheet" href="assets/base.css?v=20261212a">
-<link rel="stylesheet" href="assets/site.css?v=20261224a">
+<link rel="stylesheet" href="assets/site.css?v=20261224r">
 <link rel="stylesheet" href="assets/lets-extras.css?v=20261212a">
 <link rel="stylesheet" href="assets/lds-controls.css?v=20261212a">
 <link rel="stylesheet" href="assets/taste.css?v=20261222s">
 <link rel="stylesheet" href="assets/lets-auth.css">
+<link rel="stylesheet" href="assets/lm6.css?v=20261224r">
 <link rel="icon" href="./favicon.ico?v=20261217cd" sizes="any">
 <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png?v=20261217cd">
 <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png?v=20261217cd">
@@ -32,59 +36,35 @@ const srcName = (v) => { const name = v || 'Internet Archive'; const hit = SRC_S
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="렛츠뮤직">
 <meta property="og:locale" content="ko_KR">
-<meta property="og:title" content="렛츠뮤직 — 턴테이블 라운지">
-<meta property="og:description" content="퍼블릭 도메인과 크리에이티브 커먼즈 음원을 한 자리에서 바로 듣는 음악 서비스. 매일 새로운 추천으로 오늘의 음악을 골라 드립니다.">
+<meta property="og:title" content="렛츠뮤직 — 바로 듣는 자유 음악">
+<meta property="og:description" content="인디와 클래식, 100년 전 레코드, AI 음악까지. 자유롭게 들을 수 있는 음악을 한자리에서 바로 재생합니다.">
 <meta property="og:url" content="https://pyw31337.github.io/music/">
 <meta property="og:image" content="https://pyw31337.github.io/music/og-1200x630.png?v=20261217cd">
 <meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
-
-<header class="top">
-  <div class="top-in">
-    <a class="brand" href="index.html" aria-label="렛츠뮤직 홈"><img class="brand-sym" src="favicon-64.png?v=20261217cd" alt="" width="22" height="22" decoding="async"><b>렛츠뮤직</b></a>
-    <nav aria-label="주요">
-      <a href="explore.html">탐색</a>
-      <a href="genres.html">장르</a>
-      <a href="playlists.html">플레이리스트</a>
-      <a href="frame.html">액자</a>
-    </nav>
-    <span class="grow"></span>
-    <span class="ticker"><i></i><span id="tickerText">카탈로그 불러오는 중</span></span>
-    <a class="searchbtn" href="explore.html">
-      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="6"/><path d="M13.5 13.5L18 18"/></svg>
-      곡·작곡가 검색
-    </a>
-    <a class="me-link" href="me.html" data-lm-me aria-label="마이페이지" title="마이페이지"><svg class="me-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.8 20c.9-3.6 3.7-5.6 7.2-5.6s6.3 2 7.2 5.6"/></svg><span class="me-txt">마이페이지</span></a>
-    <button class="menubtn" id="menuBtn" type="button" aria-label="메뉴" aria-expanded="false">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-    </button>
-  </div>
-  <div class="mobilenav" id="mobileNav">
-    <a href="explore.html">탐색</a>
-    <a href="genres.html">장르</a>
-    <a href="playlists.html">플레이리스트</a>
-    <a href="frame.html">액자</a>
-  </div>
-</header>
-
-<main class="wrap" id="lm-view">
-  <div class="lds-skeleton-group" aria-busy="true" aria-label="불러오는 중"><span class="lds-skeleton lds-skeleton--title" aria-hidden="true"></span><span class="lds-skeleton lds-skeleton--text" aria-hidden="true"></span><span class="lds-skeleton lds-skeleton--text" aria-hidden="true"></span><span class="lds-skeleton lds-skeleton--block" aria-hidden="true"></span></div>
-</main>
-
-<footer>
-  <div class="wrap cols">
-    <span>렛츠뮤직 — 퍼블릭 도메인 · 크리에이티브 커먼즈 음악관</span>
-    <span id="footCounts">—</span>
-    <a href="https://archive.org" target="_blank" rel="noopener">음원 원본: Internet Archive</a>
-  </div>
-</footer>
-
+<a class="skip6" href="#lm-view">본문으로 바로 가기</a>
+<nav class="side6" aria-label="주요"><a class="logo6" href="index.html" aria-label="렛츠뮤직 홈"><img src="favicon-64.png?v=20261217cd" alt="" width="28" height="28"><b>렛츠뮤직</b></a>
+  <a href="index.html"><svg class="i6" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v8.5H4z"/></svg>홈</a><a href="explore.html"><svg class="i6" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>둘러보기</a><a href="me.html"><svg class="i6" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M10 4v16M14.5 4.6l4.6 15"/></svg>보관함</a>
+  <h2>장르</h2>
+  <a class="g" data-g="재즈" href="genres.html?g=%EC%9E%AC%EC%A6%88">재즈</a><a class="g" data-g="클래식" href="genres.html?g=%ED%81%B4%EB%9E%98%EC%8B%9D">클래식</a><a class="g" data-g="앰비언트" href="genres.html?g=%EC%95%B0%EB%B9%84%EC%96%B8%ED%8A%B8">앰비언트</a><a class="g" data-g="일렉트로닉" href="genres.html?g=%EC%9D%BC%EB%A0%89%ED%8A%B8%EB%A1%9C%EB%8B%89">일렉트로닉</a><a class="g" data-g="신스팝" href="genres.html?g=%EC%8B%A0%EC%8A%A4%ED%8C%9D">신스팝</a><a class="g" data-g="힙합" href="genres.html?g=%ED%9E%99%ED%95%A9">힙합</a><a class="g" data-g="포크" href="genres.html?g=%ED%8F%AC%ED%81%AC">포크</a><a class="g" data-g="디스코" href="genres.html?g=%EB%94%94%EC%8A%A4%EC%BD%94">디스코</a><a class="g" data-g="옛 노래" href="index.html?c=old">옛 노래</a>
+  <div class="bt"><a href="settings.html"><svg class="i6" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>설정</a><button type="button" class="row" data-acct data-lm-skip aria-haspopup="menu"></button></div>
+</nav>
+<div class="page6">
+<header class="top6"><a class="logo6" style="display:none" href="index.html" aria-label="렛츠뮤직 홈"><img src="favicon-64.png?v=20261217cd" alt="" width="28" height="28"><b>렛츠뮤직</b></a><div id="top6"></div>
+  <div class="top6-r"><form class="s6" id="s6" role="search" action="explore.html"><svg class="i6" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="q6" name="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="곡, 아티스트, 앨범" aria-label="검색"></form>
+  <button type="button" class="ib6 go" id="go6" style="display:none" aria-label="검색 열기"><svg class="i6" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button><a class="ib6 bell6" href="explore.html?new=1" aria-label="새로 들어온 곡"><svg class="i6" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5a2.2 2.2 0 0 0 4 0"/></svg></a><button type="button" class="ac6" data-acct data-lm-skip aria-haspopup="menu"></button></div></header>
+<main id="lm-view" tabindex="-1" style="outline:0"><div class="lds-skeleton hy6" aria-busy="true" aria-label="불러오는 중"></div></main>
+<footer class="foot6"><span>광고 없이, 자유롭게 들을 수 있는 음악만 모았습니다</span><a href="magazine.html">읽을거리</a><a href="stats.html">수집 현황</a><a href="https://archive.org" target="_blank" rel="noopener">음원 원본 Internet Archive</a><span id="footCounts" hidden></span><span id="tickerText" hidden></span></footer>
+</div>
+<nav class="tab6" aria-label="아래 메뉴"><a href="index.html"><svg class="i6" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v8.5H4z"/></svg>홈</a><a href="explore.html"><svg class="i6" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>둘러보기</a><a href="me.html"><svg class="i6" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M10 4v16M14.5 4.6l4.6 15"/></svg>보관함</a><a href="settings.html"><svg class="i6" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>설정</a></nav>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="assets/core.js?v=20261224a"></script>
-<script src="assets/myplaylists.js?v=20261223a"></script>
+<script src="assets/core.js?v=20261224r"></script>
+<script src="assets/alert.js?v=20261224r"></script>
+<script src="assets/ui6.js?v=20261224r"></script>
+<script src="assets/myplaylists.js?v=20261224r"></script>
 <script src="assets/lds-controls.js?v=20261212a" defer></script>
-<script defer src="assets/router.js?v=20261224a"></script>
+<script defer src="assets/router.js?v=20261224r"></script>
 </body>
 </html>

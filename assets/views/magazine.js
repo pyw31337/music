@@ -25,7 +25,7 @@
     app.innerHTML = `
       <div class="pagehead split">
         <div>
-          <a class="crumb" href="explore.html">← 탐색</a><div class="eyebrow">MAGAZINE · ${MAG.count}편</div>
+          <a class="crumb" href="explore.html">← 둘러보기</a><div class="eyebrow">MAGAZINE · ${MAG.count}편</div>
           <h1>읽을거리</h1>
         </div>
         <div class="magcats" id="cats">${cats.map((c) => `<button type="button" data-cat="${LM.esc(c)}" aria-pressed="${c === cat}">${LM.esc(c)}</button>`).join('')}</div>

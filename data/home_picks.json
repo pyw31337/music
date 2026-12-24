@@ -1,0 +1,574 @@
+{
+ "albums": {
+  "indie": [
+   "ca462_thh",
+   "DWK123",
+   "kzz001",
+   "ca221_d",
+   "SCL129",
+   "dm_04",
+   "f_pass002",
+   "ca509_rc",
+   "EE014",
+   "EE013",
+   "afm022_thetransisters_undercontrol",
+   "ca270_pb",
+   "CometHotel-EzekielEp",
+   "Hfr040-ZakWhitefield-ToAnywhere..",
+   "USR-007",
+   "12rec.054",
+   "ca291_km",
+   "VAULT056",
+   "badpanda074",
+   "afm115_emeraldpark_realitybites",
+   "HILIV003",
+   "afm075_emeraldpark_fortomorrow2010edition",
+   "dmitriy-samoylenko-life-we-dance",
+   "alma-sententia",
+   "DWK149",
+   "music_from_all_around_the_world",
+   "dmitriy-samoylenko-apple-juice-in-my-mixer",
+   "torsion_raindrops"
+  ],
+  "ai": [
+   "ai-impressionist-music",
+   "ai-synthpop",
+   "ai-synthwave",
+   "ai-jazz-standards",
+   "ai-power-ballads",
+   "ai-baroque-music",
+   "ai-bittersweet-adult-contemprary",
+   "ai-eurodisco",
+   "ai-cinematic-orchestral",
+   "ai-rock-music",
+   "ai-folk",
+   "ai-ska",
+   "ai-instrumental-jazz",
+   "ai-italo-disco",
+   "ai-skiffle",
+   "ai-galant",
+   "ai-big-band-swing-jazz",
+   "ai-classical",
+   "ai-high-romantic",
+   "ai-english-pastoral",
+   "ai-renaissance-music",
+   "ai-british-light-orchestral",
+   "ai-early-romantic"
+  ],
+  "classic": [
+   "mt021",
+   "NunoAdelaida-Amentia",
+   "AutumnRainInTheYard",
+   "ser013",
+   "eugene-naumenko-1000-years",
+   "Vkrsnl038MirandaShvangiradzeTalkToMeEp",
+   "ai-classical",
+   "ai-high-romantic",
+   "ai-english-pastoral",
+   "ai-renaissance-music",
+   "ai-british-light-orchestral",
+   "ai-early-romantic"
+  ],
+  "g:재즈": [
+   "MIXG032",
+   "DWK051",
+   "DWK149",
+   "ai-big-band-swing-jazz",
+   "DWK123",
+   "001netlabel-jazz-01-recorcholis",
+   "ca200_cjazz",
+   "bootlicker",
+   "ai-jazz-standards",
+   "ca230_tab",
+   "ca228_mbp",
+   "ai-instrumental-jazz",
+   "Mam218-LovelySocialite-BrachiosaurusBoogieSingle2012"
+  ],
+  "g:클래식": [
+   "mt021",
+   "NunoAdelaida-Amentia",
+   "AutumnRainInTheYard",
+   "ser013",
+   "eugene-naumenko-1000-years",
+   "Vkrsnl038MirandaShvangiradzeTalkToMeEp",
+   "ai-classical",
+   "ai-high-romantic",
+   "ai-english-pastoral",
+   "ai-renaissance-music",
+   "ai-british-light-orchestral",
+   "ai-early-romantic"
+  ],
+  "g:앰비언트": [
+   "alma-sententia",
+   "ser013",
+   "badpanda098"
+  ],
+  "g:신스팝": [
+   "ai-synthpop",
+   "ai-synthwave"
+  ],
+  "g:디스코": [
+   "ai-eurodisco",
+   "ai-italo-disco"
+  ],
+  "g:포크": [
+   "12rec.054",
+   "ai-folk",
+   "ca221_d",
+   "badpanda074"
+  ],
+  "g:힙합": [
+   "DWK123"
+  ],
+  "g:시네마틱": [
+   "ai-cinematic-orchestral"
+  ],
+  "g:인디": [
+   "ca462_thh",
+   "ca509_rc",
+   "ai-rock-music",
+   "EE013"
+  ]
+ },
+ "big": [
+  "78_afterwards_reed-miller-john-w-mullen_gbia0083079b",
+  "78_shake-your-feet_original-memphis-five-gene-buck-dave-stamper_gbia0101462a",
+  "AutumnRainInTheYard",
+  "DWK051",
+  "DWK123",
+  "DWK149",
+  "EE014",
+  "MIXG032",
+  "ai-impressionist-music",
+  "ai-synthpop",
+  "ai-synthwave",
+  "ca462_thh",
+  "ca509_rc",
+  "mt021",
+  "ser013"
+ ],
+ "names": {
+  "DWK123": [
+   "Curses From Past Times",
+   "ProleteR"
+  ],
+  "Vkrsnl038MirandaShvangiradzeTalkToMeEp": [
+   "Talk to Me",
+   "Miranda Shvangiradze"
+  ],
+  "stqk011": [
+   "A Struggle Between Right or Wrong",
+   "Zero Call"
+  ],
+  "badpanda074": [
+   "Never",
+   "Ben Mason"
+  ],
+  "HILIV003": [
+   "On Sundays I Dream",
+   "Mccandless"
+  ],
+  "mtk140": [
+   "I'll Meet You There",
+   "ST"
+  ],
+  "DWK149": [
+   "Blueberry Hill",
+   "Boogie Belgique"
+  ],
+  "badpanda098": [
+   "Septemberish",
+   "The Parish of Little Clifton"
+  ],
+  "sis02": [
+   "On My 8th Day at Sea",
+   "Sun, Cancelled"
+  ],
+  "dm_04": [
+   "Quo Vadis",
+   "Utm"
+  ],
+  "parannoul-to-see-the-next-part-of-the-dream-04-white-ceiling": [
+   "To See the Next Part of the Dream",
+   "파란노을"
+  ],
+  "DWK031": [
+   "Deltitnu",
+   "Aydio"
+  ],
+  "ai-italo-disco": [
+   "Italo-Disco",
+   "AI 음악"
+  ],
+  "ai-synthpop": [
+   "Synthpop",
+   "AI 음악"
+  ],
+  "ai-eurodisco": [
+   "Eurodisco",
+   "AI 음악"
+  ],
+  "ai-bittersweet-adult-contemprary": [
+   "TV Montage Ballads",
+   "AI 음악"
+  ],
+  "ai-cinematic-orchestral": [
+   "Cinematic Orchestral",
+   "AI 음악"
+  ],
+  "ai-baroque-music": [
+   "Baroque Music",
+   "AI 음악"
+  ],
+  "ai-synthwave": [
+   "Synthwave",
+   "AI 음악"
+  ],
+  "ai-early-romantic": [
+   "Early Romantic",
+   "AI 음악"
+  ],
+  "78_mary-of-argyle_colin-omore-nelson-jefferys_gbia0079739a": [
+   "Mary of Argyle",
+   "Colin O'More"
+  ],
+  "78_afterwards_reed-miller-john-w-mullen_gbia0083079b": [
+   "Afterwards",
+   "Reed Miller"
+  ],
+  "78_show-me-the-way-to-go-home_harry-fay-irving-king_gbia3037986b": [
+   "Show Me the Way to Go Home",
+   "Harry Fay"
+  ],
+  "78_der-rosenkavalier_richard-strauss-tanzwalzer-armand-vecesey-and-his-hungarian-orche_gbia0000083b": [
+   "Der Rosenkavalier",
+   "Armand Vecsey"
+  ],
+  "78_valse-in-d-flat-major_sergei-rachmaninoff-chopin_gbia0012582a": [
+   "Valse in D Flat Major",
+   "Chopin"
+  ],
+  "78_prelude-in-c-sharp-minor_sergei-rachmaninoff-rachmaninoff_gbia0165168a": [
+   "Prelude in C Sharp Minor",
+   "Sergei Rachmaninoff"
+  ],
+  "78_lolita_enrico-caruso-buzzi-pecia_gbia0299616a": [
+   "Lolita",
+   "Enrico Caruso"
+  ],
+  "78_the-new-york-glide_ethel-waters-alburys-blue-and-jazz-seven-tom-delaney_gbia0275389b": [
+   "The New York Glide",
+   "Ethel Waters"
+  ],
+  "78_shake-your-feet_original-memphis-five-gene-buck-dave-stamper_gbia0101462a": [
+   "Shake Your Feet",
+   "Original Memphis Five"
+  ],
+  "alma-sententia": [
+   "Sententia",
+   "AlmA"
+  ],
+  "dmitriy-samoylenko-apple-juice-in-my-mixer": [
+   "Apple Juice in My Mixer",
+   "Dmitriy Samoylenko"
+  ],
+  "USR-021": [
+   "Just Be Yourself",
+   "Various USR Artists"
+  ],
+  "dmitriy-samoylenko-life-we-dance": [
+   "The Life We Dance",
+   "Dmitriy Samoylenko"
+  ],
+  "afm115_emeraldpark_realitybites": [
+   "Reality Bites",
+   "Emerald Park"
+  ],
+  "f_pass002": [
+   "White Blue Black",
+   "Clouds In My Home"
+  ],
+  "DWK044": [
+   "Lo-Fi Scientists",
+   "Lo-Fi Scientists"
+  ],
+  "unfound13": [
+   "Unhappy Anniversary",
+   "Various Artists"
+  ],
+  "afm075_emeraldpark_fortomorrow2010edition": [
+   "For Tomorrow",
+   "Emerald Park"
+  ],
+  "badpanda059": [
+   "Lights On A Leash",
+   "Civil Civic"
+  ],
+  "music_from_all_around_the_world": [
+   "Music From All Around The World",
+   "Bo Marley"
+  ],
+  "ca221_d": [
+   "Love in the Air",
+   "Dmyra"
+  ],
+  "SCL129": [
+   "Heaven In Your Mouth",
+   "Intouch"
+  ],
+  "BSCOMP0020": [
+   "Music to Accompany the World Traveller",
+   "netBloc"
+  ],
+  "torsion_raindrops": [
+   "Raindrops",
+   "Torsion"
+  ],
+  "yansr001": [
+   "É Português? Não Gosto!",
+   "Stealing Orchestra"
+  ],
+  "MIXG031": [
+   "Vice Versa",
+   "Intoxicated Piano"
+  ],
+  "kzz001": [
+   "Silly Songs",
+   "Kazoomzoom"
+  ],
+  "DDW001": [
+   "Half Steps",
+   "Built From Sticks"
+  ],
+  "001netlabel-jazz-01-recorcholis": [
+   "Sesiones Extraviadas",
+   "Recórcholis"
+  ],
+  "12rec.054": [
+   "Leaves and Roots",
+   "The Sleeping Tree"
+  ],
+  "AutumnRainInTheYard": [
+   "Autumn Rain in the Yard",
+   "The Beige Channel"
+  ],
+  "CometHotel-EzekielEp": [
+   "Ezekiel",
+   "Comet Hotel"
+  ],
+  "DWK051": [
+   "Jazzpolice",
+   "Rare & Cheese"
+  ],
+  "EE013": [
+   "Black and White",
+   "The Machine"
+  ],
+  "EE014": [
+   "The Pachyderm Parade",
+   "Various Artists"
+  ],
+  "EntertainmentForTheBraindead-Roadkillaaahh.009": [
+   "Roadkill",
+   "Entertainment For The Braindead"
+  ],
+  "Hfr040-ZakWhitefield-ToAnywhere..": [
+   "To Anywhere",
+   "Zak Whitefield"
+  ],
+  "MIXG032": [
+   "Retrovision",
+   "Various Artists"
+  ],
+  "Mam218-LovelySocialite-BrachiosaurusBoogieSingle2012": [
+   "Brachiosaurus Boogie",
+   "Lovely Socialite"
+  ],
+  "NunoAdelaida-Amentia": [
+   "Amentia",
+   "Nuno Adelaida"
+  ],
+  "USR-007": [
+   "Saturday We're Even",
+   "Pro Audio"
+  ],
+  "VAULT056": [
+   "Insid(h)er",
+   "Madame B"
+  ],
+  "afm022_thetransisters_undercontrol": [
+   "Under Control",
+   "The Transisters"
+  ],
+  "bootlicker": [
+   "Bootlicker",
+   "dodavah1562"
+  ],
+  "ca200_cjazz": [
+   "Clinical Jazz",
+   "Various Artists"
+  ],
+  "ca230_tab": [
+   "El Orden de los Bajos",
+   "Trio Argentino de Bajos"
+  ],
+  "ca270_pb": [
+   "Barriers",
+   "Pandoras.Box"
+  ],
+  "ca291_km": [
+   "Live Candy",
+   "Keith Morris"
+  ],
+  "ca462_thh": [
+   "Verses 2",
+   "Tobias Herzz Hallbauer"
+  ],
+  "ca509_rc": [
+   "There and Back",
+   "Red Cosmos"
+  ],
+  "eugene-naumenko-1000-years": [
+   "1000 Years",
+   "Eugene Naumenko"
+  ],
+  "mt021": [
+   "Vienna Blue",
+   "Doc & Lena Selyanina"
+  ],
+  "ser013": [
+   "Nest",
+   "Nest"
+  ],
+  "ca228_mbp": [
+   "Incoming Call",
+   "Marinoni, Baracco, Petrelli"
+  ],
+  "ai-instrumental-jazz": [
+   "Instrumental Jazz",
+   "AI 음악"
+  ],
+  "ai-jazz-standards": [
+   "Jazz Standards",
+   "AI 음악"
+  ],
+  "ai-big-band-swing-jazz": [
+   "Big Band Swing",
+   "AI 음악"
+  ],
+  "ai-galant": [
+   "Galant",
+   "AI 음악"
+  ],
+  "ai-renaissance-music": [
+   "Renaissance",
+   "AI 음악"
+  ],
+  "ai-british-light-orchestral": [
+   "British Light",
+   "AI 음악"
+  ],
+  "ai-eastern-european-late-romantic-music": [
+   "Late Romantic",
+   "AI 음악"
+  ],
+  "ai-high-romantic": [
+   "High Romantic",
+   "AI 음악"
+  ],
+  "ai-classical": [
+   "Classical",
+   "AI 음악"
+  ],
+  "ai-english-pastoral": [
+   "English Pastoral",
+   "AI 음악"
+  ],
+  "ai-impressionist-music": [
+   "Impressionist",
+   "AI 음악"
+  ],
+  "ai-rock-music": [
+   "Rock",
+   "AI 음악"
+  ],
+  "ai-ska": [
+   "Ska",
+   "AI 음악"
+  ],
+  "ai-power-ballads": [
+   "Power Ballads",
+   "AI 음악"
+  ],
+  "ai-folk": [
+   "Folk",
+   "AI 음악"
+  ],
+  "ai-skiffle": [
+   "Skiffle",
+   "AI 음악"
+  ]
+ },
+ "skip": [
+  "02kinokoniginpotpourri",
+  "78_dansk-jazz-potpourri-2-del_teddy-petersens-danseorkester-anker-albeck_gbia0120295",
+  "78_dear-liberace_ruth-wallis-the-frank-coviello-orchestra_gbia0388459a",
+  "78_deutsches-lieder-potpourri_carl-woitscach_gbia0181766b",
+  "78_hymns-of-the-old-church-choir_gbia0298135b",
+  "78_otello-potpourri_standard-band_gbia0171981b",
+  "78_the-farmers-curst-wife_mrs-texas-gladden-alan-and-elizabeth-lomax_gbia0072059",
+  "AlbumInADayVol4",
+  "DWK114",
+  "Garion-2",
+  "TFR158-DeepComa-DownTheGutter",
+  "WM020",
+  "brnet16FarsiTranslation",
+  "ca290_zk",
+  "huremic-seeking-darkness",
+  "lbn010N-qia-qiaSongs",
+  "loc-jukebox-63489-potpourri-is-ro-sskikh-py-cen-potpourri-fin-russische-lieder",
+  "parannoul-to-see-the-next-part-of-the-dream-04-white-ceiling",
+  "street-poets",
+  "written-by-dodavah1562-volume-1-2024"
+ ],
+ "years": {
+  "1923": [
+   "ia-78_mary-of-argyle_colin-omore-nelson-jefferys_gbia0079739a",
+   "ia-78_shake-your-feet_original-memphis-five-gene-buck-dave-stamper_gbia0101462a"
+  ],
+  "1914": [
+   "ia-78_afterwards_reed-miller-john-w-mullen_gbia0083079b"
+  ],
+  "1925": [
+   "ia-78_show-me-the-way-to-go-home_harry-fay-irving-king_gbia3037986b"
+  ],
+  "1922": [
+   "ia-78_der-rosenkavalier_richard-strauss-tanzwalzer-armand-vecesey-and-his-hungarian-orche_gbia0000083b"
+  ],
+  "1921": [
+   "ia-78_valse-in-d-flat-major_sergei-rachmaninoff-chopin_gbia0012582a",
+   "ia-78_prelude-in-c-sharp-minor_sergei-rachmaninoff-rachmaninoff_gbia0165168a",
+   "ia-78_the-new-york-glide_ethel-waters-alburys-blue-and-jazz-seven-tom-delaney_gbia0275389b"
+  ],
+  "1908": [
+   "ia-78_lolita_enrico-caruso-buzzi-pecia_gbia0299616a"
+  ]
+ },
+ "heroes": {
+  "indie": {
+   "k": "ca462_thh",
+   "c": "#9b2016",
+   "f": "#fff"
+  },
+  "classic": {
+   "k": "mt021"
+  },
+  "g:재즈": {
+   "c": "#f2b84b",
+   "k": [
+    "MIXG032",
+    "DWK051"
+   ]
+  }
+ }
+}

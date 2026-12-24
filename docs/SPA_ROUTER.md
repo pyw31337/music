@@ -1,7 +1,9 @@
 # 렛츠뮤직 SPA 라우터 · 자동 믹스 · 마이페이지 (2026-12-17)
 
+> 2026-12-24 화면 개편으로 셸은 왼쪽 메뉴(`.side6`)·위 도구 줄(`.top6`)·아래 메뉴(`.tab6`)로 바뀌었습니다. 라우터 원리는 그대로이고, 아래의 화면별 배치 설명 중 홈 믹스·마이페이지 부분은 이전 기록입니다. 지금 화면 구성은 README를 보세요.
+
 ## 끊기지 않는 재생 (assets/router.js)
-- index·explore·genres·playlists·player·taste·stats·magazine·me 페이지는 같은 셸 HTML을 쓴다.
+- index·explore·genres·playlists·player·taste·stats·magazine·me·prefs·settings 페이지는 같은 셸 HTML을 쓴다.
 - 셸은 `<header>` + `<main id="lm-view">` + `<footer>` + `assets/core.js`(플레이어 싱글턴) + `assets/router.js`만 두고,
   화면 조각은 `views/<key>.html`, 화면 스크립트는 `assets/views/<key>.js`를 불러와 `<main>` 안만 바꾼다.
 - 그래서 페이지를 옮겨도 `<audio>`(LM.player)와 하단 미니플레이어(`.miniplayer`)가 그대로 살아 있다.

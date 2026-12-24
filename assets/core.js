@@ -7,7 +7,7 @@
   L.meta = L.meta || {};
   L.tracks = [];
   L.byId = {};
-  L.ready = false;   /* 주요 메뉴: 탐색·장르·매거진·플레이리스트·액자 */   (function(){function fixNav(){var items=[['explore.html','탐색'],['genres.html','장르'],['magazine.html','매거진'],['playlists.html','플레이리스트'],['frame.html','액자']];document.querySelectorAll('nav').forEach(function(nav){var links=nav.querySelectorAll('a');if(!links.length||nav.dataset.menuFixed)return;var has=false;links.forEach(function(a){if(/explore|genres|magazine|playlists|frame|me\.html/.test(a.getAttribute('href')||''))has=true;});if(!has)return;nav.dataset.menuFixed='1';var cur=location.pathname.split('/').pop()||'index.html';nav.innerHTML=items.map(function(it){return '<a href="'+it[0]+'"'+(cur===it[0]?' aria-current="page" class="on"':'')+'>'+it[1]+'</a>';}).join('');});}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fixNav);else fixNav();new MutationObserver(fixNav).observe(document.documentElement,{childList:true,subtree:true});})();
+  L.ready = false;
 
   /* ---------------- 기본 유틸 ---------------- */
   L.qs = (k, d) => new URLSearchParams(location.search).get(k) ?? d;
@@ -242,8 +242,14 @@
     const a = r.a;
     return { title: a.t, artist: a.a, museum: a.m, license: a.lic, url: a.u || ('https://pyw31337.github.io/art/w/' + encodeURIComponent(a.id) + '.html') };
   };
+  /* 앨범 표지 원본을 받아 둔 것(data/home.json covers) — 180px 축소본보다 선명하다 */
+  L.covers = {};
+  L.identOf = (t) => { const m = /^https:\/\/archive\.org\/services\/img\/(.+)$/.exec((t && t.img) || ''); return m ? m[1] : ''; };
+  L.poolCover = (t) => L.covers[L.identOf(t)] || '';
   L.cover = function (t, extraClass) {
     if (!t) return '';
+    const own = L.poolCover(t);
+    if (own) return `<img class="cover-img ${extraClass || ''}" src="${own}" alt="" loading="lazy" decoding="async" data-gen="1" data-fallback="${L.esc(t.img)}">`;
     if (L.needsArt && L.needsArt(t)) { const ac = L.artCover(t, extraClass); if (ac) return ac; }
     if (t.img) {
       /* LDS §32-10 흐림에서 선명하게 — 앨범아트·표지 이미지에 공용 blur-up 훅 */
@@ -262,22 +268,6 @@
     const style = `--cg-bg:${bg};--cg-ink:${ink};--cg-paper:${paper}`;
     if (t && t.source_type === 'ai') {
       const ini = L.initials(t.title || t.album || 'AI');
-
-/* 주요 메뉴: 탐색·장르·매거진·플레이리스트·액자 */
-(function(){
- function fixNav(){
-  var items=[['explore.html','탐색'],['genres.html','장르'],['magazine.html','매거진'],['playlists.html','플레이리스트'],['frame.html','액자']];
-  document.querySelectorAll('nav').forEach(function(nav){
-   var links=nav.querySelectorAll('a'); if(!links.length)return;
-   var has=false; links.forEach(function(a){if(/explore|genres|magazine|playlists|frame|me\.html/.test(a.getAttribute('href')||''))has=true;});
-   if(!has||nav.dataset.menuFixed)return; nav.dataset.menuFixed='1';
-   var cur=location.pathname.split('/').pop()||'index.html';
-   nav.innerHTML=items.map(function(it){return '<a href="'+it[0]+'"'+(cur===it[0]?' aria-current="page" class="on"':'')+'>'+it[1]+'</a>';}).join('');
-  });
- }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fixNav);else fixNav();
- new MutationObserver(fixNav).observe(document.documentElement,{childList:true,subtree:true});
-})();
       return `<div class="cover-gen ai ${extraClass || ''}" style="${style}">
         <span class="cg-imp">AI · ${L.esc(t.lic || 'CC0')}</span>
         <span class="cg-ini">${L.esc(ini)}</span><span class="cg-rule"></span>
@@ -379,10 +369,23 @@
     if (L.meta && L.meta.total) L.meta.total -= data.tracks.length - L.tracks.length;
     L.byId = {};
     L.tracks.forEach((t) => (L.byId[t.id] = t));
+    keepHome();
     L.ready = true;
     window.dispatchEvent(new CustomEvent('lm:data', { detail: { full: true } }));
   }
 
+  /* 첫 화면·종류·장르 화면용 묶음(data/home.json, scripts/build_home.py). 전체 카탈로그(4MB)를 기다리지 않고 그린다. */
+  function keepHome() {
+    if (L.home) L.home.tracks.forEach((t) => { if (!L.byId[t.id] && !L.blocked.has(t.id)) L.byId[t.id] = t; });
+  }
+  L.loadHome = function () {
+    if (!L._homePromise) L._homePromise = Promise.all([
+      fetch('data/home.json', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error('home ' + r.status); return r.json(); }),
+      blocksSoon(),
+    ]).then(([d]) => { L.home = d; L.covers = d.covers || {}; keepHome(); return d; })
+      .catch((e) => { console.warn(e); L._homePromise = null; return null; });
+    return L._homePromise;
+  };
   L.loadFeatured = async function () {
     if (L._featuredPromise) return L._featuredPromise;
     L._featuredPromise = (async () => {
@@ -402,6 +405,7 @@
         L.tracks = L.featured;
         L.byId = {};
         L.tracks.forEach((t) => (L.byId[t.id] = t));
+        keepHome();
         window.dispatchEvent(new CustomEvent('lm:data', { detail: { full: false } }));
       }
       return L.featured;
@@ -2239,7 +2243,7 @@
   };
 
   /* ---------------- 좋아요(♥)와 취향(👍/👎) — 모든 화면 공용 ----------------
-     👍 좋아요 = 곡 저장 + 취향 반영, 👎 싫어요 = 취향 추천에서 제외. 하트는 쓰지 않는다. */
+     좋아요(하트) = 곡 저장 + 취향 반영, 싫어요 = 취향 추천에서 제외. 2026-12-24 시안부터 좋아요는 하트로 그린다. */
   const TAG_COUNTRY = { KR: '대한민국', US: '미국', GB: '영국', DE: '독일', FR: '프랑스', IT: '이탈리아', AT: '오스트리아', RU: '러시아', PL: '폴란드', CZ: '체코', HU: '헝가리', NO: '노르웨이', FI: '핀란드', ES: '스페인', DK: '덴마크', SE: '스웨덴', BR: '브라질', AR: '아르헨티나', JP: '일본', CN: '중국', IN: '인도', UA: '우크라이나', IE: '아일랜드', MX: '멕시코', CU: '쿠바' };
   const TAG_LANG = { ko: '한국어', en: '영어', it: '이탈리아어', fr: '프랑스어', de: '독일어', ru: '러시아어', es: '스페인어', la: '라틴어', el: '그리스어' };
   const TAG_VOCAL = { m: '남성 보컬', f: '여성 보컬', x: '합창·혼성', none: '기악' };
@@ -3157,7 +3161,7 @@
 
   /* 취향 따봉 버튼 한 개 — 메인 화면 히어로와 같은 마크업(추천해요/별로예요) */
   const THUMB_PATH = {
-    up: '<path d="M7 21V9l4.2-6 1.3 1a3 3 0 0 1 1 2.3V9h4.2a2 2 0 0 1 2 2.4l-1.2 7A2.2 2.2 0 0 1 16.3 20H7Z"/><path d="M3 9h4v12H3z"/>',
+    up: '<path d="M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 2.6c0 5.4-7.5 10-7.5 10z"/>',
     down: '<path d="M17 3v12l-4.2 6-1.3-1a3 3 0 0 1-1-2.3V15H6.3a2 2 0 0 1-2-2.4l1.2-7A2.2 2.2 0 0 1 7.7 4H17Z"/><path d="M21 15h-4V3h4z"/>',
   };
   L.singleThumb = function (t, val) {
@@ -3270,42 +3274,27 @@
     if (document.querySelector('.miniplayer')) return;
     const P = L.player;
     const el = document.createElement('div');
-    el.className = 'miniplayer mp-unified';
+    el.className = 'miniplayer b6';
     el.innerHTML = `
-      <div class="mp-topseek">
-        <input class="seek" data-lds-native type="range" min="0" max="1000" value="0" aria-label="재생 위치">
+      <div class="b6-now">
+        <a class="b6-art" data-mp="art" href="#" aria-label="재생 화면 열기"></a>
+        <div class="b6-tx"><a data-mp="title" href="#">—</a><span class="b6-who"></span></div>
       </div>
-      <div class="mp-row">
-        <div class="mp-left">
-          <a class="mp-art" data-mp="art" href="#" aria-label="곡 상세"></a>
-          <div class="mp-meta">
-            <a class="mp-title" data-mp="title" href="#">—</a>
-            <span class="mp-artist">재생할 곡을 골라 주세요</span>
-          </div>
-          <span class="mp-time-inline" aria-live="off"><span class="mp-now">0:00</span><em>/</em><span class="mp-dur">0:00</span></span>
+      <div class="b6-mid">
+        <div class="b6-ctl">
+          <button type="button" class="b6-ic b6-sub" data-mp="shuffle" aria-pressed="false" aria-label="셔플" title="셔플">${PBI.shuf}</button>
+          <button type="button" class="b6-ic b6-prev" data-mp="prev" aria-label="이전 곡" title="이전 곡">${PBI.prev}</button>
+          <button type="button" class="b6-play" data-mp="play" aria-label="재생" title="재생 / 일시정지">${PBI.play}</button>
+          <button type="button" class="b6-ic" data-mp="next" aria-label="다음 곡" title="다음 곡">${PBI.next}</button>
+          <button type="button" class="b6-ic b6-sub" data-mp="repeat" aria-label="반복" title="전체 반복">${PBI.rep}</button>
         </div>
-        <div class="mp-center">
-          <button type="button" class="mp-ic" data-mp="shuffle" aria-pressed="false" aria-label="셔플" title="셔플">${PBI.shuf}</button>
-          <button type="button" class="skip" data-mp="prev" aria-label="이전 곡" title="이전 곡">${PBI.prev}</button>
-          <button type="button" class="pbtn mp-play" data-mp="play" aria-label="재생" title="재생 / 일시정지">${PBI.play}</button>
-          <button type="button" class="skip" data-mp="next" aria-label="다음 곡" title="다음 곡">${PBI.next}</button>
-          <button type="button" class="mp-ic" data-mp="repeat" aria-label="반복" title="전체 반복">${PBI.rep}</button>
-        </div>
-        <div class="mp-right">
-          <div class="mp-taste">
-            <span class="mp-up lauth-slot" data-mp="up" data-lm-skip></span>
-            <span class="mp-down lauth-slot" data-mp="down" data-lm-skip></span>
-          </div>
-          <div class="mp-volctl">
-            <button type="button" class="mp-ic mp-volbtn" data-mp="volbtn" aria-haspopup="true" aria-expanded="false" aria-label="음량 조절" title="음량">${PBI.vol}</button>
-            <div class="mp-volpop" data-mp="volpop" hidden>
-              <input type="range" data-lds-native class="volrange" data-mp="vol" min="0" max="100" value="90" step="1" aria-label="음량">
-              <output class="volnum" data-mp="volnum">90</output>
-            </div>
-          </div>
-          <button type="button" class="mp-list" data-mp="list" aria-haspopup="dialog" aria-expanded="false" aria-label="재생목록 및 플레이리스트 열기" title="재생목록 · 플레이리스트">${PBI.queue}<b class="mp-listn">0</b></button>
-          <a class="mp-frame" data-mp="frame" href="frame.html" aria-label="액자 모드" title="액자 모드">${PBI.frame}<span>액자</span></a>
-        </div>
+        <div class="b6-seek"><span class="mp-now">0:00</span><input class="seek r6" data-lds-native type="range" min="0" max="1000" value="0" aria-label="재생 위치"><span class="mp-dur">0:00</span></div>
+      </div>
+      <div class="b6-right">
+        <span class="b6-like" data-mp="up" data-lm-skip></span>
+        <a class="b6-ic b6-frame" data-mp="frame" href="frame.html" aria-label="액자로 보기" title="액자로 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="1.5"/><path d="m4 16 5-5 4 4 2-2 5 4"/></svg></a>
+        <button type="button" class="b6-ic" data-mp="list" aria-haspopup="dialog" aria-expanded="false" aria-label="재생목록 열기" title="재생목록">${PBI.queue}</button>
+        <span class="b6-vol"><button type="button" class="b6-ic" data-mp="volbtn" aria-label="음소거" title="음소거">${PBI.vol}</button><input type="range" data-lds-native class="r6" data-mp="vol" min="0" max="100" value="90" step="1" aria-label="음량"></span>
       </div>`;
     document.body.appendChild(el);
     try { sessionStorage.removeItem('lm_mini_closed'); localStorage.removeItem('lm_mini_folded'); } catch (e) { /* 무시 */ }
@@ -3322,30 +3311,20 @@
     q('repeat').addEventListener('click', () => { const m = P.cycleRepeat(); L.toast(m === 'one' ? '한 곡 반복' : m === 'all' ? '전체 반복' : '반복 끄기'); });
     seek.addEventListener('input', (e) => { seek.style.setProperty('--p', (e.target.value / 10) + '%'); P.seek(e.target.value / 1000); });
 
-    // 음량 팝오버 (미니플레이어 공용)
-    const vol = q('vol'), volnum = q('volnum'), volbtn = q('volbtn'), volpop = q('volpop'), volctl = el.querySelector('.mp-volctl');
+    // 음량
+    const vol = q('vol'), volbtn = q('volbtn');
     let lastVol = 90;
     try { const sv = parseInt(localStorage.getItem('letsmusic.vol') || '90', 10); if (sv >= 0 && sv <= 100) { vol.value = String(sv); lastVol = sv || 90; } } catch (_) {}
     const paintVol = (v) => {
       v = Math.max(0, Math.min(100, Math.round(v)));
       vol.value = String(v);
-      volnum.textContent = String(v);
       vol.style.setProperty('--p', v + '%');
       volbtn.classList.toggle('muted', v === 0);
-      volbtn.classList.toggle('low', v > 0 && v < 40);
-      volbtn.title = v === 0 ? '음소거 해제' : '음량 ' + v;
+      volbtn.title = v === 0 ? '음소거 해제' : '음소거'; volbtn.setAttribute('aria-label', volbtn.title);
     };
     const setVol = (v) => { P.setVolume(v / 100); try { localStorage.setItem('letsmusic.vol', String(v)); } catch (_) {} paintVol(v); };
     vol.addEventListener('input', () => { const v = parseInt(vol.value, 10); if (v > 0) lastVol = v; setVol(v); });
-    const hoverUI = window.matchMedia && window.matchMedia('(hover:hover) and (pointer:fine)').matches;
-    let vt = null;
-    const openVol = (on) => { volpop.hidden = !on; volbtn.setAttribute('aria-expanded', String(on)); };
-    volbtn.addEventListener('click', (e) => { e.stopPropagation(); if (hoverUI) setVol(parseInt(vol.value, 10) === 0 ? lastVol : 0); else openVol(volpop.hidden); });
-    if (hoverUI) {
-      volctl.addEventListener('mouseenter', () => { clearTimeout(vt); openVol(true); });
-      volctl.addEventListener('mouseleave', () => { vt = setTimeout(() => openVol(false), 300); });
-    }
-    document.addEventListener('click', (e) => { if (!volpop.hidden && !volctl.contains(e.target)) openVol(false); });
+    volbtn.addEventListener('click', () => setVol(parseInt(vol.value, 10) === 0 ? lastVol : 0));
     P.on('volume', (v) => paintVol(v * 100));
     paintVol(parseInt(vol.value, 10));
 
@@ -3369,12 +3348,11 @@
       q('art').href = href;
       q('title').href = href;
       q('title').textContent = t.titleKo || t.title;
-      el.querySelector('.mp-artist').textContent = [t.composerKo || t.composer, t.artist].filter(Boolean).join(' · ') || t.genreKo || '';
+      el.querySelector('.b6-who').textContent = (window.U6 ? U6.who(t) : t.artist || t.composer) || t.genreKo || '';
       const frameRef = P.plId && String(P.plId).startsWith('local:') ? (P.plId === LPL_DEFAULT_ID ? 'mine' : P.plId) : 'shelf:classic';
       q('frame').href = L.frameHref(frameRef, { theme: (localStorage.getItem('letsmusic.frameTheme') || 'mood'), go: 1, start: t.id });
       if (window.LetsAuth) {
         q('up').innerHTML = L.singleThumb(t, 1);
-        q('down').innerHTML = L.singleThumb(t, -1);
         LetsAuth.repaint(el);
       }
     };
@@ -3382,6 +3360,7 @@
     P.on('state', (st) => {
       el.classList.toggle('playing', st === 'playing');
       q('play').innerHTML = st === 'playing' ? PBI.pause : PBI.play;
+      q('play').setAttribute('aria-label', st === 'playing' ? '일시정지' : '재생');
     });
     P.on('time', (cur) => {
       const d = P.audio.duration || (P.current && P.current.dur) || 0;
@@ -3584,7 +3563,7 @@
 /* 서비스 워커 등록 — /music/ 스코프(파일 위치 기준). 실패해도 화면에는 영향 없다. */
 (function () {
   if (!('serviceWorker' in navigator)) return;
-  var go = function () { navigator.serviceWorker.register('sw.js?v=20261217b').catch(function () {}); };
+  var go = function () { navigator.serviceWorker.register('sw.js?v=20261224r').catch(function () {}); };
   if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
 })();
 

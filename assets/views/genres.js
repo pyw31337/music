@@ -1,129 +1,34 @@
-
+/* 장르 한 곳 (genres.html?g=재즈) — 장르를 고르지 않았으면 둘러보기로 */
 (function () {
-  const $ = LMS.$;
-  const P = LM.player;
-  const toast = LM.toast;
-  const KR_GENRES = [
-    ['민요', '지역마다 다른 사설과 선율', '국립국악원'],
-    ['판소리', '소리와 북의 대화', '국립국악원'],
-    ['산조', '느린 장단에서 몰아침까지', '국립국악원'],
-    ['정가', '가곡·가사·시조', '국립국악원'],
-    ['정악', '궁중과 풍류의 기악', '국립국악원'],
-    ['사물놀이', '꽹과리·장구·북·징', '국립국악원'],
-    ['무악', '굿과 의례의 장단', '국립국악원'],
-    ['잡가', '긴 노래와 재담', '국립국악원'],
-    ['한국 힙합', '한국어 리듬의 현재', '가리온'],
-    ['한국 록', '1999년의 기타', '거리의 시인들'],
-    ['슈게이즈', '기타 노이즈와 한국어', '파란노을'],
-    ['실험', '국악기와 노이즈', 'Huremic'],
-  ];
-  const MD_GENRES = [
-    ['앰비언트', '소리가 배경이 되는 순간', '넷레이블·Kevin MacLeod'],
-    ['시네마틱', '장면을 그리는 스코어', 'Kevin MacLeod'],
-    ['실험', '질감 자체를 듣는 음악', '넷레이블'],
-    ['일렉트로닉', '신시사이저와 리듬', '넷레이블·Kevin MacLeod'],
-    ['로파이', '낮은 음질의 집중', '넷레이블'],
-    ['포스트록', '기타가 지형이 될 때', '넷레이블'],
-    ['미니멀', '적은 음이 만드는 공간', '넷레이블'],
-    ['IDM', '지능형 전자 리듬', '넷레이블'],
-  ];
-
-  let shelves = [];
-  const counts = {};
-
-  function genreTile(g, desc, src, tone) {
-    const n = counts[g] || 0;
-    const trad = tone === '국내' && KR_GENRES.findIndex((x) => x[0] === g) < 8;
-    const photo = !trad;
-    const art = LM.artBlock && LM.artBlock('genre:' + g, { photo, region: trad ? 'KR' : '', moods: photo ? [] : ['저녁', '산책', '집중', '밤'].slice(g.length % 4, g.length % 4 + 1), cls: 'wide' });
-    return `<a class="genre-tile${art ? ' has-art' : ''}" href="explore.html?g=${encodeURIComponent(g)}">
-      ${art ? `<span class="gt-art">${art}</span>` : ''}
-      <span class="k">${tone} · ${LM.esc(src)}</span>
-      <h3>${LM.esc(g)}</h3>
-      <p>${LM.esc(desc)}</p>
-      <span class="n"><b>${LM.nf(n)}</b>곡</span>
-    </a>`;
+  const U = window.U6, L = LM, g = L.qs('g', '');
+  if (!g) { L.router.go('explore', 'explore.html', false); history.replaceState(null, '', 'explore.html'); return; }
+  if (g === '옛 노래') { history.replaceState(null, '', 'index.html?c=old'); L.router.go('home', 'index.html?c=old', false); return; }
+  document.title = g + ' — 렛츠뮤직';
+  const root = LMS.byId('v6'), c = U.GC[g] || '#374151';
+  let k = '';
+  const TABS = [['', '전체'], ['indie', '인디'], ['ai', 'AI 음악'], ['old', '옛 음악']];
+  const paintTop = () => U.top(U.chips(TABS, k));
+  paintTop(); root.innerHTML = `<div class="lds-skeleton gh6"></div>` + U.sk(12);
+  const ok = (t) => U.inGenre(t, g) && (!k || (k === 'indie' ? !L.isAi(t) && !U.isOld(t) : U.KIND[k](t)));
+  let ids = [];
+  function draw() {
+    const seed = U.cat('g:' + g).filter((x) => ok(U.album(x).first));
+    const ks = seed.concat(U.findAlbums(ok, seed, 3).slice(0, Math.max(0, 14 - seed.length)));
+    let ts = (L.ready ? L.tracks : L.home.tracks).filter(ok);
+    ids = ts.map((t) => t.id);
+    const h = L.home.heroes['g:' + g] || {}, pr = (h.k || ks).filter((x) => U.album(x)).slice(0, 2);
+    const best = L.ready ? L.daySelect(ts, 12, 'g:' + g + k, { perArtist: 1 }) : U.pick(ks, 12);
+    const rest = ks.filter((x) => !pr.includes(x));
+    root.innerHTML = `<section class="gh6" style="--c:${h.c || c};--cf:${h.c ? '#14171c' : '#fff'}"><h1>${L.esc(g)}</h1>
+        ${pr.map((x, i) => `<a class="pr p${i + 1}" href="${U.alHref(x)}" aria-label="${L.esc(U.album(x).title)}">${U.lp(U.album(x).first)}${U.cv(U.album(x).first)}</a>`).join('')}
+        <div class="act6">${U.pbtn('data-gp', 72, g + ' 재생')}${U.btn('data-gs', 'shuf', '섞어 듣기')}</div></section>`
+      + (rest.length ? U.sec(L.esc(g) + ' 앨범', U.albums(rest.slice(0, 12))) : '')
+      + (best.length ? U.sec(L.esc(g) + ' 추천 곡', U.songs(best, { name: g + ' 추천 곡' }), `explore.html?g=${encodeURIComponent(g)}${k ? '&amp;k=' + k : ''}`) : '')
+      + (ts.length ? '' : (L.ready ? U.empty('여기에 해당하는 곡이 아직 없습니다', '다른 종류를 골라 보세요.') : ''));
+    root.querySelector('[data-gp]').onclick = () => U.playIds(best.map((t) => t.id).concat(ids).filter((x, i, a) => i < 400 && a.indexOf(x) === i));
+    root.querySelector('[data-gs]').onclick = () => U.playIds(U.shuffled(ids).slice(0, 300));
+    U.sync(); U.repaint();
   }
-
-  function render() {
-    const all = LM.tracks || [];
-    const kr = all.filter((t) => t.region === 'KR');
-    const md = all.filter((t) => t.scene === '현대');
-    counts.clean = 0;
-    all.forEach((t) => { counts[t.genreKo] = (counts[t.genreKo] || 0) + 1; });
-    $('#krCount').textContent = LM.nf(kr.length);
-    $('#krGenres').textContent = new Set(kr.map((t) => t.genreKo)).size;
-    $('#krHours').textContent = Math.round(kr.reduce((a, t) => a + (t.dur || 0), 0) / 3600) + 'h';
-    $('#mdCount').textContent = LM.nf(md.length);
-    $('#mdGenres').textContent = new Set(md.map((t) => t.genreKo)).size;
-    $('#mdHours').textContent = Math.round(md.reduce((a, t) => a + (t.dur || 0), 0) / 3600) + 'h';
-    const heroArt = (sel, key, photo, moods, region) => { const el = document.querySelector(sel); if (!el || el.querySelector('.gh-art') || !LM.artBlock) return; const a = LM.artBlock(key, { photo, moods, region, cls: 'wide hero' }); if (a) el.insertAdjacentHTML('afterbegin', '<span class="gh-art" aria-hidden="true">' + a + '</span>'); };
-    heroArt('.genre-hero.kr', 'hero:kr', false, ['저녁'], 'KR');
-    heroArt('.genre-hero.modern', 'hero:modern', true, []);
-    $('#krGrid').innerHTML = KR_GENRES.map(([g, d, s]) => genreTile(g, d, s, '국내')).join('');
-    $('#mdGrid').innerHTML = MD_GENRES.map(([g, d, s]) => genreTile(g, d, s, '현대')).join('');
-    $('#allGenres').innerHTML = (LM.meta.genres || []).filter(([g]) => g !== '기타')
-      .map(([g, n]) => `<a class="chip" href="explore.html?g=${encodeURIComponent(g)}">${LM.esc(g)} <span style="color:var(--faint)">${LM.nf(n)}</span></a>`).join('');
-    renderShelves();
-  }
-
-  function renderShelves() {
-    // 테마 선반 열 개 전부 — 메인에 오늘 올라온 세 선반도 여기서 함께 본다
-    const all = LM.shelves.map((s) => s.id);
-    shelves = LM.dailyShelves(all.length).sort((a, b) => all.indexOf(a.id) - all.indexOf(b.id));
-    const onHome = new Set(LM.dayShuffle(LM.buildShelves(60), 'shelves').slice(0, 3).map((s) => s.id));
-    $('#shelfHolder').innerHTML = shelves.map((s) => `
-      <div class="shelf" id="shelf-${s.id}">
-        <div class="shelf-h">
-          <h3>${LM.esc(s.name)}</h3><span class="desc">${LM.esc(s.desc)}</span>
-          ${onHome.has(s.id) ? '<span class="homepick">오늘 메인에</span>' : ''}
-          <span class="count">${LM.nf(s.total)}곡 중 ${s.ids.length}곡</span>
-          <a class="all" href="${LM.frameHref('shelf:' + s.id, { theme: 'lp', go: 1 })}" style="margin-left:12px;font-size:12px;border-bottom:1px solid var(--rule-2)">액자로</a>
-        </div>
-        <div class="rail">
-          ${s.ids.map((id) => { const t = LM.byId[id]; if (!t) return ''; return `
-            <article class="card" data-id="${t.id}" data-shelf="${s.id}">
-              <div class="art" data-tid="${t.id}">${LM.cover(t)}${LM.aiBadge(t)}
-                <button class="play" type="button" data-play="${t.id}" aria-label="${LM.esc(t.titleKo || t.title)} 재생">
-                  <svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>
-                </button>
-                <div class="card-acts">${LM.acts(t, { small: true })}</div>
-              </div>
-              <h4>${LM.esc(t.titleKo || t.title)}</h4>
-              <p>${LM.esc(t.artist || t.composerKo || t.composer || '—')}</p>
-              <span class="dur">${t.year || ''} ${t.year ? '· ' : ''}${LM.fmt(t.dur)}</span>
-            </article>`; }).join('')}
-        </div>
-      </div>`).join('') || '<p class="empty">카탈로그를 불러오는 중입니다.</p>';
-  }
-
-  LMS.onDoc('click', (e) => {
-    const play = e.target.closest('[data-play]');
-    if (play) {
-      const id = play.dataset.play;
-      const s = shelves.find((x) => x.ids.includes(id));
-      P.play(id, s ? s.ids : null);
-      return;
-    }
-    const add = e.target.closest('[data-add]');
-    if (add) { LM.store.add(add.dataset.add); toast('내 플레이리스트에 담았습니다'); return; }
-    const card = e.target.closest('.card');
-    if (card && !e.target.closest('button')) {
-      const t = LM.byId[card.dataset.id];
-      const s = shelves.find((x) => x.id === card.dataset.shelf);
-      if (t) P.play(t.id, s ? s.ids : null);
-    }
-  });
-
-  async function boot() {
-    LM.miniPlayer();
-    await LM.loadFeatured();
-    render();
-    const full = await LM.loadAll();
-    if (full.length) render();
-    const tk = $('#tickerText'), ft = $('#footCounts');
-    if (tk) { tk.innerHTML = `카탈로그 <b class="num" data-roll="${LM.nf(LM.meta.total)}">0</b>곡 · 모두 즉시 재생`; LM.rollNumbers(tk); }
-    if (ft) { ft.innerHTML = `카탈로그 <b class="num" data-roll="${LM.nf(LM.meta.total)}">0</b>곡 · 국내 <b class="num" data-roll="${LM.nf((LM.tracks || []).filter((t) => t.region === 'KR').length)}">0</b>곡`; LM.rollNumbers(ft); }
-  }
-  boot();
+  LMS.onDoc('click', (e) => { const b = e.target.closest && e.target.closest('#top6 [data-chip]'); if (b) { k = b.dataset.chip; paintTop(); draw(); } });
+  L.loadHome().then(() => { if (!LMS.alive()) return; if (!L.home) { root.innerHTML = U.fail(); return; } if (!L.ready) draw(); return L.loadAll().then(() => { if (LMS.alive()) draw(); }); });
 })();
