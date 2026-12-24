@@ -95,28 +95,53 @@
     });
   };
   /* ---------------- 아이콘 한 벌 (모든 화면 공용) ----------------
+     전부 Lucide(https://lucide.dev, ISC) 원본 도형이다. 손으로 그린 아이콘을 섞지 않는다 — 크기·굵기가 제각각이 된다.
      규칙: 24칸 격자 · 선 굵기 1.8 · 끝은 둥글게. 재생/정지/이전/다음·좋아요 켜짐·손잡이만 채움.
-     크기는 화면(CSS)이 정한다 — 버튼 안 글자 옆 20, 아이콘 버튼 24. */
+     크기는 화면(CSS)이 정한다 — 버튼 안 글자 옆 20, 아이콘 버튼 22. 셸 HTML 의 아이콘도 같은 도형이다. */
   L.I = {
-    home: '<path d="M4 11 12 4l8 7v8.5H4z"/>', browse: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
-    lib: '<path d="M5 4v16M10 4v16M14.5 4.6l4.6 15"/>', heart: '<path d="M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 2.6c0 5.4-7.5 10-7.5 10z"/>',
-    add: '<path d="M12 5v14M5 12h14"/>', x: '<path d="m6 6 12 12M18 6 6 18"/>', check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>', flag: '<path d="M6 21V4M6 5h11l-2 4 2 4H6"/>',
-    frame: '<rect x="4" y="5" width="16" height="14" rx="1.5"/><path d="m4 16 5-5 4 4 2-2 5 4"/>', wave: '<path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/>', note: '<rect x="5" y="4" width="14" height="16" rx="1.5"/><path d="M8.5 9h7M8.5 13h7M8.5 16.5h4"/>',
-    shuf: '<path d="M4 7h3l9 10h4M4 17h3l2.5-2.8M13.5 9.8 16 7h4M18 5l2 2-2 2M18 15l2 2-2 2"/>',
-    rep: '<path d="M4 11.5V10a3 3 0 0 1 3-3h13M17.5 4.5 20 7l-2.5 2.5M20 12.5V14a3 3 0 0 1-3 3H4M6.5 19.5 4 17l2.5-2.5"/>',
-    rep1: '<path d="M4 11.5V10a3 3 0 0 1 3-3h13M17.5 4.5 20 7l-2.5 2.5M20 12.5V14a3 3 0 0 1-3 3H4M6.5 19.5 4 17l2.5-2.5M11 10.8l1.5-.9v4.3"/>',
-    up: '<path d="m6 15 6-6 6 6"/>', down: '<path d="m6 9 6 6 6-6"/>', back: '<path d="m15 6-6 6 6 6"/>', fwd: '<path d="m9 6 6 6-6 6"/>',
-    search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>', user: '<circle cx="12" cy="8.5" r="3.7"/><path d="M4.8 20c.9-3.6 3.7-5.6 7.2-5.6s6.3 2 7.2 5.6"/>',
-    bell: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5a2.2 2.2 0 0 0 4 0"/>', set: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
-    more: '<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="2.8"/>', share: '<path d="M12 15V4M8 7.5 12 4l4 3.5M5 13v6.5h14V13"/>', album: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.2"/>',
-    next: '<path d="M4 6h12M4 12h12M4 18h8M20 9v6M17 12h6"/>', queue: '<path d="M4 6h16M4 12h16M4 18h8M16 15.5v5l4-2.5z"/>', plist: '<path d="M6 4h12v16l-6-4-6 4z"/><path d="M12 8v5M9.5 10.5h5"/>', save: '<path d="M6 4h12v16l-6-4-6 4z"/>',
-    vol: '<path d="M4 9.5h3L11.5 6v12L7 14.5H4z"/><path class="vw1" d="M15 9.2a4 4 0 0 1 0 5.6"/><path class="vw2" d="M17.6 6.6a7.6 7.6 0 0 1 0 10.8"/>', moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',
-    edit: '<path d="M12.5 20H20M15.5 5.5l3 3L8 19l-4 1 1-4z"/>', trash: '<path d="M4 6.5h16M9 6.5V4h6v2.5M18.5 6.5 17.5 20h-11l-1-13.5"/>', full: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>', pin: '<path d="M8.5 4h7l-1 6 3 3.5h-11l3-3.5zM12 13.5V20"/>',
+    home: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    browse: '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
+    lib: '<path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/>',
+    heart: '<path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/>',
+    add: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+    x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    flag: '<path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/>',
+    frame: '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
+    wave: '<path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/>',
+    note: '<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+    shuf: '<path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"/>',
+    rep: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+    rep1: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/><path d="M11 10h1v4"/>',
+    up: '<path d="m18 15-6-6-6 6"/>',
+    down: '<path d="m6 9 6 6 6-6"/>',
+    back: '<path d="m15 18-6-6 6-6"/>',
+    fwd: '<path d="m9 18 6-6-6-6"/>',
+    search: '<path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/>',
+    user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    bell: '<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>',
+    set: '<path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/>',
+    more: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+    share: '<path d="M12 2v13"/><path d="m16 6-4-4-4 4"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>',
+    album: '<circle cx="12" cy="12" r="10"/><path d="M6 12c0-1.7.7-3.2 1.8-4.2"/><circle cx="12" cy="12" r="2"/><path d="M18 12c0 1.7-.7 3.2-1.8 4.2"/>',
+    next: '<path d="M3 5h6"/><path d="M3 12h13"/><path d="M3 19h13"/><path d="m16 8-3-3 3-3"/><path d="M21 19V7a2 2 0 0 0-2-2h-6"/>',
+    queue: '<path d="M16 5H3"/><path d="M11 12H3"/><path d="M11 19H3"/><path d="M21 16V5"/><circle cx="18" cy="16" r="3"/>',
+    plist: '<path d="M16 5H3"/><path d="M11 12H3"/><path d="M16 19H3"/><path d="M18 9v6"/><path d="M21 12h-6"/>',
+    save: '<path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z"/>',
+    vol: '<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/>',
+    mute: '<path d="M11 4.702a.7.7 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.7.7 0 0 0 11 19.298z"/><path d="m16.5 14.5 5-5"/><path d="m16.5 9.5 5 5"/>',
+    moon: '<path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/>',
+    edit: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
+    trash: '<path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+    full: '<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>',
+    pin: '<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
   };
   /* 채움 아이콘 */
   L.IF = {
-    play: '<path d="M8 5.2v13.6L19 12z"/>', pause: '<rect x="6.5" y="5" width="3.8" height="14" rx="1"/><rect x="13.7" y="5" width="3.8" height="14" rx="1"/>',
-    prev: '<rect x="5.5" y="5.5" width="2.4" height="13" rx="1"/><path d="M18.5 5.5v13L9.3 12z"/>', skip: '<rect x="16.1" y="5.5" width="2.4" height="13" rx="1"/><path d="M5.5 5.5v13l9.2-6.5z"/>',
+    play: '<g transform="translate(2.4 2.4) scale(.8)"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></g>',
+    pause: '<g transform="translate(2.4 2.4) scale(.8)"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></g>',
+    prev: '<g transform="translate(2.4 2.4) scale(.8)"><path d="M17.971 4.285A2 2 0 0 1 21 6v12a2 2 0 0 1-3.029 1.715l-9.997-5.998a2 2 0 0 1-.003-3.432z"/><rect x="2" y="3" width="2.6" height="18" rx="1.3"/></g>',
+    skip: '<g transform="translate(2.4 2.4) scale(.8)"><path d="M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z"/><rect x="19.4" y="3" width="2.6" height="18" rx="1.3"/></g>',
     grip: '<circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/>',
     eq: '<rect x="5" y="10" width="3" height="9" rx="1"/><rect x="10.5" y="5" width="3" height="14" rx="1"/><rect x="16" y="12" width="3" height="7" rx="1"/>',
   };
@@ -2257,7 +2282,7 @@
     box.addEventListener('pointercancel', (e) => end(e, true));
   };
   /* ---------------- 공용 SVG 아이콘 (플레이바·드로어 통일) ---------------- */
-  const PBI = {}; ['shuf', 'rep', 'rep1', 'prev', 'play', 'pause', 'plist', 'queue', 'vol', 'frame', 'up', 'down', 'edit', 'trash', 'back'].forEach((k) => { PBI[k] = L.ic(k); }); PBI.next = L.ic('skip');
+  const PBI = {}; ['shuf', 'rep', 'rep1', 'prev', 'play', 'pause', 'plist', 'queue', 'vol', 'mute', 'frame', 'up', 'down', 'edit', 'trash', 'back'].forEach((k) => { PBI[k] = L.ic(k); }); PBI.next = L.ic('skip');
   L.PBI = PBI;
 
   /* ---------------- 전 화면 공용: 곡을 플레이리스트에 담기 모달 (로그인·비로그인 모두 지원) ---------------- */
@@ -3041,29 +3066,30 @@
   /* 하트 버튼 하나 */
   L.heartBtn = (t) => '<span class="ht6" data-re="' + L.esc(t.id) + '" data-lets-title="' + L.esc(t.titleKo || t.title) + '" data-lets-tags="' + L.esc(L.trackTags(t).join(',')) + '"><button type="button" data-re-val="1" aria-pressed="false" aria-label="좋아요" title="좋아요">' + L.ic('heart') + '</button></span>';
 
-  /* ---------------- 통일된 하단 미니 플레이어 (YouTube Music / Spotify 스타일 3-Zone + 상단 풀폭 시크바) ---------------- */
+  /* ---------------- 통일된 하단 미니 플레이어 (곡 · 재생 · 도구 3칸, 재생 막대는 상자 위쪽 테두리) ---------------- */
   L.miniPlayer = function () {
     if (document.querySelector('.miniplayer')) return;
     const P = L.player;
     const el = document.createElement('div');
     el.className = 'miniplayer b6';
     el.innerHTML = `
+      <div class="b6-seek"><input class="seek r6" data-lds-native type="range" min="0" max="1000" value="0" aria-label="재생 위치"><output class="b6-tip" aria-hidden="true">0:00</output></div>
       <div class="b6-now">
         <a class="b6-art" data-mp="art" href="#" aria-label="재생 화면 열기"></a>
         <div class="b6-tx"><a data-mp="title" href="#">—</a><span class="b6-who"></span></div>
+        <span class="b6-mine"><span class="b6-like" data-mp="up"></span><button type="button" class="b6-ic" data-mp="add" aria-haspopup="dialog" aria-label="플레이리스트에 담기" title="플레이리스트에 담기">${PBI.plist}</button></span>
       </div>
-      <div class="b6-mid">
-        <div class="b6-ctl">
-          <button type="button" class="b6-ic b6-sub" data-mp="shuffle" aria-pressed="false" aria-label="셔플" title="셔플">${PBI.shuf}</button>
-          <button type="button" class="b6-ic b6-prev" data-mp="prev" aria-label="이전 곡" title="이전 곡">${PBI.prev}</button>
-          <button type="button" class="b6-play" data-mp="play" aria-label="재생" title="재생 / 일시정지">${PBI.play}</button>
-          <button type="button" class="b6-ic" data-mp="next" aria-label="다음 곡" title="다음 곡">${PBI.next}</button>
-          <button type="button" class="b6-ic b6-sub" data-mp="repeat" aria-label="반복" title="전체 반복">${PBI.rep}</button>
-        </div>
-        <div class="b6-seek"><span class="mp-now">0:00</span><input class="seek r6" data-lds-native type="range" min="0" max="1000" value="0" aria-label="재생 위치"><span class="mp-dur">0:00</span></div>
+      <div class="b6-ctl">
+        <span class="b6-t mp-now">0:00</span>
+        <button type="button" class="b6-ic b6-sub" data-mp="shuffle" aria-pressed="false" aria-label="셔플" title="셔플">${PBI.shuf}</button>
+        <button type="button" class="b6-ic b6-prev" data-mp="prev" aria-label="이전 곡" title="이전 곡">${PBI.prev}</button>
+        <button type="button" class="b6-play" data-mp="play" aria-label="재생" title="재생 / 일시정지">${PBI.play}</button>
+        <button type="button" class="b6-ic" data-mp="next" aria-label="다음 곡" title="다음 곡">${PBI.next}</button>
+        <button type="button" class="b6-ic b6-sub" data-mp="repeat" aria-label="반복" title="전체 반복">${PBI.rep}</button>
+        <span class="b6-t mp-dur">0:00</span>
       </div>
       <div class="b6-right">
-        <span class="b6-like" data-mp="up"></span>
+        <button type="button" class="b6-up" data-mp="upnext" hidden><span class="b6-upart"></span><span class="b6-uptx"><em></em><b></b></span></button>
         <a class="b6-ic b6-frame" data-mp="frame" href="frame.html" aria-label="액자로 보기" title="액자로 보기">${PBI.frame}</a>
         <button type="button" class="b6-ic" data-mp="list" aria-haspopup="dialog" aria-expanded="false" aria-label="재생목록 열기" title="재생목록">${PBI.queue}</button>
         <span class="b6-vol"><button type="button" class="b6-ic" data-mp="volbtn" aria-label="음소거" title="음소거">${PBI.vol}</button><input type="range" data-lds-native class="r6" data-mp="vol" min="0" max="100" value="90" step="1" aria-label="음량"></span>
@@ -3083,6 +3109,30 @@
     q('repeat').addEventListener('click', () => { const m = P.cycleRepeat(); L.toast(m === 'one' ? '한 곡 반복' : m === 'all' ? '전체 반복' : '반복 끄기'); });
     seek.addEventListener('input', (e) => { seek.style.setProperty('--p', (e.target.value / 10) + '%'); P.seek(e.target.value / 1000); });
 
+    // 막대 위에 마우스를 올리면 그 자리의 시각을 보여 준다
+    const tip = el.querySelector('.b6-tip');
+    seek.addEventListener('pointermove', (e) => {
+      const r = seek.getBoundingClientRect(), k = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+      const d = P.audio.duration || (P.current && P.current.dur) || 0;
+      tip.textContent = L.fmt(d * k); tip.style.left = 'clamp(26px,' + (k * 100) + '%,calc(100% - 26px))';
+    });
+    q('add').addEventListener('click', () => { if (P.current) L.openAddToPlaylist(P.current.id); });
+
+    // 다음에 나올 곡 — 셔플은 다음 곡이 정해져 있지 않으므로 목록 곡 수만 알린다. 누르면 재생목록이 열린다.
+    const up = q('upnext');
+    up.addEventListener('click', () => q('list').click());
+    const paintNext = () => {
+      const n = P.queue.length, t = !P.shuffle && P.repeat !== 'one' && n > 1 ? L.byId[P.queue[(P.index + 1) % n]] : null;
+      up.hidden = n < 2;
+      if (up.hidden) return;
+      const src = t || P.current, name = t ? (window.U6 ? U6.name(t) : t.titleKo || t.title) : n + '곡';
+      up.querySelector('.b6-upart').innerHTML = src ? L.cover(src) : '';
+      up.querySelector('em').textContent = t ? '다음 곡' : P.repeat === 'one' ? '한 곡 반복 중' : '셔플 재생 중';
+      up.querySelector('b').textContent = name;
+      up.setAttribute('aria-label', up.querySelector('em').textContent + ' ' + name + ' — 재생목록 열기');
+    };
+    ['queue', 'track', 'shuffle', 'repeat'].forEach((k) => P.on(k, paintNext));
+
     // 음량
     const vol = q('vol'), volbtn = q('volbtn');
     let lastVol = 90;
@@ -3091,7 +3141,7 @@
       v = Math.max(0, Math.min(100, Math.round(v)));
       vol.value = String(v);
       vol.style.setProperty('--p', v + '%');
-      volbtn.classList.toggle('muted', v === 0);
+      volbtn.innerHTML = v === 0 ? PBI.mute : PBI.vol;
       volbtn.title = v === 0 ? '음소거 해제' : '음소거'; volbtn.setAttribute('aria-label', volbtn.title);
     };
     const setVol = (v) => { P.setVolume(v / 100); try { localStorage.setItem('letsmusic.vol', String(v)); } catch (_) {} paintVol(v); };
@@ -3119,7 +3169,7 @@
       const href = L.trackHref(t);
       q('art').href = href;
       q('title').href = href;
-      q('title').textContent = t.titleKo || t.title;
+      q('title').textContent = window.U6 ? U6.name(t) : t.titleKo || t.title;
       el.querySelector('.b6-who').textContent = (window.U6 ? U6.who(t) : t.artist || t.composer) || t.genreKo || '';
       q('frame').href = L.frameHref('now', { go: 1, start: t.id });   // 듣던 목록·자리 그대로 이어 간다
       if (window.LetsAuth) {
@@ -3142,7 +3192,7 @@
       el.querySelector('.mp-dur').textContent = L.fmt(d);
     });
     P.on('loading', (on) => { q('play').classList.toggle('is-loading', !!on); });
-    if (P.current) { paint(P.current); el.classList.toggle('playing', P.playing); } else P.restoreResume();
+    if (P.current) { paint(P.current); paintNext(); el.classList.toggle('playing', P.playing); } else P.restoreResume();
     document.addEventListener('lets:prefs', () => { if (window.LetsAuth) LetsAuth.repaint(el); });
     document.addEventListener('lets:likes', () => { if (window.LetsAuth) LetsAuth.repaint(el); });
   };
@@ -3334,7 +3384,7 @@
 /* 서비스 워커 등록 — /music/ 스코프(파일 위치 기준). 실패해도 화면에는 영향 없다. */
 (function () {
   if (!('serviceWorker' in navigator)) return;
-  var go = function () { navigator.serviceWorker.register('sw.js?v=20261224u').catch(function () {}); };
+  var go = function () { navigator.serviceWorker.register('sw.js?v=20261224v').catch(function () {}); };
   if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
 })();
 

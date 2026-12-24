@@ -4,7 +4,7 @@
   let cat = L.qs('cat', '') === '전체' ? '' : L.qs('cat', ''), shown = 24, arts = [], cats = [];
   if (id) U.back('읽을거리', 'magazine.html'); else U.back('둘러보기', 'explore.html');
   root.innerHTML = U.sk(6);
-  const topics = () => (window.LMTopics ? Promise.resolve() : new Promise((r) => { const s = document.createElement('script'); s.src = 'assets/views/magazine-plus.js?v=20261224u'; s.onload = s.onerror = r; document.head.appendChild(s); }));
+  const topics = () => (window.LMTopics ? Promise.resolve() : new Promise((r) => { const s = document.createElement('script'); s.src = 'assets/views/magazine-plus.js?v=20261224v'; s.onload = s.onerror = r; document.head.appendChild(s); }));
   const songs = (a) => a.tracks.map((x) => L.byId[x]).filter(Boolean);
   const face = (a, n) => { const s = new Set(); return songs(a).filter((t) => { const k = t.img || t.id; if (s.has(k)) return false; s.add(k); return true; }).slice(0, n); };
   const href = (a) => 'magazine.html?id=' + encodeURIComponent(a.id), meta = (a) => `${esc(a.cat)}, ${a.minutes}분`;
