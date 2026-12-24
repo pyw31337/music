@@ -235,3 +235,7 @@ html .queue-panel{bottom:calc(var(--mp-h) + 12px)}
 .mag-hero .cover h2{color:#14171c}.mag-hero{border-radius:20px;overflow:hidden}
 .tbtn,.me-empty .tbtn,[data-lauth="login"].tbtn{background:var(--f6);color:var(--b6)!important}
 .statgrid{background:none}
+
+/* 공용 규칙(lds-base)의 `:where(button){justify-content:center}`이 격자 칸을 내용 크기로 줄이고 왼쪽 정렬을 바꾸는 것을 막는다 */
+.pl6,.b6-play{justify-content:stretch;align-content:stretch}.side6 .row{justify-content:flex-start}
+@media (min-width:861px){.miniplayer .b6-play{color:var(--b6)}}
