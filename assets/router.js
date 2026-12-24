@@ -6,17 +6,19 @@
 (function () {
   'use strict';
   const L = window.LM;
-  const V = '20261224a';
+  const V = '20261224r';
   const ROUTES = {
-    home:      { file: 'index.html',     tpl: 'views/home.html',      js: 'assets/views/home.js',      cls: 'wrap',       id: '',    title: '렛츠뮤직 — 턴테이블 라운지' },
-    explore:   { file: 'explore.html',   tpl: 'views/explore.html',   js: 'assets/views/explore.js',   cls: 'wrap',       id: '',    title: '탐색 — 렛츠뮤직' },
-    genres:    { file: 'genres.html',    tpl: 'views/genres.html',    js: 'assets/views/genres.js',    cls: 'wrap',       id: '',    title: '장르 — 국내 음악 · 현대음악 · 렛츠뮤직' },
-    playlists: { file: 'playlists.html', tpl: 'views/playlists.html', js: 'assets/views/playlists.js', cls: 'wrap',       id: '',    title: '플레이리스트 — 테마로 듣기 · 렛츠뮤직' },
-    player:    { file: 'player.html',    tpl: 'views/player.html',    js: 'assets/views/player.js',    cls: 'wrap',       id: '',    title: '곡 — 렛츠뮤직' },
-    taste:     { file: 'taste.html',     tpl: 'views/taste.html',     js: 'assets/views/taste.js',     cls: 'wrap twrap', id: '',    title: '내 취향 — 렛츠뮤직' },
-    stats:     { file: 'stats.html',     tpl: 'views/stats.html',     js: 'assets/views/stats.js',     cls: 'wrap',       id: '',    title: '수집 현황 — 렛츠뮤직' },
-    magazine:  { file: 'magazine.html',  tpl: 'views/magazine.html',  js: 'assets/views/magazine.js',  cls: 'wrap',       id: 'app', title: '읽을거리 — 렛츠뮤직 매거진' },
-    me:        { file: 'me.html',        tpl: 'views/me.html',        js: 'assets/views/me.js',        cls: 'wrap',       id: '',    title: '마이페이지 — 렛츠뮤직' },
+    home:      { file: 'index.html',     tpl: 'views/home.html',      js: 'assets/views/home.js',      cls: '',       id: '',    title: '렛츠뮤직 — 바로 듣는 자유 음악' },
+    explore:   { file: 'explore.html',   tpl: 'views/explore.html',   js: 'assets/views/explore.js',   cls: '',       id: '',    title: '둘러보기 — 렛츠뮤직' },
+    genres:    { file: 'genres.html',    tpl: 'views/genres.html',    js: 'assets/views/genres.js',    cls: '',       id: '',    title: '장르 — 렛츠뮤직' },
+    playlists: { file: 'playlists.html', tpl: 'views/playlists.html', js: 'assets/views/playlists.js', cls: '',       id: '',    title: '플레이리스트 — 테마로 듣기 · 렛츠뮤직' },
+    player:    { file: 'player.html',    tpl: 'views/player.html',    js: 'assets/views/player.js',    cls: '',       id: '',    title: '곡 — 렛츠뮤직' },
+    taste:     { file: 'taste.html',     tpl: 'views/taste.html',     js: 'assets/views/taste.js',     cls: 'twrap', id: '',    title: '내 취향 — 렛츠뮤직' },
+    stats:     { file: 'stats.html',     tpl: 'views/stats.html',     js: 'assets/views/stats.js',     cls: '',       id: '',    title: '수집 현황 — 렛츠뮤직' },
+    magazine:  { file: 'magazine.html',  tpl: 'views/magazine.html',  js: 'assets/views/magazine.js',  cls: '',       id: 'app', title: '읽을거리 — 렛츠뮤직 매거진' },
+    me:        { file: 'me.html',        tpl: 'views/me.html',        js: 'assets/views/me.js',        cls: '',       id: '',    title: '보관함 — 렛츠뮤직' },
+    prefs:     { file: 'prefs.html',     tpl: 'views/prefs.html',     js: 'assets/views/prefs.js',     cls: '',           id: '',    title: '좋아요·싫어요 정리 — 렛츠뮤직' },
+    settings:  { file: 'settings.html',  tpl: 'views/settings.html',  js: 'assets/views/settings.js',  cls: '',           id: '',    title: '설정 — 렛츠뮤직' },
   };
   const FILE_KEY = { '': 'home', 'index.html': 'home' };
   Object.keys(ROUTES).forEach((k) => { FILE_KEY[ROUTES[k].file] = k; });
@@ -136,7 +138,7 @@
     if (prevScope) prevScope.dispose();
 
     /* LDS §32-6 뼈대 먼저 보이기 — 화면 조각을 받는 동안 공용 .lds-skeleton 을 먼저 보인다 */
-    view.className = cfg.cls || 'wrap';
+    view.className = cfg.cls || '';
     view.innerHTML = '<div class="lds-skeleton-group" aria-busy="true" aria-label="불러오는 중"><span class="lds-skeleton lds-skeleton--title" aria-hidden="true"></span><span class="lds-skeleton lds-skeleton--text" aria-hidden="true"></span><span class="lds-skeleton lds-skeleton--text" aria-hidden="true"></span><span class="lds-skeleton lds-skeleton--block" aria-hidden="true"></span></div>';
     let tpl, code;
     try {
@@ -152,7 +154,7 @@
     }
     if (my !== seq) return; // 그 사이 다른 화면으로 이동함
 
-    view.className = cfg.cls || 'wrap';
+    view.className = cfg.cls || '';
     view.id = cfg.id ? cfg.id : 'lm-view';
     if (!cfg.id) view.id = 'lm-view';
     // id가 있는 화면(magazine → #app)은 #lm-view 대신 id를 유지한다
@@ -203,7 +205,7 @@
   });
 
   /* ---- 링크 가로채기: 같은 앱 안의 화면 이동은 새 문서를 열지 않는다 ---- */
-  const SKIP_TARGET = 'button, input, select, textarea, summary, label, [data-re], [data-lets-like], [data-play], [data-add], [data-goto], [data-track-play], [data-pl-play], [data-composer-play], [data-lm-skip], [data-lauth]';
+  const SKIP_TARGET = 'button, input, select, textarea, summary, label, [data-re], [data-lets-like], [data-play], [data-add], [data-goto], [data-track-play], [data-pl-play], [data-composer-play], [data-lm-skip], [data-lauth], [data-song] .t, [data-al-play], [data-menu]';
   window.addEventListener('click', (e) => {
     const t = e.target;
     if (!t || !t.closest) return;
@@ -236,8 +238,8 @@
     if (current && current.key === r.key && current.rel === rel) { window.scrollTo(0, 0); closeNav(); return; }
     history.pushState({ lm: r.key }, '', r.url.href);
     /* 곡 카드 → 곡 상세: 눌린 카드의 표지가 큰 표지로 이어지며 커진다(지원 브라우저만, 모션 줄이기면 끔) */
-    const holder = t.closest && t.closest('.card, .qrow, .mixcard, li, article');
-    const src = r.key === 'player' && holder ? (holder.querySelector('.art') || holder.querySelector('.cover-art, .cover-img, .cover-gen')) : null;
+    const holder = t.closest && t.closest('.miniplayer, .tr6, .ab6, .card, li, article');
+    const src = r.key === 'player' && holder ? (holder.querySelector('.b6-art, .cv6, .art') || holder.querySelector('.cover-art, .cover-img, .cover-gen')) : null;
     const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (src && document.startViewTransition && !calm) {
       src.style.viewTransitionName = 'lm-cover';

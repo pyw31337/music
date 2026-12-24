@@ -118,6 +118,12 @@ if ! python3 scripts/build_search_index.py; then
   echo "::warning::공용 검색 색인(search-index.json) 재생성 실패 — 이번 수집 커밋에는 이전 색인이 남습니다" >&2
 fi
 
+# 7) 홈 화면 데이터(앨범·연도·표지)와 새로 들어온 곡 묶음(data/new.json, 신곡 알림이 읽는다)
+#    직전 커밋의 카탈로그와 비교하므로 반드시 커밋 전에 돌린다. 실패하면 직전 결과가 남는다.
+python3 scripts/build_home.py || true
+mkdir -p assets/covers/pool
+
+git add data/home.json data/home_covers.json data/new.json assets/covers/pool || true
 git add data/catalog.json.gz data/observability/latest.json search-index.json \
         data/playable_catalog.json.gz data/featured.json data/curation.json \
         data/playable_state.json data/recredit_state.json data/art_feed.json data/cover_pool.json data/cover_pool_dims.json data/cover_pool_boxes.json \
