@@ -38,6 +38,9 @@ def slim(t):
     return {k: t[k] for k in KEEP if t.get(k) not in (None, '', [])}
 
 
+SPARE = '*'      # 표지가 있는 것은 확인했지만 지금 쓰지 않아 파일은 두지 않은 앨범
+
+
 def load(raw):
     return json.loads(gzip.decompress(raw))['tracks']
 
@@ -147,6 +150,19 @@ def build_new(tracks, base, day):
     return {'date': day, 'count': len(fresh), 'genres': dict(C.Counter(t['genreKo'] for t in fresh).most_common()), 'tracks': show}
 
 
+def merge_new(old, new):
+    """하루에 두 번(아침 아이맥·저녁 GitHub) 모으므로 같은 날 묶음은 이어 붙인다."""
+    if not old or old.get('date') != new['date']:
+        return new
+    ids, show = set(), []
+    for t in new['tracks'] + old['tracks']:
+        if t['id'] not in ids:
+            ids.add(t['id'])
+            show.append(t)
+    return {'date': new['date'], 'count': old['count'] + new['count'],
+            'genres': dict((C.Counter(old['genres']) + C.Counter(new['genres'])).most_common()), 'tracks': show[:48]}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--no-fetch', action='store_true')
@@ -158,6 +174,23 @@ def main():
     down = set(json.loads((DATA / 'takedowns.json').read_text())) if (DATA / 'takedowns.json').exists() else set()
     tracks = [t for t in tracks if t['id'] not in down and t.get('stream')]
     byid = {t['id']: t for t in tracks}
+
+    # 신곡 묶음이 먼저다 — 표지 받기가 실패하거나 Pillow 가 없는 기기(아이맥)에서도 갱신된다
+    base = base_catalog(a.base)
+    if base and base != raw:
+        day = time.strftime('%Y-%m-%d', time.gmtime(time.time() + 9 * 3600))
+        new = build_new(tracks, load(base), day)
+        if new:
+            new_p = DATA / 'new.json'
+            new = merge_new(json.loads(new_p.read_text()) if new_p.exists() else None, new)
+            new_p.write_text(json.dumps(new, ensure_ascii=False, separators=(',', ':')))
+            print('신곡', new['count'], new['date'])
+    try:
+        import PIL  # noqa: F401
+    except ImportError:
+        print('Pillow 가 없어 홈 앨범·표지는 직전 결과를 그대로 둔다')
+        return 0
+
     picks = json.loads((DATA / 'home_picks.json').read_text())
     cache_p = DATA / 'home_covers.json'
     covers = json.loads(cache_p.read_text()) if cache_p.exists() else {}
@@ -207,6 +240,9 @@ def main():
     big = set(picks['big'])
     t0 = time.time()
     fails = C.Counter()
+    def path(k):
+        return covers.get(k) if covers.get(k) not in (None, '', SPARE) else None
+
     def need(keys, n):
         """keys 앞에서부터 표지가 있는 것 n개를 고른다. 모르는 표지는 시간 안에서만 새로 받는다."""
         got, i = [], 0
@@ -242,7 +278,7 @@ def main():
     ylist = {}
     for y, ts in years.items():
         ok = need([ident(t) for t in ts], 6)          # 첫 곡은 레이블 색이 가장 또렷한 음반으로
-        ok = {k: vivid(ROOT / covers[k]) for k in ok}
+        ok = {k: vivid(ROOT / path(k)) if path(k) else 0 for k in ok}
         ts.sort(key=lambda t: (t['id'] not in picks['years'].get(str(y), []), -ok.get(ident(t), -1)))
         ylist[str(y)] = [t['id'] for t in ts[:PER_YEAR]]
 
@@ -254,28 +290,27 @@ def main():
         for i in ids:
             out_tracks[i] = slim(byid[i])
     keep = used | {ident(byid[i]) for ids in ylist.values() for i in ids}
+    for k in sorted(keep):                        # 예비로만 적어 둔 표지가 뽑혔으면 이제 받는다
+        if covers.get(k) == SPARE:
+            try:
+                covers[k] = fetch_cover(k, k in big) if not a.no_fetch else SPARE
+            except Exception as e:
+                fails[type(e).__name__] += 1
     prev = json.loads((DATA / 'featured.json').read_text()).get('meta', {}) if (DATA / 'featured.json').exists() else {}
     home = {'meta': {k: prev.get(k) for k in ('updated', 'total')}, 'names': {k: v for k, v in picks['names'].items() if k in keep},
-            'cats': cats, 'years': ylist, 'covers': {k: covers[k] for k in sorted(keep) if covers.get(k)}, 'tones': {k: v for k in sorted(used) if covers.get(k) and (v := tone(ROOT / covers[k]))},
+            'cats': cats, 'years': ylist, 'covers': {k: path(k) for k in sorted(keep) if path(k)}, 'tones': {k: v for k in sorted(used) if path(k) and (v := tone(ROOT / path(k)))},
             'heroes': picks['heroes'], 'tracks': list(out_tracks.values())}
     (DATA / 'home.json').write_text(json.dumps(home, ensure_ascii=False, separators=(',', ':')))
     cache_p.write_text(json.dumps(covers, ensure_ascii=False, indent=0, sort_keys=True))
 
-    # 쓰이지 않는 표지 파일은 지운다(목록에 경로가 남은 것은 다시 받을 수 있게 목록에서도 뺀다)
+    # 쓰이지 않는 표지 파일은 지우고 '표지 있음'만 적어 둔다 — 날마다 같은 표지를 다시 받지 않게 한다
     live = set(home['covers'].values())
     for f in POOL.glob('*.webp'):
         if f'assets/covers/pool/{f.name}' not in live:
             f.unlink()
-    covers = {k: v for k, v in covers.items() if not v or v in live}
+    covers = {k: v if not v or v in live else SPARE for k, v in covers.items()}
     cache_p.write_text(json.dumps(covers, ensure_ascii=False, indent=0, sort_keys=True))
 
-    base = base_catalog(a.base)
-    if base and base != raw:
-        day = time.strftime('%Y-%m-%d', time.gmtime(time.time() + 9 * 3600))
-        new = build_new(tracks, load(base), day)
-        if new:
-            (DATA / 'new.json').write_text(json.dumps(new, ensure_ascii=False, separators=(',', ':')))
-            print('신곡', new['count'], new['date'])
     print({k: len(v) for k, v in cats.items()}, '연도', len(ylist), '표지', len(home['covers']), '곡', len(out_tracks), '받기 실패', dict(fails))
     return 0
 
