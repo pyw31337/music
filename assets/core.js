@@ -454,12 +454,13 @@
     if (L._allPromise) { await L._allPromise; return L.tracks; }
     L._allPromise = (async () => {
     try {
+      const pool = Promise.race([L.loadCoverPool(), new Promise((res) => setTimeout(res, 4000))]);   // 표지 없는 곡의 사진 — 같이 받고 늦으면 기다리지 않는다
       const ctl = new AbortController();
       const timer = setTimeout(() => ctl.abort(), 15000);
       const r = await fetch('data/playable_catalog.json.gz?v=' + (L.cacheKey || '1'), { signal: ctl.signal });
       clearTimeout(timer);
       const data = await gunzip(r);
-      await blocksSoon();
+      await Promise.all([blocksSoon(), pool]);
       adopt(data);
       return L.tracks;
     } catch (e) {

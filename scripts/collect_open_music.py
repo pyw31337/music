@@ -97,10 +97,10 @@ PER_ALBUM, PER_ARTIST = 8, 12
 BLOCK = re.compile(
     r"\b(mix\s?tape|dj[\s-]?(mix|set)|live\s?set|podcast|karaoke|tribute|covers?|bootleg|mash-?ups?|medley|remake|parody|"
     r"originally\s+by|in\s+the\s+style\s+of|type\s+beat|sample\s?pack|loops?|sound\s?(effects?|fx)|jingles?|stingers?|ring\s?tones?|"
-    r"asmr|white\s?noise|binaural|solfeggio|\d{3}\s?hz|sfx|interview|audio\s?book|speech|sermon|radio\s?show|dj)\b", re.I)
+    r"asmr|white\s?noise|binaural|solfeggio|\d{3}\s?hz|sfx|interview|audio\s?book|edison\s+cylinders?|speech|sermon|radio\s?show|dj)\b", re.I)
 STOCK = {"loop", "advertising", "corporate", "commercial", "soundeffects", "jingle", "spokenword", "speech", "noise", "harshnoise",
          "audiobook", "podcast", "ai", "suno", "udio", "covers", "cover", "mashup", "karaoke"}
-LEWD = re.compile(r"\b(masturbat\w*|fuck\w*|porn\w*|cunts?|cocks?|puss(y|ies)|blow ?jobs?|orgasm\w*|rape[ds]?|sluts?|whores?|nigg\w*|nazi\w*|hitler)\b", re.I)
+LEWD = re.compile(r"\b(masturbat\w*|fuck\w*|porn\w*|cunts?|cocks?|puss(y|ies)|blow ?jobs?|orgasm\w*|rape[ds]?|sluts?|whores?|cunnilingus|fellatio|vagin(a|as|atarians)?|penis(es)?|sex ?tape\w*|(archi|uni)?sex|anal|motherfuck\w*|\w*bitch\w*|\w+fucker|nigg\w*|nazi\w*|hitler)\b", re.I)
 
 
 MANY = re.compile(r"\b(various|v\.?/?a\.?|compilation|sampler|split)\b", re.I)
