@@ -172,7 +172,7 @@
     function draw(keep) {
       if (!keep) shown = 60;
       const h = L.tracks.filter((t) => ok(t));
-      if (S.sort === 'reco') { const r = new Map(h.map((t) => [t, L.quality(t) - (U.isOld(t) && !S.k ? 1 : 0)])); h.sort((a, b) => r.get(b) - r.get(a) || hash(a.id) - hash(b.id)); } else h.sort(SORT[S.sort][1]);
+      if (S.sort === 'reco') { const r = new Map(h.map((t) => [t, L.quality(t) - (U.isOld(t) && !S.k ? 1 : 0)])); h.sort((a, b) => r.get(b) - r.get(a) || hash(a.id) - hash(b.id)); h.splice(0, h.length, ...U.spread(h)); } else h.sort(SORT[S.sort][1]);
       const G = [...count('g', (t) => t.genreKo)].filter((x) => x[0]).sort((a, b) => b[1] - a[1]).slice(0, 40), E = [...count('era', (t) => (t.year ? Math.floor(t.year / 10) * 10 : 0))].filter((x) => x[0] >= 1890).sort((a, b) => a[0] - b[0]), M = [...count('mood', (t) => t.moods)].sort((a, b) => b[1] - a[1]);
       if (S.g && !G.some((x) => x[0] === S.g)) G.unshift([S.g, h.length]);
       back('둘러보기', 'explore.html');
@@ -182,7 +182,7 @@
         + (h.length ? `<div class="act6" style="margin:0 0 18px">${U.pbtn('data-lp', 52, '모두 재생')}${U.btn('data-ls', 'shuf', '섞어 듣기')}<a class="bt6" href="${L.frameHref('query:' + encodeURIComponent(JSON.stringify({ g: U.GN[S.g] ? U.GN[S.g][0] : S.g, era: S.era ? S.era + '년대' : '', mood: S.mood, region: S.region, scene: S.scene })), { theme: 'mood', go: 1 })}">${U.ic('frame', 20)}<span>액자로 보기</span></a></div>` + U.songs(h.slice(0, shown), { ids, name: title() }) + (h.length > shown ? '<div class="more6"><button type="button" class="bt6" data-more><span>더 보기</span></button></div>' : '') : U.empty('조건에 맞는 곡이 없습니다', '조건을 하나 풀어 보세요.'));
       root.querySelectorAll('[data-f]').forEach((s) => { s.onchange = () => { S[s.dataset.f] = s.value; if (s.dataset.f === 'era') S.year = ''; const u = new URLSearchParams(); Object.keys(S).forEach((k) => { if (S[k] && !(k === 'sort' && S[k] === 'reco')) u.set(k, S[k]); }); history.replaceState(history.state, '', 'explore.html?' + (u.toString() || 'list=all')); draw(); }; });
       const on = (q, f) => { const b = root.querySelector(q); if (b) b.onclick = f; };
-      on('[data-more]', () => { const y = scrollY; shown += 60; draw(true); window.scrollTo(0, y); }); on('[data-lp]', () => U.playIds(ids)); on('[data-ls]', () => U.playIds(U.shuffled(h.map((t) => t.id)).slice(0, 400)));
+      on('[data-more]', () => { const y = scrollY; shown += 60; draw(true); window.scrollTo(0, y); }); on('[data-lp]', () => U.playIds(ids)); on('[data-ls]', () => U.playIds(U.shufSpread(h, 400)));
       U.sync(); U.repaint();
     }
     Promise.all([L.loadHome(), L.loadAll()]).then(() => { if (!LMS.alive()) return; if (!L.tracks.length) { root.innerHTML = U.fail(); return; } draw(); });

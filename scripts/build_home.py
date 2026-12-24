@@ -8,7 +8,7 @@
 
 사용: python3 scripts/build_home.py [--no-fetch] [--budget 초] [--base 커밋]
 """
-import argparse, collections as C, concurrent.futures as cf, gzip, hashlib, io, json, re, subprocess, sys, time
+import argparse, collections as C, concurrent.futures as cf, gzip, hashlib, io, itertools as it, json, re, subprocess, sys, time
 import urllib.parse, urllib.request
 from pathlib import Path
 
@@ -218,7 +218,17 @@ def main():
         mine = [k for k in first.get(name, []) if k in albums]
         want.append((name, mine + [k for k in order if k not in mine and ok(k)], n))
     cand('indie', lambda k: not is_ai(albums[k]) and top(albums[k]) not in GENRES['클래식'], 36)
-    cand('ai', lambda k: is_ai(albums[k]), 36)
+    old_ai = [k for k in first.get('ai', []) if k in albums]
+    old_ai += [k for k in order if is_ai(albums[k]) and k not in old_ai and albums[k][0].get('collector') != 'ai']
+    new_ai, turn = [], C.Counter()               # 새로 받은 AI 앨범은 장르·음악가가 번갈아 나오게
+    for k in order:
+        if albums[k][0].get('collector') == 'ai':
+            g, w = top(albums[k]), albums[k][0].get('artist')
+            new_ai.append((turn[g] + turn[w], len(new_ai), k))
+            turn[g] += 1
+            turn[w] += 1
+    new_ai = [k for _, _, k in sorted(new_ai)]
+    want.append(('ai', [k for pair in it.zip_longest(old_ai, new_ai) for k in pair if k], 36))
     cand('classic', lambda k: top(albums[k]) in GENRES['클래식'], 24)
     for g, names in GENRES.items():
         cand('g:' + g, lambda k, names=names: top(albums[k]) in names, PER_GENRE)
@@ -267,15 +277,24 @@ def main():
             got += [k for k in batch if covers.get(k)]
         return got[:n]
 
+    def spread(keys):
+        """같은 음악가 앨범은 셋까지만 앞에 두고 나머지는 뒤로 — 앨범 수백 장인 사람이 후보를 다 차지하지 않게."""
+        n, front, back = C.Counter(), [], []
+        for k in keys:
+            w = albums[k][0].get('artist') or ''
+            n[w] += 1
+            (front if n[w] <= 3 else back).append(k)
+        return front + back
+
     cats, used = {}, set()
     title_of = lambda k: (albums[k][0].get('album') or '').lower()
     for name, keys, n in want:
-        got, who = [], set()
-        for k in need(keys, n * 2):
+        got, who = [], C.Counter()
+        for k in need(spread(keys), n * 2):
             w = C.Counter(t.get('artist') or '' for t in albums[k]).most_common(1)[0][0].lower()
-            if w in who and not is_ai(albums[k]):
+            if who[w] >= (2 if name == 'ai' else 1) and k not in first.get(name, []):      # 한 사람 앨범이 줄을 뒤덮지 않게
                 continue
-            who.add(w)
+            who[w] += 1
             got.append(k)
         cats[name] = got[:n]
         used |= set(cats[name])
