@@ -198,6 +198,9 @@ def main() -> int:
                 break
     save()
     print(f"BPM 실측 {n_ok}곡 · 주기 불명 {n_unknown}곡 · 내려받기 실패 {n_fail}곡 · 누적 {len(got)}곡 ({time.time() - t0:.0f}초)")
+    if n_fail >= 20 and not n_ok + n_unknown:
+        print("::warning::한 곡도 재지 못했습니다")
+        return 1
     return 0
 
 

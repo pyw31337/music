@@ -64,5 +64,14 @@ class Genres(unittest.TestCase):
         self.assertEqual([g for g in ours if not c.bp.mood_of(g, '', 2010) and g != '크리스마스'], [])
 
 
+
+class SearchDown(unittest.TestCase):
+    def test_run_reports_failure_when_search_is_down(self):
+        with mock.patch.object(c.bp, 'search', return_value=None), mock.patch.object(c.Run, 'save'), mock.patch.object(sys, 'argv', ['x', '--no-sites', '--only', '재즈']):
+            self.assertEqual(c.main(), 1)
+        with mock.patch.object(c.bp, 'search', return_value=[]), mock.patch.object(c.Run, 'save'), mock.patch.object(sys, 'argv', ['x', '--no-sites', '--only', '재즈']):
+            self.assertEqual(c.main(), 0)
+
+
 if __name__ == '__main__':
     unittest.main()

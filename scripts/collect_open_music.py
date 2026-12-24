@@ -288,6 +288,7 @@ class Run:
     def __init__(self, budget: float):
         self.policy = bp.load_policy()
         self.t0, self.budget = time.time(), budget
+        self.asked = self.missed = 0
         self.state = json.loads(STATE.read_text()) if STATE.exists() else {"cursors": {}, "seen": []}
         self.seen = set(self.state["seen"])
         cat = bp.load_existing()["tracks"]
@@ -345,7 +346,9 @@ class Run:
             if grown >= per or (genre and self.count[genre[0]] >= CAP[genre[0]]):
                 return
             docs = bp.search({"key": key, "query": query, "rows": 50}, page)
+            self.asked += 1
             if docs is None:
+                self.missed += 1
                 return              # 검색 실패 — 커서를 그대로 두고 다음 실행에서 다시
             todo = [d for d in docs if d.get("identifier") and d["identifier"] not in self.seen and d["identifier"] not in self.idents
                     and not blocked(bp.clean(bp.as_list(d.get("title") or "")[0]), [] if ai else tags_of(d.get("subject")))
@@ -520,6 +523,9 @@ def main() -> int:
     run.save()
     log(f"끝: 새 곡 {sum(run.added.values())} · 합치기 대기 {len(run.batch)} · 비상업 조건 {run.limited} · {time.time() - run.t0:.0f}s")
     log(dict(run.added.most_common()))
+    if run.missed > run.asked / 2:          # 한두 번은 흔한 일이지만 절반이 넘으면 그날 수집은 안 된 것이다
+        log(f"검색 {run.asked}번 가운데 {run.missed}번 실패")
+        return 1
     return 0
 
 
