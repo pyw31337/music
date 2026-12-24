@@ -18,13 +18,17 @@ CATALOG = 'data/playable_catalog.json.gz'
 UA = {'User-Agent': 'letsmusic-collector/1.0'}
 KEEP = ('id title titleKo artist composer composerKo year dur genreKo moods lic licKo licUrl stream streamAlt page img '
         'source album track source_type era region nc nd cors note').split()
+# assets/ui6.js 의 U.GN 과 같아야 한다(tests/test_open_music.py)
 GENRES = {
-    '재즈': ['재즈', '래그타임'], '클래식': ['클래식', '피아노', '네오클래시컬', '기악'], '앰비언트': ['앰비언트', '드론'],
-    '일렉트로닉': ['일렉트로닉', '전자', 'IDM'], '신스팝': ['신스팝'], '힙합': ['힙합', '트립합'],
-    '포크': ['포크', '어쿠스틱', '컨트리'], '디스코': ['디스코'], '인디': ['인디', '팝', '록'], '블루스': ['블루스'],
-    '실험': ['실험', '글리치'], '로파이': ['로파이', '칠아웃', '다운템포'], '시네마틱': ['시네마틱', '사운드트랙'],
+    '팝': ['팝'], '록': ['록', '포스트록', '슈게이즈', '드림팝', '한국 록'], '인디': ['인디', '한국 인디'], '힙합': ['힙합', '트립합', '한국 힙합'],
+    'R&B·소울': ['소울', 'R&B', '펑크(Funk)', '가스펠'], '재즈': ['재즈', '래그타임'], '클래식': ['클래식', '피아노', '네오클래시컬', '기악'],
+    '앰비언트': ['앰비언트', '드론', '뉴에이지'], '일렉트로닉': ['일렉트로닉', '전자', 'IDM', '칩튠'], '하우스·테크노': ['하우스', '테크노', '트랜스', '드럼앤베이스', '덥스텝'],
+    '신스팝': ['신스팝', '베이퍼웨이브'], '디스코': ['디스코'], '메탈·펑크': ['메탈', '펑크 록'], '레게': ['레게', '덥', '스카'],
+    '라틴': ['라틴', '보사노바', '탱고', '플라멩코', '살사'], '월드': ['월드', '켈틱', '아프리카', '인도·중동', '발칸·집시'],
+    '포크': ['포크', '어쿠스틱', '컨트리', '싱어송라이터'], '블루스': ['블루스'], '로파이': ['로파이', '칠아웃', '다운템포', '라운지'], '시네마틱': ['시네마틱', '사운드트랙'],
+    '실험': ['실험', '글리치'], '오페라': ['오페라', '성악'], '국악': ['국악', '민요', '판소리', '산조', '정악', '정가', '사물놀이', '무악', '잡가'],
 }
-PER_GENRE, PER_YEAR = 14, 8
+PER_GENRE, PER_YEAR = 10, 8
 # 옛 음반 제목에 남아 있는 인종 비하 표현 — 기록은 카탈로그에 두되 첫 화면에는 올리지 않는다
 SLUR = re.compile(r"\b(coons?|dark(y|ey|ies|eys)|nigg\w*|pick\w?aninn\w*|sambo|chinks?|chinee|japs?|mammy|mammy's|squaw|redskins?|injuns?|plantation|massa|dago|sheeny|yid)\b", re.I)
 
@@ -289,6 +293,9 @@ def main():
     for ids in ylist.values():
         for i in ids:
             out_tracks[i] = slim(byid[i])
+    for g, names in GENRES.items():              # 앨범이 없는 장르(국악)는 대표 곡 하나로 둘러보기 타일을 채운다
+        if not cats['g:' + g] and (t := next((t for t in tracks if t.get('genreKo') in names and (t.get('dur') or 0) >= 90), None)):
+            out_tracks[t['id']] = slim(t)
     keep = used | {ident(byid[i]) for ids in ylist.values() for i in ids}
     for k in sorted(keep):                        # 예비로만 적어 둔 표지가 뽑혔으면 이제 받는다
         if covers.get(k) == SPARE:

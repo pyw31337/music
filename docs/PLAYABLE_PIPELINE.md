@@ -40,6 +40,16 @@ python3 scripts/build_playable.py --pages 0      # 수집 없이 메타·feature
 - 크레딧: Open Opus 작곡가 목록으로 작곡가를 찾고, 이름이 제목·식별자에도 나타날 때만 인정(오분류 방지), 녹음 연도보다 늦게 태어난 작곡가는 제외.
 - 페이지마다 중간 저장(`checkpoint`)하므로 긴 백필이 중단돼도 진행이 남습니다.
 
+### `scripts/collect_open_music.py` — 여러 플랫폼·넓은 장르 (2026-12-24)
+
+- 출처: Jamendo 앨범·넷레이블·Free Music Archive(모두 Internet Archive 보관본, archive.org 에서 재생), Incompetech·Scott Buckley·Josh Woodward 공식 사이트(전곡 CC BY 4.0).
+- 쓰지 않는 곳과 이유: freemusicarchive.org(약관이 외부 직접 재생·자동 수집 금지), Audionautix(외부 재생 차단), Dogmazic(수집 봇 차단), ccMixter(외부 재생 차단). Jamendo 공식 API·Openverse·Europeana 는 가입 키가 필요하다.
+- 장르 50개를 적게 모인 순서로 채운다. 한 음악가 12곡·한 앨범 8곡, 장르별 상한은 `Q` 표. 라이선스 주소가 없거나 커버·부트렉·믹스·루프로 보이는 것은 뺀다.
+- 2023년 이후 Jamendo·넷레이블 곡은 AI 생성 여부를 알 수 없어 받지 않는다.
+- 새 곡은 `data/open_batch.json.gz` 에 쌓이고 `build_playable.py --merge` 가 합친다. 진행 위치는 `data/open_state.json`. 사이트 목록은 월요일에만 다시 본다.
+- 조절: `LETS_MUSIC_OPEN_PER`(장르당 하루 새 곡, 기본 24)·`LETS_MUSIC_OPEN_BUDGET`(초, 기본 1500). 비상업 곡 상한은 `data/license_policy.json`.
+- 새 장르를 넣으면 `assets/ui6.js` `U.GN` 과 `scripts/build_home.py` `GENRES` 를 같이 고친다(`tests/test_open_music.py` 가 비교한다).
+
 ### `scripts/collect_modern.py` — 현대음악·국내 앨범
 
 ```bash

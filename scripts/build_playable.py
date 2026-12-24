@@ -544,6 +544,19 @@ def mood_of(genre_ko: str, title: str, year: int | None) -> list[str]:
         moods += ["밤", "새벽"]
     if genre_ko in ("록", "한국 록", "힙합", "한국 힙합", "디스코", "행진곡", "사물놀이"):
         moods += ["주말 아침", "저녁"]
+    # 2026-12-24 늘어난 장르
+    if genre_ko in ("하우스", "테크노", "트랜스", "드럼앤베이스", "덥스텝", "베이퍼웨이브", "R&B", "덥"):
+        moods += ["밤", "저녁"]
+    if genre_ko in ("라틴", "살사", "스카", "아프리카", "펑크(Funk)", "발칸·집시", "동요", "펑크 록"):
+        moods += ["주말 아침", "저녁"]
+    if genre_ko in ("보사노바", "플라멩코", "탱고", "소울", "라운지", "싱어송라이터"):
+        moods += ["저녁", "밤"]
+    if genre_ko in ("켈틱", "레게", "인도·중동"):
+        moods += ["산책", "주말 아침"]
+    if genre_ko == "메탈":
+        moods += ["밤"]
+    if genre_ko == "칩튠":
+        moods += ["집중", "주말 아침"]
     if genre_ko in ("민요", "정악", "정가", "산조", "판소리", "무악", "잡가", "독주"):
         moods += ["산책", "새벽"]
     if re.search(r"lullab|berceuse|자장|nocturne|nacht|night|moon|달", t):

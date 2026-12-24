@@ -13,8 +13,8 @@
     L.loadHome().then(() => {
       if (!LMS.alive()) return;
       if (!L.home) { root.innerHTML = U.fail(); return; }
-      const G = ['재즈', '클래식', '앰비언트', '일렉트로닉', '신스팝', '힙합', '포크', '디스코', '옛 노래', '인디', '블루스', '실험', '로파이', '시네마틱'].slice(0, 12), used = new Set();
-      const face = (g) => { if (g === '옛 노래') return U.yearSongs(1922)[0]; const k = U.cat('g:' + g).find((x) => !used.has(x)); if (!k) return null; used.add(k); return U.album(k).first; };
+      const G = ['팝', '록', '재즈', '힙합', '클래식', 'R&B·소울', '앰비언트', '인디', '일렉트로닉', '포크', '하우스·테크노', '라틴', '신스팝', '로파이', '시네마틱', '월드', '메탈·펑크', '레게', '블루스', '디스코', '실험', '국악', '오페라', '옛 노래'], used = new Set();
+      const face = (g) => { if (g === '옛 노래') return U.yearSongs(1922)[0]; const k = U.cat('g:' + g).find((x) => !used.has(x)); if (!k) return L.home.tracks.find((t) => U.inGenre(t, g)); used.add(k); return U.album(k).first; };
       root.innerHTML = `<div class="tiles6">${G.map((g) => { const t = face(g); return `<a class="tile6" style="--c:${U.GC[g]}" href="genres.html?g=${encodeURIComponent(g)}"><b>${g}</b>${t ? U.cv(t) : ''}</a>`; }).join('')}</div>`
         + U.sec('시대로 듣기', '<div class="mini6" id="mini"></div>', 'index.html?c=old')
         + '<div id="tempo"></div>' + U.sec('색으로 듣기', colorBar(-1))

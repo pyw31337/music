@@ -6,7 +6,7 @@
   const listRef = params.get('list') || 'now', startId = params.get('start'), autoGo = params.get('go') === '1';
   const THEMES = ['lp', 'mood', 'wave'];
   let theme = params.get('theme') || get('frameTheme', 'lp'); if (!THEMES.includes(theme)) theme = 'lp';
-  let list = [], listName = '렛츠뮤직', started = false, wakeLock = null, drawer = '';
+  let list = [], listName = "Let's Music", started = false, wakeLock = null, drawer = '';
   let artPool = [], artIdx = 0, bgFlip = false, artTimer = null, artPaused = get('frameArtPaused', '') === '1', artTheme = get('frameArtTheme', '');
   let artInterval = parseInt(get('frameArtInterval', '20'), 10); if (![10, 20, 30, 60].includes(artInterval)) artInterval = 20;
   let vizOn = get('vizOn', '1') !== '0', artInfo = get('frameArtInfo', '1') === '1', lyricOn = get('frameLyric', '1') === '1';
@@ -57,7 +57,7 @@
       const t = LM.byId[kind === 'now' ? startId : arg]; const g = t ? t.genreKo : null;
       ids = (g ? all.filter((x) => x.genreKo === g).slice(0, 40) : t ? [t] : []).map((x) => x.id);
       if (t && !ids.includes(t.id)) ids.unshift(t.id);
-      listName = t ? (g || '이 곡에서 시작') : '렛츠뮤직';
+      listName = t ? (g || '이 곡에서 시작') : "Let's Music";
     } else if (kind === 'query') {
       let q = {};
       try { q = JSON.parse(decodeURIComponent(arg)); } catch (e) { q = {}; }
@@ -75,7 +75,7 @@
     }
     if (!ids.length) {
       ids = all.filter((t) => t.composer).slice(0, 40).map((t) => t.id);
-      listName = '렛츠뮤직';
+      listName = "Let's Music";
     }
     list = ids; let at = 0;
     if (startId && ids.includes(startId)) at = ids.indexOf(startId);
@@ -123,16 +123,22 @@
   }
 
   /* ---------------- 그림 배경 ---------------- */
-  const MOOD_MAP = { '밤': 'night', '새벽': 'solitude', '집중': 'calm', '저녁': 'warm', '산책': 'spring', '주말 아침': 'spring' };
+  /* 기본은 렛츠아트의 Pexels 배경화면. 장르와 분위기에 어울리는 테마를 골라 곡마다 바꾼다. '명화'를 고르면 그림을 보여 준다 */
+  const WP_GENRE = [[/힙합|R&B|소울|재즈|라운지|하우스|테크노|신스팝|디스코|펑크|드럼앤베이스|덥스텝|베이퍼|트립합/, ['wp_city', 'wp_dark', 'wp_minimal']], [/앰비언트|드론|트랜스|IDM|칩튠|시네마틱/, ['wp_space', 'wp_sky', 'wp_ocean']],
+    [/보사노바|라틴|살사|레게|덥|스카|아프리카/, ['wp_ocean', 'wp_sky', 'wp_flowers']], [/켈틱|포크|컨트리|어쿠스틱|월드|국악|민요|싱어송라이터|블루스/, ['wp_nature', 'wp_sky', 'wp_flowers']], [/메탈|록|실험/, ['wp_dark', 'wp_city', 'wp_nature']], [/크리스마스/, ['wp_winter']], [/동요|팝|인디/, ['wp_pastel', 'wp_flowers', 'wp_sky', 'wp_city']]];
+  const WP_MOOD = { '밤': ['wp_dark', 'wp_space', 'wp_city'], '새벽': ['wp_sky', 'wp_ocean', 'wp_winter'], '집중': ['wp_minimal', 'wp_nature', 'wp_ocean'], '저녁': ['wp_sky', 'wp_city', 'wp_pastel'], '산책': ['wp_nature', 'wp_flowers', 'wp_sky'], '주말 아침': ['wp_pastel', 'wp_flowers', 'wp_nature'] };
+  const ART_MOOD = { '밤': 'night', '새벽': 'solitude', '집중': 'calm', '저녁': 'warm', '산책': 'spring', '주말 아침': 'spring' };
+  let artKey = '';
   function buildArtPool(t) {
-    const lists = LM.art.lists || {};
-    // 사용자가 고른 렛츠아트 배경화면 테마가 있으면 그것을 먼저 쓴다 (Pexels 고화질 배경화면)
-    if (artTheme && lists[artTheme] && lists[artTheme].length) return lists[artTheme].slice(0, 60);
-    let key = null;
-    for (const m of (t && t.moods) || []) { if (lists[MOOD_MAP[m]]) { key = MOOD_MAP[m]; break; } }
-    const pool = (key && lists[key]) || lists.highlights || lists.calm || [];
-    return pool.slice(0, 40);
+    const lists = LM.art.lists || {}, m = (t && t.moods && t.moods[0]) || '';
+    if (artTheme === 'art') { artKey = ''; return (lists[ART_MOOD[m]] || lists.highlights || []).slice(0, 80); }
+    const g = WP_GENRE.find((x) => x[0].test((t && t.genreKo) || '')), set = artTheme && lists[artTheme] ? [artTheme] : (g ? g[1] : []).concat(WP_MOOD[m] || []).filter((k) => lists[k]);
+    const key = artKey = set.length ? set[Math.floor(Math.random() * set.length)] : 'wallpapers';
+    LM.wallpapers.more(key).then((a) => { if (artKey === key && a.length) { const cur = artPool[artIdx % Math.max(1, artPool.length)]; artPool = (cur ? [cur] : []).concat(a.filter((x) => !cur || x.i !== cur.i)); artIdx = 0; } }).catch(() => {});
+    return LM.wallpapers.now(key);
   }
+  /* 화면을 꽉 채우는 데 필요한 만큼만 받는다 */
+  const wpWidth = (art) => Math.min(2400, Math.ceil(Math.max(innerWidth, innerHeight * (art.r || (innerWidth > innerHeight ? 1.5 : .667))) * Math.min(2, window.devicePixelRatio || 1) / 200) * 200);
   /* ---------------- 배경 이미지 색상·명도 분석 & 적응형 딤 엔진 ---------------- */
   let scrimFlip = false;
   const _toneCache = new Map();
@@ -160,7 +166,7 @@
     }
   }
   function _fallbackTone(art) {
-    const txt = [artTheme, art && art.t, art && art.a].filter(Boolean).join(' ');
+    const txt = [artKey || artTheme, art && art.t, art && art.a].filter(Boolean).join(' ');
     const brightHint = /wp_winter|wp_pastel|wp_minimal|눈|파스텔|하얀|설원|밝은|화이트/.test(txt);
     if (brightHint) {
       return { isDark: false, top: [240, 242, 245], bot: [240, 242, 245] };
@@ -237,7 +243,8 @@
     if (d !== 0) artIdx = ((artIdx + d) % n + n) % n;
     const seq = ++artSeq;
     const art = artPool[artIdx % n];
-    Promise.resolve(LM.pickImage(LM.artUrls(art, true), Math.min(2400, Math.round(Math.max(screen.width, innerWidth) * (window.devicePixelRatio > 1 ? 1.25 : 1))))).then((url) => {
+    const px = /images\.pexels\.com/.test(art.th || '') && wpWidth(art);
+    Promise.resolve(px ? LM.pickImage([art.th.replace(/([?&])w=\d+/, '$1w=' + px), art.th], 0) : LM.pickImage(LM.artUrls(art, true), Math.min(2400, Math.round(Math.max(screen.width, innerWidth) * (window.devicePixelRatio > 1 ? 1.25 : 1))))).then((url) => {
       if (seq !== artSeq) return;            // 더 새로운 그림이 이미 떴다
       if (!url) { setTimeout(() => { if (seq === artSeq) showArt(0); }, 400); return; }
       const visible = bgFlip ? $('#bgA') : $('#bgB');

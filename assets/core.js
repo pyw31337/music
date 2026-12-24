@@ -228,7 +228,7 @@
     const P = L.coverPool; if (!P || !t) return null;
     const h = hash32(t.id || t.title || '');
     const east = L.isEastTrack(t);
-    const photo = !east && (PHOTO_GENRES.test((t.genre || '') + ' ' + (t.genreKo || '')) || (t.source_type === 'ai' && !/classical|클래식/i.test((t.genre || '') + ' ' + (t.genreKo || ''))));
+    const photo = !east && (t.scene === '현대' && !/클래식|네오클래시컬|피아노|래그타임/.test(t.genreKo || '') || PHOTO_GENRES.test((t.genre || '') + ' ' + (t.genreKo || '')) || (t.source_type === 'ai' && !/classical|클래식/i.test((t.genre || '') + ' ' + (t.genreKo || ''))));
     let pool = photo ? P.photo : P.art;
     if (!photo) {
       /* 지역: 국악은 동아시아 그림, 그 밖은 서양 그림만 — 곡과 어울리지 않는 문화권 그림은 쓰지 않는다 */
@@ -532,27 +532,29 @@
       L.art.lists = ls; L.art.source = local.source;
     }
     L.art.loaded = true;
-    // 온라인일 때 렛츠아트 최신 피드로 조용히 갱신한다 (화면을 기다리게 하지 않음)
-    const keys = Object.keys(ART_PICK);
-    const refresh = () => keys.forEach(async (k) => {
-      try {
-        const ctl = new AbortController();
-        const timer = setTimeout(() => ctl.abort(), 5000);
-        const r = await fetch(ART_BASE + ART_PICK[k] + '.json', { cache: 'no-cache', signal: ctl.signal });
-        clearTimeout(timer);
-        if (!r.ok) return;
-        const d = await r.json();
-        if (d && d.items && d.items.length) {
-          L.art.lists[k] = d.items.slice(0, 80).map((x) => normArtItem(k, x));
-          window.dispatchEvent(new CustomEvent('lm:art', { detail: k }));
-        }
-      } catch (e) { /* CORS·오프라인 → 캐시 유지 */ }
-    });
-    /* 배경 그림 목록(합 1MB 내외)은 첫 화면 뒤 유휴 시간에 받는다 */
-    if ('requestIdleCallback' in window) requestIdleCallback(refresh, { timeout: 5000 });
-    else setTimeout(refresh, 2000);
     return L.art;
   };
+  /* 렛츠아트 Pexels 배경화면(테마마다 600장씩 나뉜 목록, 전체 7천여 장)에서 화면 방향에 맞는 사진을 고른다.
+     먼저 함께 배포된 목록(data/art_feed.json)으로 바로 보이고, 원본 목록 가운데 아무 쪽이나 한 쪽을 받아 더 넓게 고른다. */
+  L.wallpapers = (function () {
+    const page = {};                       // 'wp_sky:3' → 사진 목록
+    const meta = {};                       // 'wp_sky' → 목록이 몇 쪽인가
+    const json = async (u) => { const c = new AbortController(), tm = setTimeout(() => c.abort(), 8000); try { const r = await fetch(u, { signal: c.signal }); if (!r.ok) throw 0; return await r.json(); } finally { clearTimeout(tm); } };
+    const mix = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const fits = (x) => { const o = x.wo || ((x.r || 1) >= 1.1 ? 'l' : 'p'); return innerWidth >= innerHeight ? o === 'l' : o !== 'l'; };
+    const pickFit = (a) => { const f = a.filter(fits); return mix(f.length >= 8 ? f : a); };
+    const norm = (k, a) => (a || []).map((x) => L._normArtItem(k, x));
+    return {
+      now: (k) => pickFit(L.art.lists[k] || []),
+      async more(k) {
+        const path = ART_PICK[k]; if (!path) return [];
+        if (!meta[k]) { const d = await json(ART_BASE + path + '.json'); meta[k] = { n: d.pages || 1, base: d.shard_base }; page[k + ':0'] = norm(k, d.items); }
+        const n = Math.floor(Math.random() * meta[k].n), key = k + ':' + n;
+        if (!page[key]) { try { page[key] = norm(k, (await json(ART_BASE + meta[k].base + '/' + n + '.json')).items); } catch (e) { return pickFit(page[k + ':0']); } }
+        return pickFit(page[key]);
+      },
+    };
+  })();
   window.addEventListener('error', (e) => { L.lastError = L.lastError || ('js: ' + e.message); });
   window.addEventListener('unhandledrejection', (e) => { L.lastError = L.lastError || ('promise: ' + (e.reason && e.reason.message)); });
 
@@ -1857,7 +1859,7 @@
     { id: 'ambient', name: '앰비언트 · 고요', desc: '작업과 밤을 감싸는 현대음악', match: (t) => inG(t, '앰비언트', '드론', '미니멀', '뉴에이지'), perComp: 2 },
     { id: 'cinematic', name: '영화 같은 음악', desc: '장면을 그리는 시네마틱 스코어', match: (t) => inG(t, '시네마틱'), perComp: 2 },
     { id: 'focus', name: '로파이 · 포커스', desc: '집중을 위한 낮은 볼륨의 전자음악', match: (t) => inG(t, '로파이', '칠아웃', '다운템포', '일렉트로닉', 'IDM', '전자'), perComp: 2 },
-    { id: 'jazz', name: '1920년대 재즈 클럽', desc: '비트가 살아 있는 78회전 원반', match: (t) => inG(t, '재즈', '래그타임') },
+    { id: 'jazz', name: '1920년대 재즈 클럽', desc: '비트가 살아 있는 78회전 원반', match: (t) => inG(t, '재즈', '래그타임') && (t.year || 1925) < 1950 },
     { id: 'opera', name: '오페라의 목소리', desc: '아리아와 성악의 황금기', match: (t) => inG(t, '오페라', '성악') },
     { id: 'folk', name: '블루스와 옛 노래', desc: '포크·블루스·컨트리의 뿌리', match: (t) => inG(t, '블루스', '포크', '옛 노래', '컨트리', '어쿠스틱') },
     { id: 'piano', name: '피아노의 밤', desc: '쇼팽에서 현대 피아노까지', match: (t) => inG(t, '클래식', '네오클래시컬', '피아노') && /piano|chopin|nocturne|ballade|prelude|쇼팽|피아노/i.test((t.title || '') + (t.composer || '') + (t.instrument || '')) },
@@ -1938,11 +1940,19 @@
     { id: 'ambient-focus', name: '앰비언트 집중', desc: '책상 앞에서 틀어 두는 고요', match: (t) => ['앰비언트', '드론', '미니멀'].includes(t.genreKo), n: 26, byAlbum: true },
     { id: 'lofi-desk', name: '로파이 작업실', desc: '낮은 볼륨, 느린 리듬', match: (t) => ['로파이', '일렉트로닉', '다운템포', 'IDM'].includes(t.genreKo), n: 24, byAlbum: true },
     { id: 'cinema-night', name: '영화 같은 밤', desc: '장면 없이도 장면이 그려지는 음악', match: (t) => t.genreKo === '시네마틱', n: 22, byAlbum: true },
-    { id: 'jazz-78', name: '1920년대 재즈', desc: '78회전 원반에 남은 즉흥', match: (t) => ['재즈', '래그타임'].includes(t.genreKo), n: 22 },
+    { id: 'jazz-78', name: '1920년대 재즈', desc: '78회전 원반에 남은 즉흥', match: (t) => ['재즈', '래그타임'].includes(t.genreKo) && (t.year || 1925) < 1950, n: 22 },
     { id: 'opera-night', name: '오페라의 밤', desc: '카루소와 함께하는 아리아', match: (t) => ['오페라', '성악'].includes(t.genreKo), n: 22 },
     { id: 'chopin', name: '쇼팽, 밤의 피아노', desc: '녹턴과 발라드, 야상곡의 시간', match: (t) => /Chopin|쇼팽/.test((t.composer || '') + (t.title || '')), n: 20 },
     { id: 'shellac', name: '78회전의 잡음', desc: '원반의 지글거림까지 음악', match: (t) => (t.year || 9999) <= 1928 && t.lic === 'PD', n: 24 },
     { id: 'postrock', name: '기타의 지형', desc: '포스트록과 슈게이즈', match: (t) => ['포스트록', '슈게이즈', '드림팝'].includes(t.genreKo), n: 18, byAlbum: true },
+    { id: 'bossa', name: '오후의 보사노바', desc: '느슨한 기타와 낮은 목소리', match: (t) => ['보사노바', '라운지'].includes(t.genreKo), n: 24, byAlbum: true },
+    { id: 'soul-night', name: '소울풀한 저녁', desc: '소울과 R&B, 펑크의 그루브', match: (t) => ['소울', 'R&B', '펑크(Funk)'].includes(t.genreKo), n: 26, byAlbum: true },
+    { id: 'reggae-day', name: '레게 휴가', desc: '레게와 덥, 한 박자 늦게', match: (t) => ['레게', '덥', '스카'].includes(t.genreKo), n: 24, byAlbum: true },
+    { id: 'club', name: '자정의 클럽', desc: '하우스와 테크노, 트랜스', match: (t) => ['하우스', '테크노', '트랜스', '드럼앤베이스'].includes(t.genreKo), n: 26, byAlbum: true },
+    { id: 'jazz-now', name: '지금의 재즈', desc: '2000년대 이후에 녹음한 재즈', match: (t) => t.genreKo === '재즈' && (t.year || 0) >= 2000, n: 24, byAlbum: true },
+    { id: 'loud', name: '볼륨을 높여서', desc: '록과 메탈, 펑크 록', match: (t) => ['록', '메탈', '펑크 록'].includes(t.genreKo), n: 26, byAlbum: true },
+    { id: 'songs', name: '기타 한 대와 목소리', desc: '싱어송라이터와 포크', match: (t) => ['싱어송라이터', '포크', '어쿠스틱'].includes(t.genreKo) && t.scene === '현대', n: 26, byAlbum: true },
+    { id: 'world-trip', name: '음악으로 떠나는 여행', desc: '켈틱에서 아프리카, 라틴까지', match: (t) => ['켈틱', '아프리카', '라틴', '살사', '플라멩코', '인도·중동', '발칸·집시'].includes(t.genreKo), n: 28, byAlbum: true },
     { id: 'cc-new', name: '크리에이티브 커먼즈 신작', desc: '오늘도 새로 올라오는 자유 음악', match: (t) => t.lic !== 'PD' && t.scene === '현대', n: 26, byAlbum: true },
   ];
   L.playlistById = (id) => L.playlists.find((p) => p.id === id);
@@ -3403,7 +3413,7 @@
 /* 서비스 워커 등록 — /music/ 스코프(파일 위치 기준). 실패해도 화면에는 영향 없다. */
 (function () {
   if (!('serviceWorker' in navigator)) return;
-  var go = function () { navigator.serviceWorker.register('sw.js?v=20261224w').catch(function () {}); };
+  var go = function () { navigator.serviceWorker.register('sw.js?v=20261224x').catch(function () {}); };
   if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
 })();
 

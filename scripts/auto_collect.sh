@@ -84,9 +84,13 @@ python3 scripts/collect_gugak.py || true
 #      (Open Lo-Fi 166곡 + Internet Archive의 CC0 AI 컬렉션, 기존 장르·취향에 그대로 합침)
 python3 scripts/collect_ai_music.py || true
 
+# 2-3a) 더 넓은 장르 — Jamendo·넷레이블·Free Music Archive 보관본과 음악가 공식 사이트에서 장르마다 조금씩 늘린다
+#       (적게 모인 장르부터, 새 곡은 data/open_batch.json.gz 에 쌓였다가 다음 단계에서 합쳐진다)
+python3 scripts/collect_open_music.py --per "${LETS_MUSIC_OPEN_PER:-24}" --budget "${LETS_MUSIC_OPEN_BUDGET:-1500}" || true
+
 # 2-4) 보조 카탈로그를 본 카탈로그에 합치고 메타·featured 재계산 (수집 없이)
 python3 scripts/build_playable.py --skip-collect \
-        --merge data/modern_catalog.json.gz,data/gugak_catalog.json.gz,data/ai_catalog.json.gz
+        --merge data/modern_catalog.json.gz,data/gugak_catalog.json.gz,data/ai_catalog.json.gz,data/open_batch.json.gz
 
 # 3) 오래된 곡 순환 점검 — 링크가 죽었으면 복구하고 크레딧을 다시 계산
 python3 scripts/recredit.py --limit 400 || true
@@ -129,7 +133,8 @@ git add data/catalog.json.gz data/observability/latest.json search-index.json \
         data/playable_state.json data/recredit_state.json data/art_feed.json data/cover_pool.json data/cover_pool_dims.json data/cover_pool_boxes.json \
         data/modern_catalog.json.gz data/gugak_catalog.json.gz data/magazine.json data/magazine_auto.json \
         data/analysis.json.gz data/lyrics.json.gz data/lyrics-state.json data/analysis_summary.json \
-        data/ai_catalog.json.gz data/ai_sources.json data/ai_state.json data/bpm_measured.json data/takedowns.json
+        data/ai_catalog.json.gz data/ai_sources.json data/ai_state.json data/bpm_measured.json data/takedowns.json \
+        data/open_batch.json.gz data/open_state.json
 if ! git diff --cached --quiet; then
   git -c user.name="pyw31337 iMac collector" \
       -c user.email="pyw31337@users.noreply.github.com" \
