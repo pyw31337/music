@@ -6,18 +6,18 @@
 (function () {
   'use strict';
   const L = window.LM;
-  const V = '20261224r';
+  const V = '20261224t';
   const ROUTES = {
     home:      { file: 'index.html',     tpl: 'views/home.html',      js: 'assets/views/home.js',      cls: '',       id: '',    title: '렛츠뮤직 — 바로 듣는 자유 음악' },
     explore:   { file: 'explore.html',   tpl: 'views/explore.html',   js: 'assets/views/explore.js',   cls: '',       id: '',    title: '둘러보기 — 렛츠뮤직' },
     genres:    { file: 'genres.html',    tpl: 'views/genres.html',    js: 'assets/views/genres.js',    cls: '',       id: '',    title: '장르 — 렛츠뮤직' },
     playlists: { file: 'playlists.html', tpl: 'views/playlists.html', js: 'assets/views/playlists.js', cls: '',       id: '',    title: '플레이리스트 — 테마로 듣기 · 렛츠뮤직' },
     player:    { file: 'player.html',    tpl: 'views/player.html',    js: 'assets/views/player.js',    cls: '',       id: '',    title: '곡 — 렛츠뮤직' },
-    taste:     { file: 'taste.html',     tpl: 'views/taste.html',     js: 'assets/views/taste.js',     cls: 'twrap', id: '',    title: '내 취향 — 렛츠뮤직' },
+    taste:     { file: 'taste.html',     tpl: 'views/taste.html',     js: 'assets/views/taste.js',     cls: '',       id: '',    title: '내 취향 — 렛츠뮤직' },
     stats:     { file: 'stats.html',     tpl: 'views/stats.html',     js: 'assets/views/stats.js',     cls: '',       id: '',    title: '수집 현황 — 렛츠뮤직' },
-    magazine:  { file: 'magazine.html',  tpl: 'views/magazine.html',  js: 'assets/views/magazine.js',  cls: '',       id: 'app', title: '읽을거리 — 렛츠뮤직 매거진' },
+    magazine:  { file: 'magazine.html',  tpl: 'views/magazine.html',  js: 'assets/views/magazine.js',  cls: '',       id: '',    title: '읽을거리 — 렛츠뮤직 매거진' },
     me:        { file: 'me.html',        tpl: 'views/me.html',        js: 'assets/views/me.js',        cls: '',       id: '',    title: '보관함 — 렛츠뮤직' },
-    prefs:     { file: 'prefs.html',     tpl: 'views/prefs.html',     js: 'assets/views/prefs.js',     cls: '',           id: '',    title: '좋아요·싫어요 정리 — 렛츠뮤직' },
+    prefs:     { file: 'prefs.html',     tpl: 'views/prefs.html',     js: 'assets/views/prefs.js',     cls: '',           id: '',    title: '좋아요 정리 — 렛츠뮤직' },
     settings:  { file: 'settings.html',  tpl: 'views/settings.html',  js: 'assets/views/settings.js',  cls: '',           id: '',    title: '설정 — 렛츠뮤직' },
   };
   const FILE_KEY = { '': 'home', 'index.html': 'home' };

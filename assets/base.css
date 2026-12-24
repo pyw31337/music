@@ -1,7 +1,7 @@
-/* 렛츠뮤직 v2 — 공용 바탕 */
+/* 공용 바탕: 초기화 · 표지 · 알림 줄. 화면 디자인은 모두 lm6.css */
 @import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");
-@import url("https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Noto+Serif+KR:wght@400;500;600;700&display=swap");
 
+:root { --sans: var(--lds-font-sans, "Pretendard Variable", Pretendard, sans-serif); }
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 html, body { overflow-x: clip; }
@@ -11,7 +11,7 @@ button, input, select { font: inherit; color: inherit; }
 button { background: none; border: 0; padding: 0; cursor: pointer; }
 a { color: inherit; text-decoration: none; }
 :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 2px; }
-::selection { background: rgba(0,0,0,.12); }
+::selection { background: #ff5a2c40; }
 
 .cover-img { width: 100%; height: 100%; object-fit: cover; }
 .cover-gen {
@@ -20,7 +20,7 @@ a { color: inherit; text-decoration: none; }
   background:
     linear-gradient(145deg, color-mix(in srgb, var(--cg-bg, #7a6a5f) 84%, #fff) 0%, var(--cg-bg, #7a6a5f) 62%, color-mix(in srgb, var(--cg-bg, #7a6a5f) 92%, #fff) 100%);
   color: var(--cg-ink);
-  display: flex; flex-direction: column; justify-content: flex-end; padding: 11%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
 }
 .cover-gen::before {
   content: ""; position: absolute; width: 76%; aspect-ratio: 1; border-radius: 50%;
@@ -32,39 +32,20 @@ a { color: inherit; text-decoration: none; }
 }
 .cg-imp { position: absolute; top: 8%; left: 8%; z-index: 1; font-size: clamp(12px, 3.2cqw, 12px); letter-spacing: .24em; text-transform: uppercase; opacity: .55; display: none; }
 @container (min-width: 120px) { .cg-imp { display: block; } }
-.cg-ini { position: relative; z-index: 1; font-family: "Instrument Serif", serif; font-size: clamp( 12px, 19cqw, 88px); line-height: .9; letter-spacing: -.02em; }
+.cg-ini { position: relative; z-index: 1; font-family: var(--sans); font-weight: 700; font-size: clamp(12px, 28cqw, 120px); line-height: 1; letter-spacing: -.06em; }
 .cg-rule { position: relative; z-index: 1; width: 34%; height: 1px; background: currentColor; opacity: .5; margin: 10% 0 6%; }
 .cg-name { display: none; }
 
-.seal { width: 100%; height: 100%; color: currentColor; }
-.seal-ini { font-family: "Instrument Serif", serif; font-size: var(--lds-fs-h1, 32px); fill: currentColor; letter-spacing: -.02em; }
-.seal-name { font-family: "Pretendard Variable", sans-serif; font-weight: 600; fill: currentColor; }
-
-.eyebrow { font-size: var(--lds-fs-caption, 12px); font-weight: 700; letter-spacing: .2em; text-transform: uppercase; }
-.num { font-variant-numeric: tabular-nums; }
-
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* 표지 그림: 원본의 여백·라벨을 잘라 낸 위치(--iw·--ih·--il·--it)는 core.js 가 정한다 */
+.cover-art { display: block; position: relative; overflow: hidden; width: 100%; aspect-ratio: 1; background: var(--in6); }
+.cover-art .cover-art-img { position: absolute; display: block; max-width: none; width: var(--iw, 100%); height: var(--ih, 100%); left: var(--il, 0); top: var(--it, 0); object-fit: fill; }
+.disc { touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.disc.scratching { cursor: grabbing; }
 
 .toast {
   position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 16px);
-  background: #191712; color: #FBF7EF; padding: var(--lds-sp-3, 12px) var(--lds-sp-5, 20px); border-radius: var(--lds-r-full, 999px);
-  font-size: var(--lds-fs-sm, 13px); opacity: 0; pointer-events: none; transition: .28s ease; z-index: 90;
+  background: #14171c; color: #fff; padding: var(--lds-sp-3, 12px) var(--lds-sp-5, 20px); border-radius: var(--lds-r-full, 999px);
+  font-size: 14px; opacity: 0; pointer-events: none; transition: .28s ease; z-index: 90;
   box-shadow: 0 10px 30px rgba(0,0,0,.18); max-width: calc(100vw - 32px);
 }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
-
-.hr { height: 1px; background: currentColor; opacity: .16; border: 0; margin: 0; }
-
-.spin { animation: spin 6s linear infinite; animation-play-state: paused; }
-.spin.on { animation-play-state: running; }
-@keyframes spin { to { transform: rotate(360deg); } }
-
-@media (prefers-reduced-motion: reduce) {
-  * { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
-}
-
-/* ── LDS §18 외부 서비스는 [심볼 + 텍스트] ──────────────────────────────
-   음원 출처(Internet Archive 등)처럼 남의 서비스 이름을 쓰는 자리에 14px 심볼을 붙인다. */
-.srcbrand { display: inline-flex; align-items: center; gap: var(--lds-sp-2, 8px); min-width: 0; line-height: 1.2; }
-.srcbrand img { width: 14px; height: 14px; flex: none; object-fit: contain; border-radius: var(--lds-r-sm, 6px); }
-.srcbrand span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
