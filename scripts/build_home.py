@@ -283,7 +283,7 @@ def main():
         ylist[str(y)] = [t['id'] for t in ts[:PER_YEAR]]
 
     out_tracks = {}
-    for k in used:
+    for k in sorted(used):
         for t in sorted(albums[k], key=lambda t: (t.get('track') or 0, t['title'])):
             out_tracks[t['id']] = slim(t)
     for ids in ylist.values():
