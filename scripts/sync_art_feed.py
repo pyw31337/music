@@ -45,8 +45,9 @@ LISTS = {
     "wp_winter": "theme/wp-winter",
 }
 # 목록별 모아 둘 장 수 (전체 피드가 너무 커지지 않게)
-LIMITS = {"wallpapers": 80}
-WP_LIMIT = 60
+# 배경화면은 가로·세로를 번갈아 담으므로 화면 방향마다 절반이다. 더 많은 사진은 화면이 렛츠아트 원본 목록에서 직접 받는다(core.js wallpapers)
+LIMITS = {"wallpapers": 120}
+WP_LIMIT = 80
 
 
 def get_json(url: str):
@@ -56,20 +57,19 @@ def get_json(url: str):
 
 
 def slim(item: dict) -> dict:
-    keys = ("i", "t", "a", "y", "th", "im", "m")
+    keys = ("i", "t", "a", "y", "th", "im", "m", "r", "wo")
     return {k: item[k] for k in keys if item.get(k)}
 
 
 def norm(item: dict, key: str) -> dict:
-    """렛츠아트 배경화면 목록은 경량 항목(i·t·a·th·r·wp·wt·wo)이다 — 화면이 쓰는 m·im·y 를 채운다.
+    """렛츠아트 배경화면 목록은 경량 항목(i·t·a·th·r·wp·wt·wo)이다 — 화면이 쓰는 m·y 를 채운다.
     (2026-12-21 테마별 샤딩: lists/theme/wp-*.json 인덱스 0쪽에 상위 장이 들어 있다)"""
     d = slim(item)
     if key.startswith("wp_") or key == "wallpapers" or item.get("wp"):
         d.setdefault("m", "Pexels")
         if not d.get("y"):
             d["y"] = ""
-        if not d.get("im") and d.get("th"):
-            d["im"] = re.sub(r"([?&])w=\d+", r"\1w=2400", d["th"])
+        d.pop("im", None)          # 큰 그림 주소는 th 의 폭만 바꾸면 되므로 화면이 만든다
     return d
 
 

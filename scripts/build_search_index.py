@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 OUT = ROOT / "search-index.json"
 KST = timezone(timedelta(hours=9))
-CAP = 50000  # 서비스당 충분한 상한 (현재 22,866곡 전량 수록)
+CAP = 80000  # 서비스당 상한 (2026-12-24 기준 62,584곡 전량 수록)
 
 KO = {'Chopin': '쇼팽', 'Beethoven': '베토벤', 'Rachmaninoff': '라흐마니노프', 'Verdi': '베르디',
       'Puccini': '푸치니', 'Mozart': '모차르트', 'Bach': '바흐', 'Debussy': '드뷔시', 'Schubert': '슈베르트',

@@ -4,6 +4,9 @@ html{scrollbar-gutter:auto!important}body{overflow:hidden;--tab6:0px}
 html[data-lets-theme="dark"] .fr6,.fr6[data-tone="dark"],html .fr6[data-tone="dark"]{--f6:#fff;--b6:#14171c;--in6:#ffffff1f;--sel6:#ffffff33;--f6-2:#ffffffc4;--now6:#ff8f6b;color:#fff}
 html[data-lets-theme="dark"] .fr6{background:hsl(var(--h) calc(var(--s)*.7) 13%)}
 html[data-lets-theme="dark"] .fr6[data-tone="light"]{--f6:#14171c;--b6:#fff;--in6:#14171c14;--sel6:#14171c24;--f6-2:#14171cc4;--now6:#b5310a;color:#14171c}
+/* 시작 전 화면에는 배경 사진이 없다 — 사진 밝기로 정한 글자색을 쓰지 않고 화면 모드를 따른다 */
+html:not([data-lets-theme="dark"]) body:not(.running) .fr6[data-tone]{--f6:#14171c;--b6:#fff;--in6:#14171c14;--sel6:#14171c24;--f6-2:#14171cb8;color:#14171c}
+html[data-lets-theme="dark"] body:not(.running) .fr6[data-tone]{--f6:#fff;--b6:#14171c;--in6:#ffffff1f;--sel6:#ffffff33;--f6-2:#ffffffc4;color:#fff}
 .fr6 [hidden],.fr6.noviz .wv,.fr6.noviz #bigwave{display:none!important}
 #view6{position:absolute;inset:0 0 var(--mp-h);touch-action:pan-y;user-select:none;-webkit-user-select:none;container-type:size}
 body:not(.running) #view6,body:not(.running) .hud{display:none}
