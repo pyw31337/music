@@ -819,18 +819,45 @@ def process_item(doc: dict, src: dict, comp_full: dict, comp_surname: dict) -> t
     return out, ("ok" if out else "verify-fail")
 
 
-def search(src: dict, page: int) -> list[dict]:
+KEEP_COLLECTORS = {"open", "site"}      # collect_open_music.py 가 모은 곡 — 한 번 합치면 대기 파일에서 빠지므로 지우면 되살아나지 않는다
+
+
+def purge_owned(tracks: dict, em: dict) -> None:
+    """보조 카탈로그의 주인이 예전에 넣은 곡을 비운다. 출처 이름이 겹쳐도 다른 수집기의 곡은 건드리지 않는다."""
+    owner, purge, pid = em.get("owner"), em.get("purge") or [], em.get("purge_ids") or ""
+    for tid, t in list(tracks.items()):
+        by = t.get("collector")
+        if by == owner or (pid and tid.startswith(pid)) or \
+                (by not in KEEP_COLLECTORS and any((t.get("source") or "").startswith(x) for x in purge)):
+            tracks.pop(tid)
+
+
+DEEP = 10000                            # archive.org 검색은 한 정렬에서 1만 건까지만 넘겨 볼 수 있다(그 뒤는 507)
+SORTS = ("downloads desc", "downloads asc", "date desc", "date asc")
+
+
+def page_of(rows: int, page: int) -> tuple[str, int] | None:
+    """이어지는 쪽 번호 → (정렬, 그 정렬 안의 쪽). 1만 건을 넘기면 다음 정렬의 1쪽으로 이어 간다."""
+    per = DEEP // rows
+    k = (page - 1) // per
+    return (SORTS[k], (page - 1) % per + 1) if k < len(SORTS) else None
+
+
+def search(src: dict, page: int) -> list[dict] | None:
+    at = page_of(src["rows"], page)
+    if at is None:
+        return []                       # 네 정렬을 다 봤다 — 처음으로 돌아간다
     params = {
         "q": src["query"], "fl[]": ["identifier", "title", "creator", "year", "subject", "downloads"],
-        "sort[]": "downloads desc", "rows": src["rows"], "page": page, "output": "json",
+        "sort[]": at[0], "rows": src["rows"], "page": at[1], "output": "json",
     }
     url = "https://archive.org/advancedsearch.php?" + urllib.parse.urlencode(params, doseq=True)
     try:
         data = json.loads(http_get(url))
         return data.get("response", {}).get("docs", [])
     except Exception as e:  # noqa: BLE001
-        log("  search failed", src["key"], page, e); return None
-        return []
+        log("  search failed", src["key"], page, e)
+        return None
 
 
 def load_existing() -> dict:
@@ -1027,12 +1054,7 @@ def main() -> int:
             em = extra.get("meta", {})
             owner = em.get("owner")
             if owner:
-                purge = em.get("purge") or []
-                pid = em.get("purge_ids") or ""
-                for tid, t in list(tracks.items()):
-                    if t.get("collector") == owner or (pid and tid.startswith(pid)) or \
-                            any((t.get("source") or "").startswith(x) for x in purge):
-                        tracks.pop(tid, None)
+                purge_owned(tracks, em)
             added = 0
             for t in extra.get("tracks", []):
                 if t.get("id") and t["id"] not in tracks:
@@ -1087,9 +1109,14 @@ def main() -> int:
             if restricted and sum(map(is_restricted, tracks.values())) >= policy["max_restricted_tracks"]:
                 log("  비상업 곡 상한에 닿아 멈춤"); reached = True; break
             docs = search(src, page)
-            if not docs and docs is not None: state["cursors"][src["key"]] = 1; break
-              
-            todo = [d for d in (docs or []) if d.get("identifier") and d["identifier"] not in src_seen]
+            if docs is None:            # 검색 실패 — 보지 못한 쪽을 건너뛰지 않고 다음 실행에서 다시 본다
+                state["cursors"][src["key"]] = start if page == 1 else page
+                reached = True
+                break
+            if not docs:
+                state["cursors"][src["key"]] = 1
+                break
+            todo = [d for d in docs if d.get("identifier") and d["identifier"] not in src_seen]
             stats["candidates"] += len(todo); why = "none"
             with cf.ThreadPoolExecutor(max_workers=10) as ex:
                 futs = {ex.submit(process_item, d, src, comp_full, comp_surname): d for d in todo}

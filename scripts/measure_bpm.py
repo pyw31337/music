@@ -16,6 +16,7 @@ import argparse
 import concurrent.futures as cf
 import gzip
 import json
+import shutil
 import subprocess
 import sys
 import time
@@ -105,8 +106,16 @@ def tempo_from_samples(x: np.ndarray, sr: int = SR):
     return float(bpm), conf
 
 
+def find_ffmpeg() -> str:
+    """launchd·러너의 PATH 에는 Homebrew 경로가 없을 수 있다."""
+    return shutil.which("ffmpeg") or next((p for p in ("/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg") if Path(p).exists()), "")
+
+
+FFMPEG = find_ffmpeg()
+
+
 def decode(url: str, start: float, seconds: int = CLIP_SECONDS, timeout: int = 45):
-    cmd = ["ffmpeg", "-v", "error", "-nostdin", "-ss", f"{start:.1f}", "-t", str(seconds), "-i", url,
+    cmd = [FFMPEG, "-v", "error", "-nostdin", "-ss", f"{start:.1f}", "-t", str(seconds), "-i", url,
            "-vn", "-ac", "1", "-ar", str(SR), "-f", "s16le", "-"]
     try:
         r = subprocess.run(cmd, capture_output=True, timeout=timeout)
@@ -153,6 +162,9 @@ def main() -> int:
     todo.sort(key=lambda t: (BEAT_GENRES[t["genreKo"]], -(t.get("pop") or 0), t["id"]))
     todo = todo[:args.limit]
     print(f"측정 대상 {len(todo)}곡 (이미 잰 곡 {len(got)}, 후보 풀 {sum(1 for t in tracks if t.get('genreKo') in BEAT_GENRES)})")
+    if not FFMPEG:                      # 도구가 없는 것을 '내려받기 실패'로 적으면 원인이 가려진다
+        print("::warning::ffmpeg 가 없어 BPM 을 재지 못했습니다")
+        return 1
     t0 = time.time()
     n_ok = n_unknown = n_fail = 0
 
