@@ -123,6 +123,12 @@ build_observability.py
 git add/commit/push
 ```
 
+### 안전장치 (2026-12-24)
+
+- **올리기 전 확인**(`scripts/collect_guard.py`): 직전 공개본보다 200곡·0.5% 가운데 큰 쪽을 넘게 빠지거나, 한 음악가의 절반(50곡 이상)·한 출처의 20%(50곡 이상)가 한꺼번에 빠지거나, 곡 목록·홈 데이터가 깨졌으면 올리지 않습니다. 사이트는 직전 상태로 남고 수집이 바꾼 파일은 되돌립니다. 막힌 결과는 `$LETS_OPS_RUNTIME/blocked`에 둡니다. 평소 하루에 빠지는 곡은 8~19곡이었습니다(12-23~24 실측).
+- **실패한 단계 표시**: 곁가지 단계가 실패하면 나머지는 계속하고 결과도 올리지만, 실행을 '실패'로 끝내고 실패한 단계 이름을 요약에 남깁니다.
+- 일부러 많이 줄일 때: Actions에서 `allow_shrink`를 켜거나 `LETS_MUSIC_ALLOW_SHRINK=1`로 실행합니다. 신고로 내린 곡과 라이선스 스위치로 뺀 곡은 세지 않습니다.
+
 초기 백필은 `LETS_MUSIC_BACKFILL_PAGES=12 ./scripts/auto_collect.sh` 처럼 한 번만 크게 돌립니다.
 이후에는 같은 스크립트를 그대로 매일 돌리면 됩니다 — 이미 본 identifier는 `playable_state.json`이 걸러 냅니다.
 

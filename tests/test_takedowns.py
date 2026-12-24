@@ -38,7 +38,7 @@ class Takedowns(unittest.TestCase):
         for raw in (b"<html>", b"{}", b'{"hidden":"ab","removed":[]}'):
             with mock.patch("urllib.request.urlopen") as u:
                 u.return_value.__enter__.return_value.read.return_value = raw
-                self.assertEqual(st.main("https://x.test", self.path), 0)
+                self.assertEqual(st.main("https://x.test", self.path), 1)
             self.assertEqual(self.path.read_text(), "last")
 
     def test_sync_writes_list(self):

@@ -29,7 +29,7 @@ def main(url: str = URL, out: Path = OUT) -> int:
             d = parse(r.read())
     except Exception as e:  # noqa: BLE001
         print(f"신고 목록을 받지 못해 직전 목록을 유지합니다: {e}")
-        return 0
+        return 1      # 수집은 계속되지만 실패한 단계로 남는다
     out.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"신고 목록: 임시로 내린 곡 {len(d['hidden'])} · 완전히 내린 곡 {len(d['removed'])}")
     return 0

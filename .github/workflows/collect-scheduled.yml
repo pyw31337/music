@@ -6,6 +6,11 @@ on:
     # catalog keeps growing even when the iMac or its external vault is off.
     - cron: '20 3 * * *'
   workflow_dispatch:
+    inputs:
+      allow_shrink:
+        description: '곡을 일부러 많이 줄이는 날에만 켭니다 (곡 수 검사를 건너뜀)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -31,4 +36,6 @@ jobs:
       - name: Install ffmpeg (BPM measurer decodes audio with it)
         run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg)
       - name: Collect and publish catalog
+        env:
+          LETS_MUSIC_ALLOW_SHRINK: ${{ inputs.allow_shrink && '1' || '' }}
         run: bash scripts/auto_collect.sh
