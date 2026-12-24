@@ -36,6 +36,15 @@ class HomeData(unittest.TestCase):
         self.assertIsNone(b.build_new([t], [], '2026-12-25'))
 
 
+    def test_second_collection_of_the_day_adds_to_the_first(self):
+        import build_home as b
+        am = {'date': '2026-12-25', 'count': 3, 'genres': {'재즈': 3}, 'tracks': [{'id': 'a'}, {'id': 'b'}]}
+        pm = {'date': '2026-12-25', 'count': 2, 'genres': {'포크': 1, '재즈': 1}, 'tracks': [{'id': 'c'}, {'id': 'a'}]}
+        m = b.merge_new(am, pm)
+        self.assertEqual((m['count'], m['genres'], [t['id'] for t in m['tracks']]), (5, {'재즈': 4, '포크': 1}, ['c', 'a', 'b']))
+        self.assertIs(b.merge_new(dict(am, date='2026-12-24'), pm), pm)
+
+
 class Shell(unittest.TestCase):
     def body(self, name):
         s = (ROOT / f'{name}.html').read_text()
