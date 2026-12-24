@@ -223,7 +223,7 @@ html .miniplayer.b6.on{display:grid}
   .np6{display:flex;flex-direction:column}.pc6{position:sticky;bottom:0;order:9;z-index:5;width:100%;box-sizing:border-box;padding:8px 16px calc(12px + env(safe-area-inset-bottom));background:inherit}.np6 .pc6{background:hsl(var(--h) var(--s) 87%)}html[data-lets-theme="dark"] .np6 .pc6{background:hsl(var(--h) calc(var(--s)*.7) 13%)}.wv6,.pc6 .s,.pc6 .e{display:none!important}.pc6 .ct6{display:block;margin-top:2px}.pc6 .ct6 .c{justify-content:space-between;gap:0}.nf6{grid-template-columns:minmax(0,1fr);padding:22px 16px 40px;gap:28px}
   html[data-lm-route="player"] .tab6{display:none}
 }
-@media (max-width:380px){.top6 .logo6 b{font-size:17px}html[data-fs=lg] .top6 .logo6 b{display:none}}
+@media (max-width:380px){.top6 .logo6{gap:6px}.top6 .logo6 img{width:24px;height:24px}.top6 .logo6 b{font-size:16px}.top6 .ac6:not(.in){padding:0 12px}.top6 .ac6:not(.in) svg{display:none}html[data-fs=lg] .top6 .logo6 b{display:none}}
 
 /* ── 작은 표지·옛 화면 보정 ── */
 [hidden]{display:none!important}
