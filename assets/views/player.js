@@ -82,6 +82,7 @@ const srcName = (v) => { const name = v || 'Internet Archive'; const hit = SRC_S
     const licText = `${LM.esc(t.lic || 'PD')} · ${LM.esc(t.licKo || '퍼블릭 도메인')}`;
     $('#lic').innerHTML = `<i></i>${t.licUrl ? `<a class="meta-link" href="${LM.esc(t.licUrl)}" target="_blank" rel="noopener">${licText}</a>` : licText}`;
     $('#srclink').href = t.page; $('#srcBtn').href = t.page;
+    $('#reportBtn').dataset.lmReport = t.id; $('#reportBtn').hidden = false;
     $('#srclink').textContent = t.source_type === 'ai' ? '출처 · 원본 컬렉션 ↗' : '원본 아카이브 ↗';
     $('#srcBtn').textContent = t.source_type === 'ai' ? '출처 보기 ↗' : '원본 보기 ↗';
     $('#tDur').textContent = LM.fmt(t.dur);
@@ -189,10 +190,19 @@ const srcName = (v) => { const name = v || 'Internet Archive'; const hit = SRC_S
     if (e.code === 'Space' && !/INPUT|BUTTON|SUMMARY|A|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); P.toggle(); }
   });
 
+  /* 신고로 내린 곡 — 다른 곡을 대신 보여 주지 않고 내렸다고 알린다 */
+  function showDown() {
+    track = null;
+    const root = $('#title').closest('.detail');
+    root.innerHTML = '<div class="track-down"><h1>내린 곡입니다</h1><p>신고가 접수돼 이 곡의 재생을 멈췄습니다. 확인이 끝나면 다시 들을 수 있습니다.</p><a class="btn" href="explore.html">다른 음악 찾기</a></div>';
+  }
+  LMS.onWin('lm:blocked', (e) => { if (track && e.detail.id === track.id) showDown(); });
+
   (async function boot() {
     await LM.loadFeatured();
     await LM.loadAll();
     const id = LM.qs('id');
+    if (id && LM.isBlocked(id)) { showDown(); return; }
     const t = (id && LM.byId[id]) || LM.tracks.find((x) => x.composer) || LM.tracks[0];
     if (!t) { $('#title').textContent = '카탈로그를 불러오지 못했습니다'; return; }
     render(t);

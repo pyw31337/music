@@ -2083,3 +2083,19 @@ button.qp-grip:focus-visible{outline:2px solid var(--accent);outline-offset:-2px
 .qp-grp-list .qp-btn[data-qp="clear"] svg{width:14px;height:14px;flex:none}
 .qp-grp-list .qp-btn[data-qp="save"] svg{width:15px;height:15px;flex:none}
 @media (max-width:480px){ .queue-panel .qp-pane-q > .qp-add{margin:8px 12px 0} }
+
+/* 곡 신고 창 · 내린 곡 안내 */
+button.srclink{background:none;border-width:0 0 1px;padding:12px 0 1px;font-family:inherit;cursor:pointer}
+.lm-report{width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);margin:auto;padding:0;border:1px solid var(--rule);border-radius:12px;background:var(--paper-3);color:var(--ink);overflow-y:auto}
+.lm-report::backdrop{background:rgba(25,23,18,.5)}
+.lm-report form{padding:22px 20px 20px;display:grid;gap:14px}
+.lm-report h2{font-family:var(--serif);font-size:26px;font-weight:400;line-height:1.2}
+.lm-report-track{display:grid;gap:2px;font-size:14px;overflow-wrap:anywhere}.lm-report-track span{color:var(--muted);font-size:13px}
+.lm-report fieldset{border:0;padding:0;margin:0;min-width:0}.lm-report legend,.lm-report-f>span{font-size:13px;font-weight:700;margin-bottom:4px;display:block}
+.lm-report fieldset label{display:flex;align-items:center;gap:10px;min-height:40px;border-top:1px solid var(--rule);font-size:14px;cursor:pointer}
+.lm-report input[type=radio]{appearance:auto;width:18px;height:18px;margin:0;flex:none;accent-color:var(--accent)}
+.lm-report-f input,.lm-report-f textarea{width:100%;border:1px solid var(--rule-2);border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-size:16px;padding:8px 10px;resize:vertical}
+.lm-report-hp{position:absolute;left:-9999px}
+.lm-report-note{font-size:13px;color:var(--muted);line-height:1.5}.lm-report-err{font-size:13px;font-weight:700;color:#A3261B}.lm-report-err:empty{display:none}
+.lm-report-act{display:flex;justify-content:flex-end;gap:8px}
+.track-down{grid-column:1/-1;padding:clamp(40px,12vh,120px) 0;max-width:520px}.track-down h1{font-family:var(--serif);font-weight:400;font-size:40px}.track-down p{margin:10px 0 20px;color:var(--muted)}
