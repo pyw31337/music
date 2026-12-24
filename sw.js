@@ -1,10 +1,10 @@
 // 렛츠뮤직 서비스 워커 — 화면은 네트워크 우선(최신), 끊기면 저장본. 정적 자산은 캐시 우선 + 뒤에서 갱신.
 // 스코프는 /music/. 캐시 삭제는 자기 접두사(lets-music-)만 — github.io 한 출처에 다른 서비스 캐시가 함께 있다.
-const CACHE = 'lets-music-shell-v14';
+const CACHE = 'lets-music-shell-v15';
 const PREFIX = 'lets-music-';
 
 /* 신곡 알림: 판단은 assets/alert.js 한 곳에서 한다(화면과 같은 파일) */
-importScripts('assets/alert.js?v=20261224r');
+importScripts('assets/alert.js?v=20261224t');
 self.addEventListener('periodicsync', e => { if (e.tag === LMAlert.TAG) e.waitUntil(LMAlert.run(self.registration, self.registration.scope)); });
 self.addEventListener('notificationclick', e => {
   e.notification.close();

@@ -4,20 +4,8 @@
   'use strict';
   const L = window.LM, P = L.player, esc = L.esc;
   const U = (window.U6 = {});
-  const svg = (p, z) => `<svg class="i6" viewBox="0 0 24 24" ${z ? `style="width:${z}px;height:${z}px"` : ''} aria-hidden="true">${p}</svg>`;
-  U.I = {
-    home: '<path d="M4 11 12 4l8 7v8.5H4z"/>', browse: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
-    lib: '<path d="M5 4v16M10 4v16M14.5 4.6l4.6 15"/>', heart: '<path d="M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 2.6c0 5.4-7.5 10-7.5 10z"/>',
-    add: '<path d="M12 5v14M5 12h14"/>', flag: '<path d="M6 21V4M6 5h11l-2 4 2 4H6"/>', frame: '<rect x="4" y="5" width="16" height="14" rx="1.5"/><path d="m4 16 5-5 4 4 2-2 5 4"/>',
-    shuf: '<path d="M4 7h3l9 10h4M4 17h3l2.5-2.8M13.5 9.800 16 7h4M18 5l2 2-2 2M18 15l2 2-2 2"/>', down: '<path d="m6 9 6 6 6-6"/>', back: '<path d="m15 6-6 6 6 6"/>',
-    search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>', user: '<circle cx="12" cy="8.5" r="3.7"/><path d="M4.800 20c.9-3.600 3.700-5.600 7.200-5.600s6.300 2 7.200 5.600"/>',
-    bell: '<path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15zM10 20.500a2.200 2.200 0 0 0 4 0"/>', set: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
-    more: '<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="2.800"/>', share: '<path d="M12 15V4M8 7.500 12 4l4 3.500M5 13v6.500h14V13"/>', album: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.200"/>',
-    no: '<path d="M17 3v12l-4.200 6-1.300-1a3 3 0 0 1-1-2.300V15H6.300a2 2 0 0 1-2-2.400l1.200-7A2.200 2.200 0 0 1 7.700 4H17Z"/><path d="M21 15h-4V3h4z"/>', x: '<path d="m6 6 12 12M18 6 6 18"/>', next: '<path d="M4 6h12M4 12h12M4 18h8M20 9v6M17 12h6"/>',
-  };
-  U.ic = (k, z) => svg(U.I[k], z);
-  const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.2v13.600L19 12z"/></svg>';
-  const PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.500" y="5" width="3.800" height="14" rx="1"/><rect x="13.700" y="5" width="3.800" height="14" rx="1"/></svg>';
+  U.ic = L.ic;
+  const PLAY = L.ic('play'), PAUSE = L.ic('pause');
   U.PLAY = PLAY; U.PAUSE = PAUSE;
 
   /* ---------- 이름 다듬기 (화면 표시만, 데이터는 그대로) ---------- */
@@ -106,10 +94,12 @@
     if (lists.size > 60) lists.delete(lists.keys().next().value);
     return `<div class="${o.cls || 'grid6'}" data-list="${key}">${ts.map((t, i) => U.tr(t, o, i)).join('')}</div>`;
   };
-  U.tr = (t, o, i) => `<div class="tr6${P.current && P.current.id === t.id ? ' now' : ''}" data-song="${esc(t.id)}">${o.num ? `<i>${(o.from || 0) + i + 1}</i>` : ''}${o.cover === false ? '' : U.cv(t)}<div class="tx"><button type="button" class="t">${esc(U.name(t))}</button>${o.who === false ? '' : `<p>${esc(U.who(t))}</p>`}</div>${o.mid ? o.mid(t) : ''}<em>${t.dur ? L.fmt(t.dur) : ''}</em><button type="button" class="mo" data-menu="${esc(t.id)}" aria-label="${esc(U.name(t))} 더 보기" aria-haspopup="menu">${U.ic('more', 20)}</button></div>`;
-  U.heart = (t, text) => `<span class="ht6 ${text ? 'txt' : ''}" data-re="${esc(t.id)}" data-lets-title="${esc(U.name(t))}" data-lets-tags="${esc(L.trackTags(t).join(','))}" data-lm-skip><button type="button" class="${text ? 'bt6' : ''}" data-re-val="1" aria-pressed="false" aria-label="좋아요">${U.ic('heart', 20)}${text ? '<span>좋아요</span>' : ''}</button></span>`;
+  U.tr = (t, o, i) => `<div class="tr6${P.current && P.current.id === t.id ? ' now' : ''}" data-song="${esc(t.id)}">${o.grip ? `<button type="button" class="grip6" aria-label="끌어서 순서 바꾸기, 위아래 화살표 키로도 옮길 수 있습니다" title="끌어서 순서 바꾸기">${U.ic('grip', 20)}</button>` : ''}${o.num ? `<i>${(o.from || 0) + i + 1}</i>` : ''}${o.cover === false ? '' : U.cv(t)}<div class="tx"><button type="button" class="t">${esc(U.name(t))}</button>${o.who === false ? '' : `<p>${esc(U.who(t))}</p>`}</div>${o.mid ? o.mid(t) : ''}<em>${t.dur ? L.fmt(t.dur) : ''}</em><button type="button" class="mo" data-menu="${esc(t.id)}" aria-label="${esc(U.name(t))} 더 보기" aria-haspopup="menu">${U.ic('more', 20)}</button></div>`;
+  U.heart = (t, text) => `<span class="ht6 ${text ? 'txt' : ''}" data-re="${esc(t.id)}" data-lets-title="${esc(U.name(t))}" data-lets-tags="${esc(L.trackTags(t).join(','))}"><button type="button" class="${text ? 'bt6' : ''}" data-re-val="1" aria-pressed="false" aria-label="좋아요" title="좋아요">${U.ic('heart', text ? 20 : 0)}${text ? '<span>좋아요</span>' : ''}</button></span>`;
   U.repaint = (root) => { if (window.LetsAuth) window.LetsAuth.repaint(root || document); };
   U.top = (html) => { const e = document.getElementById('top6'); if (e) { e.innerHTML = html || ''; if (window.LDSHScroll && window.LDSHScroll.scan) window.LDSHScroll.scan(e); } };
+  /* 하위 화면 머리: 한 단계 위로 가는 단추. 뎁스가 있는 화면은 모두 이것을 쓴다 */
+  U.back = (text, href) => U.top(`<a class="back6" href="${href}">${U.ic('back')}<span>${esc(text)}</span></a>`);
   U.h1 = (t) => `<h1 class="t6">${t}</h1>`;
   U.chips = (list, on) => `<div class="chips6" role="navigation" aria-label="종류">${list.map(([k, n, href]) => (href ? `<a href="${href}" ${k === on ? 'class="on" aria-current="page"' : ''}>${n}</a>` : `<button type="button" data-chip="${k}" ${k === on ? 'class="on" aria-pressed="true"' : 'aria-pressed="false"'}>${n}</button>`)).join('')}</div>`;
   U.KINDS = [['', '전체', 'index.html'], ['indie', '인디', 'index.html?c=indie'], ['ai', 'AI 음악', 'index.html?c=ai'], ['classic', '클래식', 'index.html?c=classic'], ['old', '옛 음악', 'index.html?c=old']];
@@ -122,19 +112,19 @@
   U.playIds = (ids, start) => { ids = ids.filter((id) => L.byId[id]); if (!ids.length) { L.toast('재생할 곡이 없습니다'); return; } P.play(start || ids[0], ids); };
 
   /* ---------- 연도 눈금 ---------- */
-  const PX = 18, Y0 = 1890, Y1 = 1950;
-  U.dialHtml = function (years, y, px) {
-    const w = px || PX, has = new Set(years);
+  const PX = 18;
+  U.dialHtml = function (years, y, o) {               // o: {from, to, label, px} — 연도 말고도 숫자를 끌어서 고르는 곳에 함께 쓴다
+    o = o || {}; const w = o.px || PX, has = new Set(years), Y0 = o.from || 1890, Y1 = o.to || 1950;
     let s = '';
     for (let v = Y0; v <= Y1; v++) {
       const x = (v - Y0) * w, ten = v % 10 === 0, five = v % 5 === 0, dim = has.has(v) ? '' : ' off';
       s += `<i class="${ten ? 'x' : five ? 'v' : ''}${dim}" style="left:${x}px"></i>`;
-      if (ten && v >= 1900 && v < Y1) s += `<b class="${dim}" style="left:${x}px">${v}</b>`;
+      if (ten && v > Y0 && v < Y1) s += `<b class="${dim}" style="left:${x}px">${v}</b>`;
     }
-    return `<div class="dial6" role="slider" tabindex="0" aria-label="연도 고르기" aria-valuemin="${years[0]}" aria-valuemax="${years[years.length - 1]}" aria-valuenow="${y}" data-px="${w}"><div class="st">${s}</div><u></u></div>`;
+    return `<div class="dial6" role="slider" tabindex="0" aria-label="${o.label || '연도 고르기'}" aria-valuemin="${years[0]}" aria-valuemax="${years[years.length - 1]}" aria-valuenow="${y}" data-px="${w}" data-from="${Y0}"><div class="st">${s}</div><u></u></div>`;
   };
   U.bindDial = function (el, years, y, on) {
-    const px = +el.dataset.px, st = el.querySelector('.st'), min = years[0], max = years[years.length - 1];
+    const px = +el.dataset.px, Y0 = +el.dataset.from, st = el.querySelector('.st'), min = years[0], max = years[years.length - 1];
     let cur = y, drag = null;
     const put = (v, ease) => { st.style.transition = ease ? '' : 'none'; st.style.transform = `translateX(${-(v - Y0) * px}px)`; };
     const near = (v) => years.reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a));
@@ -237,7 +227,61 @@
   U.mosaic = (ts) => { const s = new Set(), f = ts.filter((t) => { const k = t.img || t.id; if (s.has(k)) return false; s.add(k); return true; }); return f.length > 3 ? `<div class="mo6">${f.slice(0, 4).map((t) => U.cv(t)).join('')}</div>` : f.length ? U.cv(f[0]) : `<div class="mo6 none">${U.ic('lib')}</div>`; };
   U.theme = (p) => { const ts = L.playlistDay(p); if (!ts.length) return ''; const f = ts.find((t) => L.covers[L.identOf(t)]) || ts[0]; return `<div class="thc" style="${U.toneStyle((L.home && L.home.tones[L.identOf(f)]) || [L.playlists.indexOf(p) * 30, 24])}">${U.cv(f)}<a href="playlists.html?pl=${p.id}">${esc(p.name)}<small>${esc(p.desc)}</small></a>${U.pbtn(`data-theme="${p.id}"`, 44, p.name + ' 재생')}</div>`; };
   U.mine = (m) => `<div class="ab6"><a class="pic" href="playlists.html?my=${encodeURIComponent(m.id)}" aria-label="${esc(m.name)}">${U.mosaic(m.items.map((id) => L.byId[id]).filter(Boolean))}</a><a class="n" href="playlists.html?my=${encodeURIComponent(m.id)}">${esc(m.name)}</a><p>${m.items.length}곡</p></div>`;
-  U.saveList = (name, ids) => { const m = L.localPl.create(name, ids); L.toast(m ? `보관함에 ‘${name}’ 목록을 만들었습니다` : '목록을 만들지 못했습니다'); };
+  /* ---------- 끌기 ---------- */
+  /* 좌우로 끌어 넘기기: 표지처럼 '한 장씩' 넘기는 곳. go(1) 다음 · go(-1) 이전 */
+  U.swipe = function (el, go) {
+    let d = null;
+    el.addEventListener('pointerdown', (e) => { if (e.button) return; d = { x: e.clientX, y: e.clientY, dx: 0, on: false }; });
+    el.addEventListener('pointermove', (e) => {
+      if (!d) return; d.dx = e.clientX - d.x;
+      if (!d.on) { if (Math.abs(e.clientY - d.y) > 14 && Math.abs(d.dx) < 14) { d = null; return; } if (Math.abs(d.dx) < 8) return; d.on = true; try { el.setPointerCapture(e.pointerId); } catch (x) { /* 무시 */ } el.classList.add('drag6'); }
+      el.style.transform = `translateX(${d.dx * .8}px) rotate(${d.dx * .018}deg)`;
+    });
+    const up = (e) => {
+      if (!d) return; const k = d; d = null; if (!k.on) return;
+      el.classList.remove('drag6'); el._drag = performance.now();
+      const pass = e.type === 'pointerup' && Math.abs(k.dx) > Math.min(110, el.offsetWidth * .28), dir = k.dx < 0 ? 1 : -1;
+      if (!pass) { el.style.transform = ''; return; }
+      const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+      if (calm) { el.style.transform = ''; go(dir); return; }
+      el.animate([{ transform: el.style.transform, opacity: 1 }, { transform: `translateX(${-dir * el.offsetWidth * .9}px) rotate(${-dir * 7}deg)`, opacity: 0 }], { duration: 170, easing: 'ease-in' }).onfinish = () => {
+        el.style.transform = ''; go(dir); el.animate([{ transform: `translateX(${dir * 70}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.2,.8,.3,1)' });
+      };
+    };
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('dragstart', (e) => e.preventDefault());
+  };
+  /* 띠를 따라 끌며 고르기: 손을 떼면 그 자리 링크로 간다(색 띠) */
+  U.dragPick = function (el) {
+    let d = null; const as = [...el.children], at = (e) => { const r = el.getBoundingClientRect(); return as[Math.max(0, Math.min(as.length - 1, Math.floor((e.clientX - r.left) / r.width * as.length)))]; };
+    const mark = (a) => as.forEach((x) => x.classList.toggle('pick', x === a));
+    el.addEventListener('pointerdown', (e) => { if (!e.button) d = { x: e.clientX, on: false }; });
+    el.addEventListener('pointermove', (e) => { if (!d) return; if (!d.on) { if (Math.abs(e.clientX - d.x) < 8) return; d.on = true; try { el.setPointerCapture(e.pointerId); } catch (x) { /* 무시 */ } } mark(at(e)); });
+    el.addEventListener('pointerup', (e) => { if (!d) return; const on = d.on; d = null; if (!on) return; el._drag = performance.now(); const a = at(e); mark(null); L.router.go('explore', a.getAttribute('href'), true); });
+    el.addEventListener('pointercancel', () => { d = null; mark(null); });
+    el.addEventListener('click', (e) => { if (performance.now() - (el._drag || -999) < 350) { e.preventDefault(); e.stopPropagation(); } }, true);
+    el.addEventListener('dragstart', (e) => e.preventDefault());
+  };
+
+  /* ---------- 내 플레이리스트: 이 기기(local:…)와 계정(s:번호)을 같은 모양으로 ---------- */
+  const SA = () => (window.LetsAuth && window.LetsAuth.token && window.LetsAuth.myPlaylists ? window.LetsAuth : null);
+  U.pls = {
+    async list() {
+      const A = SA(), mine = L.localPl.list().filter((x) => x.items.length || x.id !== 'local:default');
+      if (!A) return mine;
+      const sv = await A.myPlaylists(true).catch(() => []), full = await Promise.all(sv.slice(0, 24).map((p) => (p.count ? A.playlistItems(p.id).then((r) => r.items || []).catch(() => []) : [])));
+      return sv.map((p, i) => ({ id: 's:' + p.id, name: p.name, items: full[i] || [], count: p.count })).concat(mine);
+    },
+    async get(id) { if (!/^s:/.test(id)) return L.localPl.get(id); const A = SA(); if (!A) return null; const r = await A.playlistItems(id.slice(2)); return { id, name: (r.playlist && r.playlist.name) || '플레이리스트', items: r.items || [] }; },
+    async create(name, ids) { const A = SA(); if (!A) return L.localPl.create(name, ids || []); const p = await A.createPlaylist(name); if (ids && ids.length) await A.setPlaylistItems(p.id, ids.slice(0, L.MAX_Q)); return { id: 's:' + p.id, name }; },
+    rename: (id, n) => (/^s:/.test(id) ? SA().renamePlaylist(id.slice(2), n) : L.localPl.rename(id, n)),
+    remove: (id) => (/^s:/.test(id) ? SA().deletePlaylist(id.slice(2)) : L.localPl.remove(id)),
+    drop: (id, t) => (/^s:/.test(id) ? SA().removeFromPlaylist(id.slice(2), t) : L.localPl.removeTrack(id, t)),
+    order: (id, ids) => (/^s:/.test(id) ? SA().setPlaylistItems(id.slice(2), ids) : L.localPl.setItems(id, ids)),
+    frame: (id) => (/^s:/.test(id) ? 'mypl:' + id.slice(2) : id === 'local:default' ? 'mine' : id),
+    src: (id, name) => ({ id: /^s:/.test(id) ? id.slice(2) : id, name }),
+  };
+  document.addEventListener('lets:open-playlists', (e) => { const id = e.detail && e.detail.id; if (id) L.openAddToPlaylist(id); else L.router.go('me', 'me.html?t=pl', true); });
+  U.saveList = async (name, ids) => { const m = await U.pls.create(name, ids).catch(() => null); L.toast(m ? `보관함에 ‘${name}’ 목록을 만들었습니다` : '목록을 만들지 못했습니다'); };
 
   /* ---------- 앨범 히어로 ---------- */
   U.albumHero = function (k, o) {
@@ -289,7 +333,6 @@
       { icon: 'album', text: '재생 화면 보기', href: L.trackHref(t) },
       many && { icon: 'browse', text: '앨범 보기', href: U.alHref(k) },
       { icon: 'share', text: '공유하기', run: () => L.share(L.trackShare(t)) },
-      { icon: 'no', text: v === -1 ? '싫어요 취소' : '싫어요', run: async () => { const r = await U.setPref(t, -1); if (r === -1) L.toast('추천에서 뺐습니다'); } },
       { icon: 'flag', text: '신고하기', run: () => L.openReport(id) },
     ]);
   };
@@ -308,7 +351,7 @@
     const th = T.closest('[data-theme]');
     if (th) { const p = L.playlistById(th.dataset.theme); if (p) U.playIds(L.playlistDay(p).map((t) => t.id)); return; }
     const s = T.closest('[data-song]');
-    if (s && !T.closest('a[href],[data-re],[data-lm-skip]')) {
+    if (s && !T.closest('a[href],[data-re]')) {
       const id = s.dataset.song; if (P.current && P.current.id === id) { P.toggle(); return; }
       const box = s.closest('[data-list]'), li = box && lists.get(box.dataset.list);
       P.play(id, li && li.ids.includes(id) ? li.ids.filter((x) => L.byId[x]) : [id]);

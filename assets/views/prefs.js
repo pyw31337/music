@@ -1,296 +1,54 @@
+/* 좋아요 정리 (보관함 › 좋아요 정리) — 여러 곡을 골라 한꺼번에 뺀다. 뺀 뒤에는 되돌릴 수 있다 */
 (function () {
-  const $ = LMS.$;
-  const L = window.LM;
-  const toast = L.toast;
-  let tab = /pls|mypl/.test(location.hash) ? 'pls' : 'prefs';
-  let prefTab = 'up'; /* 선호/비선호 2단 탭 */
-  const selectedPrefs = new Set();
-  let undoTimer = null;
-  let views = null;       // 최근 본은 탭을 열 때 받는다
-  let viewsLoading = false;
-
-  const esc = (s) => (window.LetsAuth && window.LetsAuth.esc ? window.LetsAuth.esc(s) : L.esc(s));
-  const A = () => window.LetsAuth;
-
-  function trackOf(id) { return (L.byId && L.byId[id]) || null; }
-  function titleOf(id, meta) {
-    const t = trackOf(id);
-    return (t && (t.titleKo || t.title)) || (meta && (meta.title || meta.item_title)) || id;
+  const U = window.U6, L = LM, esc = L.esc, root = LMS.byId('v6'), $ = LMS.$;
+  if (/pls|mypl/.test(location.hash)) { L.router.go('me', 'me.html?t=pl', false); return; }   // 예전 주소
+  const sel = new Set(); let q = '', sort = 'new', shown = 100, undo = [], busy = false;
+  const SORT = { new: '최근에 누른 순', name: '이름순', who: '아티스트순' };
+  U.back('보관함', 'me.html');
+  root.innerHTML = `<h1 class="t6 pt6">좋아요 정리</h1><p class="sub6">빼고 싶은 곡을 골라 한꺼번에 정리합니다.</p>
+    <div class="ft6"><label class="s6 q6f">${U.ic('search', 20)}<input type="search" placeholder="좋아요한 곡에서 찾기" aria-label="좋아요한 곡에서 찾기" data-lds-native></label>
+      <select data-lds-native aria-label="정렬">${Object.keys(SORT).map((k) => `<option value="${k}">${SORT[k]}</option>`).join('')}</select><span class="n"></span></div>
+    <div id="lkb"></div><div class="pk6" hidden><b></b><button type="button" class="bt6" data-none><span>선택 풀기</span></button><button type="button" class="bt6 solid" data-rm><span>빼기</span></button></div>`;
+  const box = $('#lkb');
+  const all = () => U.likedIds(1).map((id) => L.byId[id]).filter(Boolean);
+  function rows() {
+    const k = q.toLowerCase().replace(/\s/g, ''); let a = all();
+    if (k) a = a.filter((t) => (U.name(t) + U.who(t) + (t.album || '')).toLowerCase().replace(/\s/g, '').includes(k));
+    if (sort !== 'new') { const f = sort === 'name' ? U.name : U.who; a.sort((x, y) => f(x).localeCompare(f(y), 'ko')); }
+    return a;
   }
-  function subOf(id, meta) {
-    const t = trackOf(id);
-    if (t) return [t.composerKo || t.composer || t.artist, t.genreKo, t.year || t.era].filter(Boolean).join(' · ');
-    return (meta && (meta.subtitle || '')) || '';
+  function bar() {
+    const p = $('.pk6'); if (!p) return; p.hidden = !sel.size; p.querySelector('b').textContent = sel.size + '곡 고름';
+    const a = $('[data-all]'), r = rows(); if (a) { const on = r.length > 0 && r.every((t) => sel.has(t.id)); a.setAttribute('aria-pressed', String(on)); a.querySelector('span').textContent = on ? '모두 풀기' : '모두 고르기'; }
   }
-  function coverOf(id, meta) {
-    const t = trackOf(id);
-    if (t) return `<span class="me-art" data-tid="${esc(t.id)}">${L.cover(t)}</span>`;
-    const img = meta && (meta.image_url || meta.image);
-    return `<span class="me-art">${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-lds-blur>` : ''}</span>`;
+  function draw() {
+    if (!LMS.alive()) return;
+    const a = rows(), n = all().length; [...sel].forEach((id) => { if (!a.some((t) => t.id === id)) sel.delete(id); });
+    $('.ft6').hidden = !n; $('.ft6 .n').textContent = n ? L.nf(a.length) + '곡' : '';
+    box.innerHTML = (undo.length ? `<div class="gst6"><span>${undo.length}곡을 좋아요에서 뺐습니다.</span><button type="button" class="bt6" data-undo><span>되돌리기</span></button></div>` : '')
+      + (!n ? U.empty('좋아요한 곡이 없습니다', '곡 옆의 하트를 누르면 여기에 모입니다.', '<a class="bt6 solid" href="explore.html">음악 둘러보기</a>')
+        : !a.length ? U.empty('맞는 곡이 없습니다', '다른 낱말로 찾아보세요.')
+          : `<div class="act6" style="margin:0 0 10px">${U.btn('data-all', 'check', '모두 고르기')}</div><div class="ck6 line6">${a.slice(0, shown).map((t) => `<label class="tr6"><input type="checkbox" data-lds-native value="${esc(t.id)}" ${sel.has(t.id) ? 'checked' : ''} aria-label="${esc(U.name(t))} 고르기">${U.cv(t)}<div class="tx"><b class="t">${esc(U.name(t))}</b><p>${esc(U.who(t))}</p></div><em>${t.dur ? L.fmt(t.dur) : ''}</em></label>`).join('')}</div>`
+            + (a.length > shown ? '<div class="more6"><button type="button" class="bt6" data-more><span>더 보기</span></button></div>' : ''));
+    bar();
   }
-  function hrefOf(id, meta) {
-    const t = trackOf(id);
-    if (t) return L.trackHref(t);
-    return (meta && meta.target_url) || ('player.html?id=' + encodeURIComponent(id));
+  async function flip(ids) {                        // 좋아요는 누를 때마다 켜짐/꺼짐이 바뀐다
+    busy = true; let bad = 0;
+    for (let i = 0; i < ids.length; i += 6) await Promise.all(ids.slice(i, i + 6).map(async (id) => { const t = L.byId[id]; if (t && (await U.setPref(t, 1)) == null) bad++; }));
+    busy = false; if (bad) L.toast(bad + '곡은 바꾸지 못했습니다. 잠시 후 다시 시도해 주세요'); return !bad;
   }
-
-  const THUMB = (d) => '<svg class="lauth-i me-th" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
-  const TUP = THUMB('<path d="M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.400a4.2 4.2 0 0 1 7.5 2.600c0 5.400-7.500 10-7.500 10z"/>');
-  const TDN = THUMB('<path d="M17 3v12l-4.2 6-1.3-1a3 3 0 0 1-1-2.3V15H6.3a2 2 0 0 1-2-2.4l1.2-7A2.2 2.2 0 0 1 7.7 4H17Z"/><path d="M21 15h-4V3h4z"/>');
-  /* ---- 취향 내역(따봉 아이콘 — 메인 화면과 같은 SVG) ---- */
-  function prefList() {
-    const a = A();
-    const prefs = (a && a.prefs) || {};
-    const out = [];
-    Object.keys(prefs).forEach((k) => {
-      if (k.indexOf('music:') !== 0) return;
-      const r = prefs[k];
-      const id = k.slice(6);
-      const v = r && typeof r === 'object' ? r.value : r;
-      if (v !== 1 && v !== -1) return;
-      out.push({ id, value: v, tags: (r && r.tags) || [], meta: (r && r.meta) || {} });
-    });
-    out.sort((x, y) => {
-      const ax = (x.meta && (x.meta.updated_at || x.meta.created_at)) || '';
-      const ay = (y.meta && (y.meta.updated_at || y.meta.created_at)) || '';
-      return ay.localeCompare(ax);
-    });
-    return out;
-  }
-
-  function tasteSummaryHtml() {
-    const a = A();
-    if (!a || !a.localTaste) return '';
-    const t = a.localTaste('music');
-    const pos = (t.tags || []).filter((x) => x.score > 0).slice(0, 10);
-    const neg = (t.tags || []).filter((x) => x.score < 0).sort((x, y) => x.score - y.score).slice(0, 8);
-    if (!pos.length && !neg.length) return '';
-    const max = pos.length ? pos[0].score : 1;
-    const bar = (x) => `<div class="me-tbar"><span class="k">${esc(x.tag)}</span><span class="track"><i style="width:${Math.max(6, Math.round((x.score / Math.max(0.001, Math.max(max, Math.abs(neg.length ? neg[0].score : 1)))) * 100))}%"></i></span><span class="v num">${x.score > 0 ? '+' : ''}${Math.round(x.score * 10) / 10}</span></div>`;
-    return `<section class="me-taste">
-      <div class="me-taste-h">
-        <b>내 취향 프로필</b>
-        <span>${TUP} ${t.up || 0}곡 · ${TDN} ${t.down || 0}곡의 장르·템포·보컬·BPM·시대·악기·키워드 가중치입니다.</span>
-      </div>
-      ${pos.length ? `<div class="me-tbars">${pos.map(bar).join('')}</div>` : ''}
-      ${neg.length ? `<div class="me-tneg"><b>덜 보여 줄 결</b>${neg.map((x) => `<em>${esc(x.tag)}</em>`).join('')}</div>` : ''}
-    </section>`;
-  }
-
-  function prefsPane() {
-    const list = prefList();
-    const cnt = $('[data-metab="prefs"] .num');
-    if (cnt) cnt.textContent = list.length ? String(list.length) : '';
-    if (!list.length) {
-      return '<div class="me-empty"><b>아직 취향을 표시한 곡이 없습니다</b><p>곡 카드나 플레이어에서 <b> ' + TUP + '  좋아요 ·  ' + TDN + '  싫어요</b>를 누르면 여기에 모입니다. 곡의 장르·템포·보컬·BPM·시대 정보가 취향 프로필에 학습됩니다.</p><a class="tbtn" href="explore.html">곡 둘러보기</a></div>';
-    }
-    const upList = list.filter((x) => x.value === 1);
-    const downList = list.filter((x) => x.value === -1);
-    const shown = prefTab === 'down' ? downList : upList;
-    Array.from(selectedPrefs).forEach((id) => { if (!shown.some((x) => x.id === id)) selectedPrefs.delete(id); });
-    const tabs = '<div class="me-preftabs" role="tablist" aria-label="좋아요·싫어요 구분">' +
-      '<button type="button" role="tab" data-me-preftab="up" aria-selected="' + (prefTab === 'up') + '"> ' + TUP + '  좋아요 ' + upList.length + '곡</button>' +
-      '<button type="button" role="tab" data-me-preftab="down" aria-selected="' + (prefTab === 'down') + '"> ' + TDN + '  싫어요 ' + downList.length + '곡</button></div>';
-    const allOn = shown.length > 0 && shown.every((x) => selectedPrefs.has(x.id));
-    const bulk = '<div class="me-bulkbar"><label><input type="checkbox" class="me-check" data-me-check-all ' + (allOn ? 'checked' : '') + ' aria-label="현재 탭 전체 선택"> 전체 선택</label><span data-me-selcount>' + selectedPrefs.size + '곡 선택</span><span class="sp"></span>' +
-      '<button type="button" data-me-bulk="1" ' + (selectedPrefs.size ? '' : 'disabled') + '> ' + TUP + '  좋아요로</button>' +
-      '<button type="button" data-me-bulk="-1" ' + (selectedPrefs.size ? '' : 'disabled') + '> ' + TDN + '  싫어요로</button>' +
-      '<button type="button" data-me-bulk="0" ' + (selectedPrefs.size ? '' : 'disabled') + '>해제</button></div>';
-    if (!shown.length) return tasteSummaryHtml() + tabs + bulk + '<div class="me-empty"><b>' + (prefTab === 'down' ? '싫어요로 표시한 곡이 없습니다' : '좋아요로 표시한 곡이 없습니다') + '</b><p>다른 탭에서 곡을 골라 일괄로 옮길 수 있습니다.</p></div>';
-    const rows = shown.map((x) => {
-      const val = x.value;
-      const tags = (x.tags && x.tags.length ? x.tags : (trackOf(x.id) ? L.trackTags(trackOf(x.id)) : [])).slice(0, 8);
-      return '<li class="me-row" data-pref-id="' + esc(x.id) + '">' +
-        '<input type="checkbox" class="me-check" data-me-check="' + esc(x.id) + '" ' + (selectedPrefs.has(x.id) ? 'checked' : '') + ' aria-label="' + esc(titleOf(x.id, x.meta)) + ' 선택">' +
-        '<a class="me-link" href="' + esc(hrefOf(x.id, x.meta)) + '">' + coverOf(x.id, x.meta) +
-          '<span class="me-tx">' +
-            '<span class="me-k ' + (val === 1 ? 'up' : 'down') + '">' + (val === 1 ? '' + TUP + ' 좋아요' : ' ' + TDN + '  싫어요') + '</span>' +
-            '<b>' + esc(titleOf(x.id, x.meta)) + '</b>' +
-            '<span class="me-sub">' + esc(subOf(x.id, x.meta)) + '</span>' +
-            '<span class="me-tags">' + tags.map((tg) => '<em>' + esc(tg) + '</em>').join('') + '</span>' +
-          '</span></a>' +
-        '<div class="me-prefctl" role="group" aria-label="취향 변경">' +
-          '<button type="button" class="me-pb up ' + (val === 1 ? 'on' : '') + '" data-mepref="' + esc(x.id) + '" data-meval="1" aria-pressed="' + (val === 1) + '" title="좋아요로 바꾸기"> ' + TUP + ' </button>' +
-          '<button type="button" class="me-pb down ' + (val === -1 ? 'on' : '') + '" data-mepref="' + esc(x.id) + '" data-meval="-1" aria-pressed="' + (val === -1) + '" title="싫어요로 바꾸기"> ' + TDN + ' </button>' +
-          '<button type="button" class="me-pb clear" data-mepref="' + esc(x.id) + '" data-meval="0" title="취향 표시 해제">해제</button>' +
-        '</div></li>';
-    }).join('');
-    return tasteSummaryHtml() + tabs + bulk + '<ul class="me-list">' + rows + '</ul>';
-  }
-
-  /* ---- 좋아요(♥) ---- */
-  function likesList() {
-    const a = A();
-    const likes = (a && a.likes) || {};
-    const out = [];
-    Object.keys(likes).forEach((k) => {
-      if (k.indexOf('music:') !== 0) return;
-      const id = k.slice(6);
-      if (!L.byId[id] && !(L.featured || []).some((t) => t.id === id)) { /* 메타만 있어도 보여 준다 */ }
-      out.push({ id, meta: likes[k] || {} });
-    });
-    return out;
-  }
-  function likesPane() {
-    const list = likesList();
-    const cnt = $('[data-metab="likes"] .num');
-    if (cnt) cnt.textContent = list.length ? String(list.length) : '';
-    if (!list.length) {
-      return `<div class="me-empty"><b>좋아요한 곡이 없습니다</b>
-        <p>곡의 <b>♥ 하트</b>를 누르면 이 노래를 내 보관함(좋아요)에 저장합니다. 좋아요한 곡으로는 메인 화면의 <b>♥ 좋아요 믹스</b>가 만들어집니다.</p>
-        <a class="tbtn" href="explore.html">곡 둘러보기</a></div>`;
-    }
-    const rows = list.map((x) => `<li class="me-row" data-like-id="${esc(x.id)}">
-      <a class="me-link" href="${esc(hrefOf(x.id, x.meta))}">${coverOf(x.id, x.meta)}
-        <span class="me-tx">
-          <span class="me-k like">♥ 좋아요</span>
-          <b>${esc(titleOf(x.id, x.meta))}</b>
-          <span class="me-sub">${esc(subOf(x.id, x.meta))}</span>
-        </span>
-      </a>
-      <div class="me-prefctl">
-        <button type="button" class="me-pb clear" data-melike-off="${esc(x.id)}" title="좋아요 빼기">♥ 빼기</button>
-      </div>
-    </li>`).join('');
-    return `<ul class="me-list">${rows}</ul>`;
-  }
-
-  async function viewsPane() {
-    const a = A();
-    if (!views && !viewsLoading) {
-      viewsLoading = true;
-      try { views = await a.myViews({ limit: 60 }); } catch (e) { views = []; }
-      viewsLoading = false;
-    }
-    if (!views) return `<p class="tskel">최근 본 기록을 불러오는 중…</p>`;
-    if (!views.length) return `<div class="me-empty"><b>최근 본 기록이 없습니다</b><p>곡 화면을 열면 여기에 자동으로 쌓입니다.</p></div>`;
-    const rows = views.map((x) => `<li class="me-row">
-      <a class="me-link" href="${esc(x.target_url || (x.item ? 'player.html?id=' + encodeURIComponent(x.item) : '#'))}">
-        ${coverOf(x.item, x)}
-        <span class="me-tx"><b>${esc(x.title || x.item_title || x.item || '곡')}</b><span class="me-sub">${esc(x.subtitle || '')}</span></span>
-      </a></li>`).join('');
-    return `<ul class="me-list">${rows}</ul>`;
-  }
-
-  function guestView() {
-    return `<div class="me-empty me-guest">
-      <b>로그인하면 마이페이지가 열립니다</b>
-      <p>로그인하면 기기 간에 ${TUP} 좋아요·${TDN} 싫어요와 최근 본 기록을 동기화할 수 있습니다.</p>
-      <button type="button" class="tbtn" data-lauth="login">로그인 · 회원가입</button>
-    </div>`;
-  }
-
-  function render() {
-    const root = $('#meRoot');
-    if (!root) return;
-    const a = A();
-    if (!a) { root.innerHTML = guestView(); return; }
-    if (tab === 'views' && !a.token) { root.innerHTML = guestView(); return; }
-    let html;
-    if (tab === 'pls') {
-      if (!document.getElementById('mypl')) { root.innerHTML = '<section class="mypl-sec" id="mypl"></section>'; if (window.LetsPlaylists) window.LetsPlaylists.render(); }
-      return;
-    }
-    if (tab === 'views') html = viewsPane();
-    else html = prefsPane();
-    root.innerHTML = html;
-  }
-
-  function paintTabs() {
-    LMS.$$('[data-metab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.metab === tab)));
-  }
-
-  function metaFor(id) {
-    const a = A(); const t = trackOf(id); const prevMeta = (a && a.prefFor(id)) || {};
-    return { title: titleOf(id, prevMeta), subtitle: subOf(id, prevMeta), tags: t ? L.trackTags(t) : (prevMeta.tags || []), url: hrefOf(id, prevMeta), image: (t && t.img) || prevMeta.image_url || '', target_url: hrefOf(id, prevMeta), image_url: (t && t.img) || prevMeta.image_url || '' };
-  }
-  async function setAbsolute(id, target) {
-    const a = A(); if (!a) return null;
-    const cur = a.prefValue(id); if (cur === target) return cur;
-    return target === 0 ? a.setPref(id, cur, metaFor(id)) : a.setPref(id, target, metaFor(id));
-  }
-  function showUndoToast(msg, prev) {
-    const old = document.querySelector('.me-undo-toast'); if (old) old.remove();
-    if (undoTimer) { clearInterval(undoTimer); undoTimer = null; }
-    const el = document.createElement('div'); el.className = 'me-undo-toast'; el.setAttribute('role', 'status');
-    el.innerHTML = '<span class="msg"></span><span class="cnt">10초</span><button type="button">되돌리기</button><span class="bar"><i style="width:100%"></i></span>';
-    el.querySelector('.msg').textContent = msg;
-    document.body.appendChild(el);
-    let left = 10;
-    const cnt = el.querySelector('.cnt'); const bar = el.querySelector('.bar i');
-    undoTimer = setInterval(() => { left -= 1; if (left <= 0) { clearInterval(undoTimer); undoTimer = null; el.remove(); return; } cnt.textContent = left + '초'; bar.style.width = (left * 10) + '%'; }, 1000);
-    el.querySelector('button').addEventListener('click', async () => {
-      if (undoTimer) { clearInterval(undoTimer); undoTimer = null; } el.remove();
-      for (const p of prev) await setAbsolute(p.id, p.from);
-      selectedPrefs.clear(); render(); if (L.toast) L.toast('되돌렸습니다');
-    });
-  }
-  async function applyPrefs(ids, target, label) {
-    const a = A(); if (!a || !ids.length) return;
-    const prev = ids.map((id) => ({ id, from: a.prefValue(id) })).filter((p) => p.from !== target);
-    if (!prev.length) { if (L.toast) L.toast('이미 그 상태입니다'); return; }
-    for (const p of prev) await setAbsolute(p.id, target);
-    selectedPrefs.clear(); render();
-    showUndoToast(label + ' · ' + prev.length + '곡', prev);
-  }
-  function paintBulk() {
-    const c = document.querySelector('[data-me-selcount]'); if (c) c.textContent = selectedPrefs.size + '곡 선택';
-    document.querySelectorAll('[data-me-bulk]').forEach((b) => { b.disabled = !selectedPrefs.size; });
-    const boxes = Array.from(document.querySelectorAll('[data-me-check]'));
-    const all = document.querySelector('[data-me-check-all]'); if (all) all.checked = boxes.length > 0 && boxes.every((b) => b.checked);
-  }
-  async function changePref(id, value) {
-    await applyPrefs([id], value, value === 1 ? '좋아요로 바꿨습니다' : value === -1 ? '싫어요로 바꿨습니다' : '취향 표시를 해제했습니다');
-  }
-
-  LMS.onDoc('change', (e) => {
-    const all = e.target.closest && e.target.closest('[data-me-check-all]');
-    if (all) { document.querySelectorAll('[data-me-check]').forEach((b) => { b.checked = all.checked; if (all.checked) selectedPrefs.add(b.dataset.meCheck); else selectedPrefs.delete(b.dataset.meCheck); }); paintBulk(); return; }
-    const box = e.target.closest && e.target.closest('[data-me-check]');
-    if (box) { if (box.checked) selectedPrefs.add(box.dataset.meCheck); else selectedPrefs.delete(box.dataset.meCheck); paintBulk(); }
+  root.addEventListener('change', (e) => {
+    if (e.target.matches('.ck6 input')) { if (e.target.checked) sel.add(e.target.value); else sel.delete(e.target.value); bar(); } else if (e.target.matches('select')) { sort = e.target.value; draw(); }
   });
-  LMS.onDoc('click', (e) => {
-    const tabBtn = e.target.closest && e.target.closest('[data-metab]');
-    if (tabBtn) {
-      tab = tabBtn.dataset.metab;
-      paintTabs();
-      render();
-      if (tab === 'views' && !views && !viewsLoading) { viewsPane().then(() => { if (LMS.alive() && tab === 'views') render(); }); }
-      return;
-    }
-    const preftabBtn = e.target.closest && e.target.closest('[data-me-preftab]');
-    if (preftabBtn) { prefTab = preftabBtn.dataset.mePreftab; selectedPrefs.clear(); render(); return; }
-    const bulkBtn = e.target.closest && e.target.closest('[data-me-bulk]');
-    if (bulkBtn) { const v = Number(bulkBtn.dataset.meBulk); applyPrefs(Array.from(selectedPrefs), v, v === 1 ? '좋아요로 바꿨습니다' : v === -1 ? '싫어요로 바꿨습니다' : '취향 표시를 해제했습니다'); return; }
-    const pb = e.target.closest && e.target.closest('[data-mepref]');
-    if (pb) {
-      e.preventDefault();
-      e.stopPropagation();
-      changePref(pb.dataset.mepref, Number(pb.dataset.meval));
-      return;
-    }
-    const lb = e.target.closest && e.target.closest('[data-melike-off]');
-    if (lb) {
-      e.preventDefault();
-      e.stopPropagation();
-      const a = A();
-      if (!a) return;
-      a.setLike(lb.dataset.melikeOff, false).then((on) => {
-        if (on === false) { if (L.toast) L.toast('좋아요를 뺐습니다'); render(); }
-      });
-    }
+  root.addEventListener('input', (e) => { if (e.target.matches('.q6f input')) { q = e.target.value; shown = 100; draw(); } });
+  root.addEventListener('click', async (e) => {
+    const b = e.target.closest('button'); if (!b || busy) return;
+    if (b.hasAttribute('data-all')) { const r = rows(), on = r.every((t) => sel.has(t.id)); r.forEach((t) => (on ? sel.delete(t.id) : sel.add(t.id))); draw(); }
+    else if (b.hasAttribute('data-none')) { sel.clear(); draw(); } else if (b.hasAttribute('data-more')) { shown += 100; draw(); }
+    else if (b.hasAttribute('data-rm')) { const ids = [...sel]; b.disabled = true; await flip(ids); sel.clear(); const left = new Set(U.likedIds(1)); undo = ids.filter((id) => !left.has(id)); if (LMS.alive()) { b.disabled = false; draw(); window.scrollTo(0, 0); } }
+    else if (b.hasAttribute('data-undo')) { const ids = undo; undo = []; b.disabled = true; await flip(ids); draw(); }
   });
-
-  /* 로그인·취향·좋아요가 바뀌면 다시 그린다 */
-  LMS.onDoc('lets:prefs', () => render());
-  LMS.onDoc('lets:likes', () => render());
-  LMS.authOn('auth', () => { views = null; render(); });
-  LMS.authOn('prefs', () => render());
-  LMS.authOn('likes', () => render());
-
-  paintTabs();
-  render();
-  /* 곡 정보(제목·표지)가 늦게 로드되는 경우를 위해 전체 카탈로그가 오면 다시 그린다 */
-  L.loadAll().then(() => { if (LMS.alive()) render(); });
-  L.loadFeatured().then(() => { if (LMS.alive()) render(); });
+  const re = () => { if (!busy && L.ready) draw(); };
+  LMS.onDoc('lets:prefs', re); LMS.authOn('auth', re);
+  box.innerHTML = U.sk(6); L.loadAll().then(draw);
 })();

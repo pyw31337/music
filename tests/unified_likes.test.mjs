@@ -1,4 +1,4 @@
-// 좋아요(👍)·싫어요(👎) — 화면에 보이는 값과 서버에 저장되는 값이 같은지 확인한다.
+// 좋아요(하트 하나) — 화면에 보이는 값과 서버에 저장되는 값이 같은지 확인한다.
 // 공용 SDK 의 setPref 는 '지금 값과 같으면 취소'하는 토글이라, 미리 바꿔 놓고 부르면 반대 값이 저장된다(2026-12-23).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -35,13 +35,20 @@ function setup({ token = 't', store = {} } = {}) {
   return { A, server, net, local, settle: () => new Promise((r) => setTimeout(r, 0)) };
 }
 
-test('로그인: 좋아요 → 취소 → 싫어요 → 좋아요가 화면·기기·서버에 같은 값으로 남는다', async () => {
+test('로그인: 하트를 누를 때마다 좋아요가 켜지고 꺼지며 화면·기기·서버에 같은 값으로 남는다', async () => {
   const { A, server, local, settle } = setup();
-  for (const [press, want] of [[1, 1], [1, 0], [-1, -1], [1, 1], [-1, -1], [-1, 0]]) {
-    assert.equal(await A.setPref('a', press), want); await settle();
-    assert.deepEqual([A.prefValue('a'), local('a'), server.prefs.a, server.likes.a], [want, want, want, want === 1 ? 1 : 0]);
+  for (const want of [1, 0, 1, 0]) {
+    assert.equal(await A.setPref('a', 1), want); await settle();
+    assert.deepEqual([A.prefValue('a'), local('a'), server.prefs.a, server.likes.a], [want, want, want, want]);
     assert.equal('music:a' in A.likes, want === 1);
   }
+});
+
+test("예전에 '싫어요'로 남긴 곡도 하트를 누르면 좋아요가 된다", async () => {
+  const { A, server, local, settle } = setup();
+  A.prefs['music:b'] = { value: -1, tags: [], meta: {} };
+  assert.equal(await A.setPref('b', 1), 1); await settle();
+  assert.deepEqual([A.prefValue('b'), local('b'), server.prefs.b, server.likes.b], [1, 1, 1, 1]);
 });
 
 test('서버 저장에 실패하면 누르기 전으로 되돌리고 null 을 돌려준다', async () => {

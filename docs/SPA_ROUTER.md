@@ -15,18 +15,16 @@
 ## 취향 메타데이터 (assets/core.js)
 - `LM.loadAnalysis()`가 `data/analysis.json.gz`(장르 g·국가 co·언어 la·보컬 vo·BPM·음색 ti·악기 in·무드 mo·키워드 kw)를 읽는다.
 - `LM.trackTags(t)`가 장르·시대·보컬·템포·비트(BPM)·언어·국가·음색·무드·악기·키워드·작곡가 태그를 만든다.
-- 👍/👎 버튼을 누르는 순간(windows 캡처) 최신 태그로 `data-lets-tags`를 갱신하므로, lets-auth가 `/me/preferences`에
-  세부 메타데이터 태그를 함께 저장한다. ♥ 좋아요(`/me/likes`)는 곡 자체를 보관하는 별도 기록이다.
-- 👍/👎 새로 설정 → 지금 듣는 곡이면 바로 다음 곡(`LM.player.next()`), 이미 👎인 곡을 다시 눌러 해제할 때는 넘기지 않는다.
-  대상 UI는 `[data-lm-skip]`로 표시된 플레이어 표면(메인 히어로·player.html·미니플레이어·ai.html now-playing).
+- 하트를 누르면 최신 태그와 함께 `/me/preferences`(값 1)와 `/me/likes`에 같이 저장한다. 다시 누르면 둘 다 뺀다.
+  예전 싫어요(-1) 기록은 지우지 않지만 화면과 추천에서 쓰지 않는다. 그 곡의 하트를 누르면 좋아요로 바뀐다.
 
 ## 자동 믹스 (메인 화면)
-- `LM.buildMixes()`: 👍 취향 믹스(선호·비선호 분석 메타데이터 가중치)와 ♥ 좋아요 믹스(좋아요한 곡의 결) 각각
+- `LM.buildMixes()`: 취향 믹스(좋아요한 곡의 메타데이터 가중치)와 좋아요 믹스(좋아요한 곡의 결) 각각
   전체 장르 통합 카드 + 최대 4개 장르별 카드를 만든다. 홈 `#mixRoot`에 렌더하고 카드 클릭 시 해당 ids로 재생한다.
 
 ## 마이페이지 (views/me.html · assets/views/me.js)
 - 기존 lets-mypage.js 의존(빈 화면 원인: defer 순서)을 버리고 렛츠뮤직 전용 페이지로 대체.
-- 탭: 👍👎 취향 내역(곡·태그·취향 프로필 가중치, 👍/👎/해제 즉시 수정) · ♥ 좋아요(빼기) · 최근 본.
+- 탭: 곡 · 앨범 · 플레이리스트 · 최근 들은 곡. 하위 화면은 `prefs.html`(좋아요 정리)과 `taste.html`(내 취향)이다.
 
 ## DJ LP 턴테이블 (LM.bindTurntable)
 - 홈의 `.disc`에 포인터 캡처(터치 `touch-action:none`)로 atan2 각도 회전.
