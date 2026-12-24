@@ -1105,11 +1105,22 @@
       // 로딩 표시는 오디오 요소의 실제 이벤트로만 켜고 끈다 (타이머 흉내 없음):
       // 새 곡 로드·waiting/stalled에서 켜지고, playing·시간 흐름·일시정지·최종 실패에서 꺼진다.
       a.addEventListener('timeupdate', () => {
-        this.emit('time', a.currentTime);
+        this.emit('time', this.pos);
         this._tick(a);
         if (this._loading && a.currentTime > 0) this._setLoading(false); // 시간이 흐르면 실제 재생 시작
       });
-      a.addEventListener('durationchange', () => this.emit('meta', a.duration));
+      a.addEventListener('durationchange', () => { this.emit('meta', a.duration); this.emit('time', this.pos); });
+      // 불러오기 전에 정해 둔 자리(이어 듣기, 또는 그사이 막대를 누른 곳)로 옮긴다
+      a.addEventListener('loadedmetadata', () => {
+        const w = this._resumeAt; this._resumeAt = null;
+        if (!w || !this.current || w.id !== this.current.id || !isFinite(a.duration)) return;
+        const at = w.k != null ? w.k * a.duration : w.t;
+        if (w.k != null || (at > 1 && a.duration > at + 2)) { try { a.currentTime = at; } catch (e) { /* 무시 */ } }
+        this.emit('time', this.pos);
+      });
+      // 재생 중에는 화면을 그릴 때마다 위치를 알려 막대가 끊기지 않고 흐르게 한다
+      const flow = () => { this._flow = 0; if (a.paused || a.ended) return; this.emit('frame', this.pos); this._flow = requestAnimationFrame(flow); };
+      a.addEventListener('playing', () => { if (!this._flow) this._flow = requestAnimationFrame(flow); });
       a.addEventListener('ended', () => {
         // 취침 타이머가 '이 곡이 끝나면'이면 다음 곡으로 넘어가지 않고 멈춘다
         if (this._sleep && this._sleep.mode === 'track') { this.setSleep(0); L.toast && L.toast('곡이 끝나 재생을 멈췄습니다'); this.emit('state', 'paused'); return; }
@@ -1140,6 +1151,9 @@
     on(ev, fn) { (this.listeners[ev] = this.listeners[ev] || []).push(fn); return this; }
     emit(ev, arg) { (this.listeners[ev] || []).forEach((f) => { try { f(arg); } catch (e) { console.warn(e); } }); }
     get current() { return this.queue[this.index] ? L.byId[this.queue[this.index]] : null; }
+    /* 화면의 막대·시각은 모두 이 두 값만 본다. 아직 불러오지 않은 곡은 시작할 자리와 곡 정보의 길이를 쓴다. */
+    get pos() { const c = this.current, w = this._resumeAt; return !c ? 0 : w && w.id === c.id ? w.t : this._loadedId === c.id ? this.audio.currentTime || 0 : 0; }
+    get len() { const c = this.current, d = this.audio.duration; return !c ? 0 : this._loadedId === c.id && d > 0 && isFinite(d) ? d : c.dur || 0; }
     get playing() { return !this.audio.paused && !this.audio.ended; }
     /* 재생 목록은 최대 500곡 — 넘치면 지금 곡 주변을 남기고 자른다 */
     setQueue(ids, at = 0) {
@@ -1302,14 +1316,11 @@
         try { this.audio.defaultPlaybackRate = baseRate; this.audio.playbackRate = baseRate; } catch (e) { /* 무시 */ }
         this.audio.src = t.stream;
         try { this.audio.playbackRate = baseRate; } catch (e) { /* 무시 */ }
-        if (this._resumeAt && this._resumeAt.id === t.id) {
-          const at = this._resumeAt.t; this._resumeAt = null;
-          if (at > 1) this.audio.addEventListener('loadedmetadata', () => { try { if (this.audio.duration > at + 2) this.audio.currentTime = at; } catch (e) { /* 무시 */ } }, { once: true });
-        }
+        if (this._resumeAt && this._resumeAt.id !== t.id) this._resumeAt = null;
         this._loadedId = t.id;
         this._failAttempts = 0;
         this._setLoading(true); // 새 곡: 실제 재생이 시작될 때까지 로딩 표시
-        this.emit('track', t);
+        this.emit('track', t); this.emit('time', this.pos);
         this._session(t);
       } else if (this.audio.readyState < 3) {
         // 같은 곡을 이어 재생하는데 아직 충분히 버퍼되지 않았으면 로딩 표시를 다시 켠다.
@@ -1354,13 +1365,19 @@
     }
     prev() {
       if (!this.queue.length) return;
-      if (this.audio.currentTime > 3) { this.audio.currentTime = 0; return; }
+      if (this.pos > 3) { this.seek(0); return; }
       if (this._shuffle && this.hist && this.hist.length > 1) { this.hist.pop(); this.index = this.hist[this.hist.length - 1]; }
       else this.index = (this.index - 1 + this.queue.length) % this.queue.length;
       this._loadedId = null;
       this.play();
     }
-    seek(ratio) { if (!isFinite(this.audio.duration)) return; this.audio.currentTime = Math.max(0, Math.min(0.995, ratio)) * this.audio.duration; }
+    seek(ratio) {
+      const c = this.current; if (!c) return;
+      const k = Math.max(0, Math.min(0.995, ratio)), a = this.audio;
+      if (this._loadedId === c.id && a.readyState > 0 && isFinite(a.duration)) a.currentTime = k * a.duration;
+      else this._resumeAt = { id: c.id, t: k * this.len, k };   // 아직 못 불러온 곡: 재생되면 그 자리부터
+      this.emit('time', this.pos); this._saveResume();
+    }
 
     /* ---------- 취침 타이머 ----------
        setSleep(0) 끔 · setSleep(분) 그 시간 뒤에 서서히 줄여 멈춤 · setSleep('track') 지금 곡이 끝나면 멈춤.
@@ -1418,7 +1435,7 @@
     _saveResume() {
       try {
         const t = this.current || (this.queue.length ? L.byId[this.queue[Math.max(0, this.index)]] : null); if (!t) return;
-        localStorage.setItem('lm_resume', JSON.stringify({ id: t.id, t: this.audio.src ? Math.floor(this.audio.currentTime || 0) : 0, q: this.queue.slice(0, 80), at: Date.now() }));
+        localStorage.setItem('lm_resume', JSON.stringify({ id: t.id, t: Math.floor(this.pos), q: this.queue.slice(0, 80), at: Date.now() }));
       } catch (e) { /* 저장 불가(사생활 보호 모드) */ }
     }
     /* 마지막으로 듣던 곡과 재생 목록을 되살린다 — 재생은 시작하지 않고, 누르면 그 자리부터 이어진다 */
@@ -1433,7 +1450,7 @@
       this.setQueue(ids, ids.indexOf(s.id));
       this._resumeAt = { id: s.id, t: s.t || 0 };
       this.emit('queue', this.queue); this.emit('track', this.current);
-      if (s.t > 1) this.emit('time', s.t);
+      this.emit('time', this.pos);
       return true;
     }
     setVolume(v) { this.audio.volume = Math.max(0, Math.min(1, v)); this._vinylSync();  this.emit('volume', this.audio.volume); }
@@ -3067,28 +3084,35 @@
   L.heartBtn = (t) => '<span class="ht6" data-re="' + L.esc(t.id) + '" data-lets-title="' + L.esc(t.titleKo || t.title) + '" data-lets-tags="' + L.esc(L.trackTags(t).join(',')) + '"><button type="button" data-re-val="1" aria-pressed="false" aria-label="좋아요" title="좋아요">' + L.ic('heart') + '</button></span>';
 
   /* ---------------- 통일된 하단 미니 플레이어 (곡 · 재생 · 도구 3칸, 재생 막대는 상자 위쪽 테두리) ---------------- */
+  /* 재생 막대와 시각을 한 번에 그린다 — 둘이 서로 다른 값을 보일 수 없게 한 곳에서만 한다 */
+  L.paintSeek = function (seek, now, dur) {
+    const c = L.player.pos, d = L.player.len, p = d ? Math.min(100, c / d * 100) : 0;
+    seek.value = p * 10; seek.style.setProperty('--p', p + '%');
+    const a = L.fmt(c), b = L.fmt(d);
+    if (now.textContent !== a) { now.textContent = a; seek.setAttribute('aria-valuetext', a + ' / ' + b); }
+    if (dur.textContent !== b) dur.textContent = b;
+  };
   L.miniPlayer = function () {
     if (document.querySelector('.miniplayer')) return;
     const P = L.player;
     const el = document.createElement('div');
     el.className = 'miniplayer b6';
     el.innerHTML = `
-      <div class="b6-seek"><input class="seek r6" data-lds-native type="range" min="0" max="1000" value="0" aria-label="재생 위치"><output class="b6-tip" aria-hidden="true">0:00</output></div>
+      <div class="b6-seek"><input class="seek r6" data-lds-native type="range" min="0" max="1000" step="any" value="0" aria-label="재생 위치"><output class="b6-tip" aria-hidden="true">0:00</output></div>
       <div class="b6-now">
         <a class="b6-art" data-mp="art" href="#" aria-label="재생 화면 열기"></a>
         <div class="b6-tx"><a data-mp="title" href="#">—</a><span class="b6-who"></span></div>
         <span class="b6-mine"><span class="b6-like" data-mp="up"></span><button type="button" class="b6-ic" data-mp="add" aria-haspopup="dialog" aria-label="플레이리스트에 담기" title="플레이리스트에 담기">${PBI.plist}</button></span>
       </div>
       <div class="b6-ctl">
-        <span class="b6-t mp-now">0:00</span>
         <button type="button" class="b6-ic b6-sub" data-mp="shuffle" aria-pressed="false" aria-label="셔플" title="셔플">${PBI.shuf}</button>
         <button type="button" class="b6-ic b6-prev" data-mp="prev" aria-label="이전 곡" title="이전 곡">${PBI.prev}</button>
         <button type="button" class="b6-play" data-mp="play" aria-label="재생" title="재생 / 일시정지">${PBI.play}</button>
         <button type="button" class="b6-ic" data-mp="next" aria-label="다음 곡" title="다음 곡">${PBI.next}</button>
         <button type="button" class="b6-ic b6-sub" data-mp="repeat" aria-label="반복" title="전체 반복">${PBI.rep}</button>
-        <span class="b6-t mp-dur">0:00</span>
       </div>
       <div class="b6-right">
+        <span class="b6-t"><b class="mp-now">0:00</b> / <span class="mp-dur">0:00</span></span>
         <button type="button" class="b6-up" data-mp="upnext" hidden><span class="b6-upart"></span><span class="b6-uptx"><em></em><b></b></span></button>
         <a class="b6-ic b6-frame" data-mp="frame" href="frame.html" aria-label="액자로 보기" title="액자로 보기">${PBI.frame}</a>
         <button type="button" class="b6-ic" data-mp="list" aria-haspopup="dialog" aria-expanded="false" aria-label="재생목록 열기" title="재생목록">${PBI.queue}</button>
@@ -3107,13 +3131,13 @@
     q('next').addEventListener('click', () => P.next());
     q('shuffle').addEventListener('click', () => { P.setShuffle(!P.shuffle); L.toast(P.shuffle ? '셔플 재생을 켰습니다' : '셔플 재생을 껐습니다'); });
     q('repeat').addEventListener('click', () => { const m = P.cycleRepeat(); L.toast(m === 'one' ? '한 곡 반복' : m === 'all' ? '전체 반복' : '반복 끄기'); });
-    seek.addEventListener('input', (e) => { seek.style.setProperty('--p', (e.target.value / 10) + '%'); P.seek(e.target.value / 1000); });
+    seek.addEventListener('input', () => P.seek(seek.value / 1000));
 
     // 막대 위에 마우스를 올리면 그 자리의 시각을 보여 준다
     const tip = el.querySelector('.b6-tip');
     seek.addEventListener('pointermove', (e) => {
       const r = seek.getBoundingClientRect(), k = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-      const d = P.audio.duration || (P.current && P.current.dur) || 0;
+      const d = P.len;
       tip.textContent = L.fmt(d * k); tip.style.left = 'clamp(26px,' + (k * 100) + '%,calc(100% - 26px))';
     });
     q('add').addEventListener('click', () => { if (P.current) L.openAddToPlaylist(P.current.id); });
@@ -3183,16 +3207,11 @@
       q('play').innerHTML = st === 'playing' ? PBI.pause : PBI.play;
       q('play').setAttribute('aria-label', st === 'playing' ? '일시정지' : '재생');
     });
-    P.on('time', (cur) => {
-      const d = P.audio.duration || (P.current && P.current.dur) || 0;
-      const v = d ? Math.round((cur / d) * 1000) : 0;
-      seek.value = v;
-      seek.style.setProperty('--p', (v / 10) + '%');
-      el.querySelector('.mp-now').textContent = L.fmt(cur);
-      el.querySelector('.mp-dur').textContent = L.fmt(d);
-    });
+    const now = el.querySelector('.mp-now'), dur = el.querySelector('.mp-dur');
+    const paintTime = () => L.paintSeek(seek, now, dur);
+    P.on('time', paintTime); P.on('frame', paintTime);
     P.on('loading', (on) => { q('play').classList.toggle('is-loading', !!on); });
-    if (P.current) { paint(P.current); paintNext(); el.classList.toggle('playing', P.playing); } else P.restoreResume();
+    if (P.current) { paint(P.current); paintNext(); paintTime(); el.classList.toggle('playing', P.playing); } else P.restoreResume();
     document.addEventListener('lets:prefs', () => { if (window.LetsAuth) LetsAuth.repaint(el); });
     document.addEventListener('lets:likes', () => { if (window.LetsAuth) LetsAuth.repaint(el); });
   };
@@ -3384,7 +3403,7 @@
 /* 서비스 워커 등록 — /music/ 스코프(파일 위치 기준). 실패해도 화면에는 영향 없다. */
 (function () {
   if (!('serviceWorker' in navigator)) return;
-  var go = function () { navigator.serviceWorker.register('sw.js?v=20261224v').catch(function () {}); };
+  var go = function () { navigator.serviceWorker.register('sw.js?v=20261224w').catch(function () {}); };
   if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
 })();
 

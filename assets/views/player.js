@@ -10,13 +10,13 @@
   let rate = Math.min(1.5, Math.max(.75, parseFloat(get('letsmusic.djRate', '1')) || 1));
 
   root.innerHTML = `<div class="np6" id="np" style="--h:220;--s:6%">
-    <header class="hd"><button type="button" class="ib6" data-back aria-label="재생 화면 닫기">${U.ic('down')}</button><a href="explore.html" id="npAl"></a>
-      <div><a class="bt6" id="npFrame" href="#" aria-label="액자로 보기">${U.ic('frame', 20)}<span>액자로 보기</span></a><button type="button" class="bt6" id="npRep" aria-label="신고하기">${U.ic('flag', 20)}<span>신고</span></button></div></header>
+    <header class="hd"><a class="logo6" href="index.html" aria-label="Let's Music 홈"><img src="favicon-64.png?v=20261217cd" alt="" width="28" height="28"><b>Let's Music</b></a><a href="explore.html" id="npAl"></a>
+      <div><a class="bt6" id="npFrame" href="#" aria-label="액자로 보기">${U.ic('frame', 20)}<span>액자로 보기</span></a><button type="button" class="bt6" id="npRep" aria-label="신고하기">${U.ic('flag', 20)}<span>신고</span></button><button type="button" class="ib6" data-back aria-label="재생 화면 닫기" title="닫기">${U.ic('down')}</button></div></header>
     <div class="bd"><div class="dk6" id="deck"><div class="lp6 main disc"><span class="lb cv6"></span></div><div class="sl" id="bigcover"></div></div>
       <div class="sd"><h1 id="npT">불러오는 중</h1><p class="who" id="npW"></p><div class="act6" id="npA"></div>
         <div class="tbs" role="tablist" id="npTabs"></div><div class="pn" id="npP" role="tabpanel"></div></div></div>
     <div class="pc6"><div class="wv6"><canvas id="spectrum" aria-hidden="true"></canvas><div id="scrub" hidden><b></b></div></div>
-      <div class="sk"><span id="tNow">0:00</span><input class="r6" id="seek" data-lds-native type="range" min="0" max="1000" value="0" aria-label="재생 위치"><span id="tDur">0:00</span></div>
+      <div class="sk"><span id="tNow">0:00</span><input class="r6" id="seek" data-lds-native type="range" min="0" max="1000" step="any" value="0" aria-label="재생 위치"><span id="tDur">0:00</span></div>
       <div class="ct6"><div class="s"><button type="button" class="bt6" id="deckBtn" aria-haspopup="menu">${U.ic('album', 20)}<span></span></button><div id="vizPick"></div></div>
         <div class="c"><button type="button" class="ic" data-c="shuf" aria-label="섞어 듣기">${U.ic('shuf')}</button><button type="button" class="ic" data-c="prev" aria-label="이전 곡">${U.ic('prev')}</button>
           <button type="button" class="pl6" style="--z:68px" id="playBtn" aria-label="재생">${U.PLAY}</button><button type="button" class="ic" data-c="next" aria-label="다음 곡">${U.ic('skip')}</button><button type="button" class="ic" data-c="rep"></button></div>
@@ -58,7 +58,7 @@
   /* 파형 위를 끌면 그 자리로 */
   (function (c) {
     let on = false, tip = $('#scrub'); const at = (e) => { const r = c.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); };
-    const show = (e) => { const f = at(e), d = P.audio.duration || track.dur || 0; tip.hidden = false; tip.style.left = f * 100 + '%'; tip.querySelector('b').textContent = L.fmt(f * d); return f; };
+    const show = (e) => { const f = at(e), d = (mine() && P.len) || track.dur || 0; tip.hidden = false; tip.style.left = f * 100 + '%'; tip.querySelector('b').textContent = L.fmt(f * d); return f; };
     c.addEventListener('pointerdown', (e) => { if (e.button || !mine()) return; on = true; try { c.setPointerCapture(e.pointerId); } catch (x) { /* 무시 */ } show(e); });
     c.addEventListener('pointermove', (e) => { if (on) show(e); });
     c.addEventListener('pointerup', (e) => { if (!on) return; on = false; P.seek(show(e)); tip.hidden = true; }); c.addEventListener('pointercancel', () => { on = false; tip.hidden = true; });
@@ -133,7 +133,8 @@
   });
   const mine = () => track && P.current && P.current.id === track.id;
   seek.oninput = () => { if (mine()) P.seek(seek.value / 1000); };
-  LMS.playerOn('time', (c) => { if (!mine()) return; const d = P.audio.duration || track.dur || 0, p = d ? c / d * 100 : 0; $('#tNow').textContent = L.fmt(c); $('#tDur').textContent = L.fmt(d); seek.value = Math.round(p * 10); seek.style.setProperty('--p', p + '%'); });
+  const paintTime = () => { if (mine()) L.paintSeek(seek, $('#tNow'), $('#tDur')); };
+  LMS.playerOn('time', paintTime); LMS.playerOn('frame', paintTime);
   const state = () => { const b = $('#playBtn'); if (!b) return; const on = !!P.playing && mine(); b.innerHTML = on ? U.PAUSE : U.PLAY; b.setAttribute('aria-label', on ? '일시정지' : '재생'); U.sync(); };
   LMS.playerOn('state', state);
   LMS.playerOn('track', (t) => { if (!t || !track || t.id === track.id) { state(); return; } stopRev(); cue = 0; list = P.queue.slice(); render(t, true); history.replaceState(history.state, '', 'player.html?id=' + encodeURIComponent(t.id)); setRate(rate); state(); });
@@ -154,7 +155,7 @@
     t = L.byId[id] || (id ? null : L.daily().hero);
     if (!t) { root.innerHTML = `<div style="padding:24px">${id && L.tracks.length ? U.empty('곡을 찾지 못했습니다', '주소가 바뀌었거나 내려간 곡입니다.', '<a class="bt6 solid" href="explore.html">다른 음악 찾기</a>') : U.fail()}</div>`; return; }
     if (!track || track.id === t.id) { list = []; render(t); }
-    if (mine()) { const d = P.audio.duration || t.dur || 0, c = P.audio.currentTime; $('#tNow').textContent = L.fmt(c); seek.value = d ? c / d * 1000 : 0; seek.style.setProperty('--p', (d ? c / d * 100 : 0) + '%'); }
+    paintTime();
     state();
   })();
 })();
