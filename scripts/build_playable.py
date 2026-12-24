@@ -34,6 +34,7 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
+import ai_genre  # noqa: E402
 from track_cleanup import clean_track
 
 DATA = Path(__file__).resolve().parent.parent / "data"
@@ -170,13 +171,6 @@ SOURCES = [
         "label": "Internet Archive · 넷레이블 (비상업 CC)",
         "query": 'collection:netlabels AND mediatype:audio AND (korea OR korean OR seoul) AND ' + RESTRICTED_QUERY,
         "pages": 1, "rows": 100, "rights": "license-field", "scene": "현대", "restricted": True,
-    },
-    {
-        "key": "cc-nc-ai",
-        "label": "Internet Archive · AI 음악 (비상업 CC)",
-        # 'suno' 만 찾으면 힌디어 '들어라'가 섞인다 — AI 음악임을 밝힌 말만 쓴다
-        "query": 'mediatype:audio AND subject:("ai music" OR "suno ai" OR "ai generated music" OR "ai-generated music") AND ' + RESTRICTED_QUERY,
-        "pages": 1, "rows": 100, "rights": "license-field", "scene": "현대", "restricted": True, "source_type": "ai",
     },
     {
         "key": "cc-nc-netlabels",
@@ -819,7 +813,7 @@ def process_item(doc: dict, src: dict, comp_full: dict, comp_surname: dict) -> t
     return out, ("ok" if out else "verify-fail")
 
 
-KEEP_COLLECTORS = {"open", "site"}      # collect_open_music.py 가 모은 곡 — 한 번 합치면 대기 파일에서 빠지므로 지우면 되살아나지 않는다
+KEEP_COLLECTORS = {"open", "site", "ai"}    # collect_open_music.py 가 모은 곡 — 한 번 합치면 대기 파일에서 빠지므로 지우면 되살아나지 않는다
 
 
 def purge_owned(tracks: dict, em: dict) -> None:
@@ -925,6 +919,11 @@ def normalize_tracks(tracks: list[dict]) -> list[dict]:
         subs = split_subjects([s for s in (t.get("subject") or "").split(",") if s.strip()])
         if subs:
             t["subject"] = ", ".join(dict.fromkeys(subs))[:120]
+        if t.get("source_type") == "ai" and not t.get("collector"):      # 예전 수집분(대부분 '기타')도 제목·태그에 적힌 장르로 나눈다
+            tags = (t.get("subject") or "").split(",")
+            if (g := ai_genre.classify(t.get("title") or "", tags)):
+                t["genreKo"], t["genre"] = g
+                t["moods"] = ai_genre.moods(mood_of(g[0], t.get("title") or "", t.get("year")), t.get("title") or "", " ".join(tags))
         if not t.get("genreKo") or t["genreKo"] == "기타":
             g = genre_of(subs, t.get("title") or "")
             if g:

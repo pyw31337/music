@@ -35,7 +35,7 @@ python3 scripts/build_playable.py --pages 0      # 수집 없이 메타·feature
 - 소스: Internet Archive `78rpm`(PD) · `georgeblood`(클래식·기악·오페라·성악·재즈·블루스·포크·춤곡·컨트리·대중) · `netlabels`(앰비언트·일렉트로닉·로파이·포스트록·네오클래시컬·시네마틱, CC) · `musopen`.
 - 각 아이템은 `/metadata/{id}`에서 실제 파일 목록을 받아 **직접 서버 주소**(`https://{d1}{dir}/{file}`)를 만들고 Range 요청으로 `206 audio/*`를 확인합니다. 표준 주소는 `streamAlt`로 함께 저장합니다.
 - 필터: 설교·라디오·인터뷰·팟캐스트·해시 문자열·효과음·테스트 톤 제외, 불명 라이선스 제외, 40초 미만·30분 초과 제외.
-- 비상업(NC)·변경금지(ND): 전용 소스 `cc-nc-korea`·`cc-nc-ai`·`cc-nc-netlabels`로만 받고 곡에 `nc`·`nd`·`licUrl`을 남깁니다. 스위치와 상한은 `data/license_policy.json`. 같은 곡이 두 라이선스로 있으면 조건이 덜한 쪽을 남깁니다. 음원은 재가공하지 않고 원본 주소로만 재생합니다.
+- 비상업(NC)·변경금지(ND): 전용 소스 `cc-nc-korea`·`cc-nc-netlabels`로만 받고 곡에 `nc`·`nd`·`licUrl`을 남깁니다. 스위치와 상한은 `data/license_policy.json`. 같은 곡이 두 라이선스로 있으면 조건이 덜한 쪽을 남깁니다. 음원은 재가공하지 않고 원본 주소로만 재생합니다.
 - ccMixter는 외부 재생이 403이고 robots.txt가 `/api/`를 막아 수집하지 않습니다(2026-12-23 확인).
 - 크레딧: Open Opus 작곡가 목록으로 작곡가를 찾고, 이름이 제목·식별자에도 나타날 때만 인정(오분류 방지), 녹음 연도보다 늦게 태어난 작곡가는 제외.
 - 페이지마다 중간 저장(`checkpoint`)하므로 긴 백필이 중단돼도 진행이 남습니다.
@@ -45,7 +45,8 @@ python3 scripts/build_playable.py --pages 0      # 수집 없이 메타·feature
 - 출처: Jamendo 앨범·넷레이블·Free Music Archive(모두 Internet Archive 보관본, archive.org 에서 재생), Incompetech·Scott Buckley·Josh Woodward 공식 사이트(전곡 CC BY 4.0).
 - 쓰지 않는 곳과 이유: freemusicarchive.org(약관이 외부 직접 재생·자동 수집 금지), Audionautix(외부 재생 차단), Dogmazic(수집 봇 차단), ccMixter(외부 재생 차단). Jamendo 공식 API·Openverse·Europeana 는 가입 키가 필요하다.
 - 장르 50개를 적게 모인 순서로 채운다. 한 음악가 12곡·한 앨범 8곡, 장르별 상한은 `Q` 표. 라이선스 주소가 없거나 커버·부트렉·믹스·루프로 보이는 것은 뺀다.
-- 2023년 이후 Jamendo·넷레이블 곡은 AI 생성 여부를 알 수 없어 받지 않는다.
+- AI 음악(2026-12-24부터): AI로 만들었다고 밝힌 곡은 라이선스가 있으면 모두 받고 `source_type:"ai"`로 표시합니다. 장르·분위기는 `scripts/ai_genre.py`가 제목 → 태그 → 설명에 적힌 말로 정하고, 적힌 말이 없으면 30초를 들어 박자가 또렷하면 팝, 아니면 앰비언트로 둡니다. 같은 가사로 여러 번 뽑은 판은 하나만 둡니다. 팟캐스트·낭독·남의 노래 커버·캐릭터를 가져다 쓴 곡은 받지 않습니다.
+- 2023년 이후 Jamendo·넷레이블 곡도 받습니다(커서 "장르 최근"). AI 여부가 적혀 있지 않으면 확인할 수 없으므로 추측해 표시하지 않습니다.
 - 새 곡은 `data/open_batch.json.gz` 에 쌓이고 `build_playable.py --merge` 가 합친다. 진행 위치는 `data/open_state.json`. 사이트 목록은 월요일에만 다시 본다.
 - 조절: `LETS_MUSIC_OPEN_PER`(장르당 하루 새 곡, 기본 24)·`LETS_MUSIC_OPEN_BUDGET`(초, 기본 1500). 비상업 곡 상한은 `data/license_policy.json`.
 - 새 장르를 넣으면 `assets/ui6.js` `U.GN` 과 `scripts/build_home.py` `GENRES` 를 같이 고친다(`tests/test_open_music.py` 가 비교한다).

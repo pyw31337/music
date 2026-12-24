@@ -15,7 +15,7 @@
     const seed = U.cat('g:' + g).filter((x) => ok(U.album(x).first));
     const ks = seed.concat(U.findAlbums(ok, seed, 3).slice(0, Math.max(0, 14 - seed.length)));
     let ts = (L.ready ? L.tracks : L.home.tracks).filter(ok);
-    ids = ts.map((t) => t.id);
+    ids = U.spread(ts).slice(0, 400).map((t) => t.id);
     const h = L.home.heroes['g:' + g] || {}, pr = (h.k || ks).filter((x) => U.album(x)).slice(0, 2);
     const best = L.ready ? L.daySelect(ts, 12, 'g:' + g + k, { perArtist: 1 }) : U.pick(ks, 12);
     const rest = ks.filter((x) => !pr.includes(x));
@@ -26,7 +26,7 @@
       + (best.length ? U.sec(L.esc(g) + ' 추천 곡', U.songs(best, { name: g + ' 추천 곡' }), `explore.html?g=${encodeURIComponent(g)}${k ? '&amp;k=' + k : ''}`) : '')
       + (ts.length ? '' : (L.ready ? U.empty('여기에 해당하는 곡이 아직 없습니다', '다른 종류를 골라 보세요.') : ''));
     root.querySelector('[data-gp]').onclick = () => U.playIds(best.map((t) => t.id).concat(ids).filter((x, i, a) => i < 400 && a.indexOf(x) === i));
-    root.querySelector('[data-gs]').onclick = () => U.playIds(U.shuffled(ids).slice(0, 300));
+    root.querySelector('[data-gs]').onclick = () => U.playIds(U.shufSpread(ts, 300));
     U.sync(); U.repaint();
   }
   LMS.onDoc('click', (e) => { const b = e.target.closest && e.target.closest('#top6 [data-chip]'); if (b) { k = b.dataset.chip; paintTop(); draw(); } });

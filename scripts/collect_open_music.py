@@ -10,7 +10,8 @@
 
 지키는 것
 - 곡마다 라이선스 주소가 있어야 하고(NC·ND 는 data/license_policy.json 을 따른다), Range 요청으로 실제 재생을 확인한 곡만 남긴다.
-- 2023년 이후 Jamendo·넷레이블 곡은 AI 생성곡을 구분할 수 없어 받지 않는다(그 곡들은 AI 표시 없이 섞이게 된다).
+- AI 음악도 받는다(2026-12-24 영우님 결정). AI 로 만들었다고 밝힌 곡은 source_type='ai' 로 표시하고 ai_genre.py 가 장르·분위기를 정한다.
+  2023년 이후 Jamendo 곡에는 AI 여부가 적혀 있지 않은 곡이 섞여 있다. 확인할 수 없으므로 추측해 표시하지 않는다.
 - 새로 찾은 곡은 data/open_batch.json.gz 에 먼저 쌓고 build_playable.py --merge 가 본 카탈로그에 합친다.
   합쳐진 곡은 다음 실행 때 batch 에서 빠지고, 어디까지 봤는지는 data/open_state.json 에 남는다(중단돼도 이어 간다).
 
@@ -32,6 +33,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ai_genre  # noqa: E402
 import build_playable as bp  # noqa: E402
 
 DATA = bp.DATA
@@ -43,6 +45,18 @@ JAMENDO, BOTH = "collection:jamendo-albums", "(collection:jamendo-albums OR coll
 NET = {"덥", "드럼앤베이스", "덥스텝", "트랜스", "테크노", "하우스", "신스팝", "칩튠", "베이퍼웨이브", "트립합", "로파이", "힙합", "디스코", "일렉트로닉"}
 LABEL = re.compile(r"\b(net-?label|records?|recordings|rec\.?|label|netaudio|collective)\b", re.I)
 YEARS = "year:[2000 TO 2022]"
+RECENT = "year:[2023 TO 2099]"
+# 스스로 AI 음악이라고 밝힌 것. 'suno' 만 찾으면 힌디어 '들어라'가 섞이지만 음악이 아니거나 AI 라는 말이 없으면 is_ai 에서 걸러진다
+AI_TAGS = ("suno|udio|\"suno ai\"|\"ai music\"|\"ai generated\"|\"ai-generated\"|\"ai generated music\"|\"ai-generated music\"|aimusic|\"generative ai\"|"
+           "\"artificial intelligence music\"|\"ai song\"|\"ai songs\"|riffusion|musicgen|\"stable audio\"")
+AI_QUERY = (f"mediatype:audio AND {CC} AND (subject:({AI_TAGS.replace('|', ' OR ')}) OR "
+            "description:(\"suno ai\" OR \"made with suno\" OR \"created with suno\" OR \"generated with suno\" OR \"udio.com\"))")
+AI_SAID = re.compile(r"\b(suno ?(ai|v\d[\d.]*)|(with|by|using|via|on) (suno|udio)|udio ?(ai|\.com)|riffusion|musicgen|mubert|stable audio|minimax music|ai[\s-]?(generated|assisted|music|songs?|composer|artist|band)|"
+                     r"(generative|artificial) (ai|intelligence)|m[uú]sica (ia|creada con ia|con ia)|cantautor ia)\b", re.I)
+# AI 이름표가 붙었어도 음악이 아니거나(대담·뉴스·음성 합성) 남의 노래·캐릭터를 가져다 쓴 것
+AI_BLOCK = re.compile(r"\b(podcasts?|episode|ep \d+|news|journalism|speech synthesis|text[\s-]to[\s-]speech|tts|voice ?over|voz generada\w*|voice clon\w*|elevenlabs|"
+                      r"audio ?books?|hangosk[oö]nyv|audiolibros?|h[oö]rbuch|poetry reading|lecture|ai covers?|covers?|cover duet|remix(es)?|mashup|karaoke|bubble guppies|wow wow wubbzy|hazbin|disney|pok[eé]mon|spongebob|sternist|my little pony|donkey kong|nintendo|super mario|nelvana|"
+                      r"hello world test|soundboard|asmr)\b", re.I)
 
 # (화면 장르, 계열, 태그, 장르당 상한) — 좁은 장르가 먼저 고르고 넓은 장르(록·팝·전자)가 나중에 고른다.
 Q = [
@@ -91,7 +105,7 @@ FMA = {
     "post-rock": ("포스트록", "modern"), "shoegaze": ("슈게이즈", "modern"), "classical": ("클래식", "classical"),
     "americana": ("컨트리", "folk"), "bluegrass": ("컨트리", "folk"), "surf": ("록", "rock"), "electronic": ("일렉트로닉", "modern"),
 }
-CAP = {g: c for g, _, _, c in Q}
+CAP = {g: c * 2 for g, _, _, c in Q}      # 표의 상한을 2022년까지와 그 뒤에 한 번씩
 PER_ALBUM, PER_ARTIST = 8, 12
 # 권리가 불분명하거나(커버·부트렉·믹스) 음악으로 듣기 어려운 것(효과음·루프·주파수)
 BLOCK = re.compile(
@@ -112,6 +126,17 @@ def log(*a):
 
 def today() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%d")
+
+
+TAKE = re.compile(r"[\s(\[-]*\b(\d+\s*[ªº]?\s*vers(ion|[aã]o|i[oó]n|ione)|vers(ion|[aã]o|i[oó]n|ione)\s*\d*|alt(ernate)?(\s+(version|take|mix))?|take\s*\d+)\s*[)\]]*\s*$", re.I)
+
+
+def key_of(t: dict) -> tuple[str, str]:
+    """같은 곡인지 보는 열쇠. AI 음악은 같은 가사로 두세 번 뽑은 판('- 2 Versao', '(Alternate Version)')을 한 곡으로 본다."""
+    title = t["title"]
+    if t.get("collector") == "ai":
+        title = TAKE.sub("", title) or title
+    return nk(title), nk(t.get("artist"))[:24]
 
 
 def nk(s: str) -> str:
@@ -163,7 +188,7 @@ def label_of(meta: dict) -> str:
     return "Internet Archive · 넷레이블"
 
 
-def read_item(ident: str, genre: tuple[str, str] | None, policy: dict) -> list[dict]:
+def read_item(ident: str, genre: tuple[str, str] | None, policy: dict, ai: bool = False) -> list[dict]:
     """아이템 하나 → 재생이 확인된 곡 목록. genre 가 없으면 파일에 적힌 장르를 쓴다."""
     meta = json.loads(bp.http_get("https://archive.org/metadata/" + urllib.parse.quote(ident), tries=2))
     md = meta.get("metadata") or {}
@@ -171,9 +196,17 @@ def read_item(ident: str, genre: tuple[str, str] | None, policy: dict) -> list[d
     creators = list(dict.fromkeys(bp.clean(c) for c in bp.as_list(md.get("creator")) if c))
     tags = tags_of(md.get("subject"))
     lic = license_info(bp.as_list(md.get("licenseurl"))[0] if md.get("licenseurl") else "", policy)
-    if not lic or not title or blocked(title, tags) or (genre and scattered(tags)):
+    desc = bp.clean(re.sub(r"<[^>]+>", " ", " ".join(map(str, bp.as_list(md.get("description") or "")))))[:1200]
+    said = bool({"suno", "udio"} & {t.lower() for t in tags}) or bool(AI_SAID.search(" , ".join([title, *creators, *tags, desc])))
+    if ai:
+        if str(md.get("addeddate") or md.get("publicdate") or "9")[:4] < "2022":       # 노래하는 AI 가 나오기 전에 올라온 것
+            return []
+        if not lic or not title or not said or AI_BLOCK.search(" , ".join([title, *creators, *tags])) or blocked(title, []):
+            return []
+        creators = [c for c in (re.sub(r"\s*\([^)]*\bAI\b[^)]*\)|^AI-assisted project\s+", "", c).strip() for c in creators) if c and "://" not in c]
+    elif not lic or not title or blocked(title, tags) or (genre and scattered(tags)):
         return []
-    artist = creators[0] if creators else ""
+    artist = creators[0] if creators else ("AI 음악" if ai else "")
     if MANY.search(title) and len({f.get("artist") for f in meta.get("files") or [] if f.get("artist")}) < 3:
         return []                  # 여러 음악가 모음집인데 곡마다 이름이 적혀 있지 않으면 저작자를 잘못 적게 된다
     if artist and title.lower().startswith(artist.lower() + " - "):   # Jamendo 보관본은 '음악가 - 앨범' 으로 적는다
@@ -186,20 +219,24 @@ def read_item(ident: str, genre: tuple[str, str] | None, policy: dict) -> list[d
     orig = [f for f in files if (raw.get(f["name"]) or {}).get("source") == "original"]
     files = orig or files
     base = f"https://{meta['d1']}{meta['dir']}" if meta.get("d1") and meta.get("dir") else ""
+    cover = bp.cover_of(ident, []) if own_cover(meta) else ""
     single = len(files) == 1
-    out = []
+    out, heard = [], None
     for i, f in enumerate(files):
-        if len(out) >= PER_ALBUM:
+        if len(out) >= (60 if ai else PER_ALBUM):
             break
         g = genre or FMA.get(bp.clean((raw.get(f["name"]) or {}).get("genre")).lower().split(";")[0].split(",")[0].strip())
-        who = f["artist"] or artist
+        who = artist if ai else f["artist"] or artist
         t = bp.clean(re.sub(r"_+", " ", f["title"] or f["name"].rsplit("/", 1)[-1].rsplit(".", 1)[0]))
         t = re.sub(r"^\d{1,2}\s*[-.)]\s*", "", t).strip()
         if who and t.lower().startswith(who.lower() + " - "):
             t = t[len(who) + 3:].strip()
         if LABEL.search(who) and " - " in t:      # 레이블 이름이 음악가 칸에 적힌 모음집: 제목 앞쪽이 실제 음악가
             who, t = (x.strip() for x in t.split(" - ", 1))
-        if not g or not who or LABEL.search(who) or bp.VARIOUS.match(who) or len(t) < 2 or bp.HASH_TITLE.match(t) or blocked(t, []):
+        if ai:
+            t = ai_title(title if single else t, who)
+            g = ai_genre.classify(title if single else f"{t} , {title}", tags, desc)
+        if (not g and not ai) or not who or LABEL.search(who) or bp.VARIOUS.match(who) or len(t) < 2 or bp.HASH_TITLE.match(t) or blocked(t, []):
             continue
         canon = bp.stream_url(ident, f["name"])
         url = base + "/" + urllib.parse.quote(f["name"]) if base else canon
@@ -208,16 +245,39 @@ def read_item(ident: str, genre: tuple[str, str] | None, policy: dict) -> list[d
             ok, url = True, canon
         if not ok:
             continue
+        if not g:                                 # 적힌 말이 없으면 소리로 — 재는 데 오래 걸려 앨범마다 한 곡만
+            heard = heard or ai_genre.by_sound(canon if single else url, f["dur"])
+            g = heard
+        if not g:
+            continue
         out.append({
             "id": f"ia-{ident}" if single else f"ia-{ident}-{i + 1}", "title": t, "artist": who, "composer": "", "creators": creators[:4],
             "year": year, "dur": round(f["dur"], 1), "genre": g[1], "genreKo": g[0],
             "region": "KR" if bp.KOREAN_RX.search(" ".join([title, who, *tags])) else "", "scene": "현대",
-            "moods": bp.mood_of(g[0], t, year), "lic": lic[0][0], "licKo": lic[0][1], **lic[1],
-            "stream": url, "streamAlt": canon, "page": "https://archive.org/details/" + ident, "img": bp.cover_of(ident, []),
-            "source": label_of(md), "publisher": "", "subject": ", ".join(tags[:4]), "era": bp.era_of(year),
-            "album": "" if single else title, "track": 0 if single else i + 1, "pop": 0, "added": today(), "collector": "open",
+            "moods": ai_genre.moods(bp.mood_of(g[0], t, year), t, title, " ".join(tags), desc) if said else bp.mood_of(g[0], t, year), "lic": lic[0][0], "licKo": lic[0][1], **lic[1],
+            "stream": url, "streamAlt": canon, "page": "https://archive.org/details/" + ident, "img": cover,
+            **({"source_type": "ai"} if said else {}),
+            "source": "Internet Archive · AI 음악" if ai else label_of(md), "publisher": "", "subject": ", ".join(tags[:4]), "era": bp.era_of(year),
+            "album": "" if single else title, "track": 0 if single else i + 1, "pop": 0, "added": today(), "collector": "ai" if ai else "open",
         })
     return out
+
+
+def own_cover(meta: dict) -> bool:
+    """올린 사람이 넣은 그림이 있는지. 없으면 archive.org 는 소리 파형을 표지로 내주므로 우리 표지를 쓴다."""
+    return any(f.get("source") == "original" and str(f.get("name", "")).lower().endswith((".jpg", ".jpeg", ".png", ".gif", ".webp"))
+               and not str(f.get("name", "")).startswith("__ia_thumb") for f in meta.get("files") or [])
+
+
+def ai_title(title: str, who: str) -> str:
+    """'Aeon - Track 205: Reverie' → 'Reverie', 'Motion Test - 01a (Drum and Bass × Art Rock)' → 'Motion Test 01a'."""
+    t = re.sub(r"\s*\([^)]*( [×x] |×)[^)]*\)(\s*-\s*(long|short) lyrics)?", "", title, flags=re.I).strip() or title
+    t = re.sub(r"\s+by\s+" + re.escape(who) + r"\s*$", "", t, flags=re.I)
+    t = re.sub(r"\s*[—–-]\s*" + re.escape(who) + r"(\s*\([^)]*\))?\s*$", "", t, flags=re.I)
+    t = re.sub(r"^" + re.escape(who) + r"\b(\s*\([^)]*\))?(\s+AI)?(\s+music)?\s*[+]?\s*[—–:-]*\s*", "", t, flags=re.I)
+    t = re.sub(r"^(track\s*)?#?\d{1,3}\s*[—–:.-]+\s*", "", t, flags=re.I)
+    t = re.sub(r"\s+-\s+(\d{1,2}[a-z])$", r" \1", t).strip(" -—–:")
+    return t if len(t) >= 2 else title
 
 
 def tag_query(tags: str) -> str:
@@ -239,7 +299,7 @@ class Run:
             self.batch = []
         every = cat + self.batch
         self.idents = {t["page"].rsplit("/", 1)[-1] for t in every if "archive.org/details/" in (t.get("page") or "")}
-        self.keys = {(nk(t["title"]), nk(t.get("artist"))[:24]) for t in every}
+        self.keys = {key_of(t) for t in every}
         mine = [t for t in every if t.get("collector") == "open"]
         self.count = Counter(t["genreKo"] for t in mine)
         self.artists = Counter(nk(t.get("artist")) for t in mine)
@@ -251,7 +311,7 @@ class Run:
 
     def take(self, recs: list[dict], per: int) -> None:
         for r in recs:
-            g, a, k = r["genreKo"], nk(r["artist"]), (nk(r["title"]), nk(r["artist"])[:24])
+            g, a, k = r["genreKo"], nk(r["artist"]), key_of(r)
             limit = r["collector"] == "open"
             if k in self.keys or (limit and (self.artists[a] >= PER_ARTIST or self.added[g] >= per or self.count[g] >= CAP.get(g, 700))):
                 continue
@@ -274,7 +334,7 @@ class Run:
             tmp.write_bytes(gzip.compress(txt.encode(), 9)) if path.suffix == ".gz" else tmp.write_text(txt, encoding="utf-8")
             tmp.replace(path)
 
-    def queue(self, key: str, query: str, genre: tuple[str, str] | None, per: int, pages: int = 40) -> None:
+    def queue(self, key: str, query: str, genre: tuple[str, str] | None, per: int, pages: int = 40, ai: bool = False) -> None:
         """검색 결과를 순서대로 읽어 장르가 per 곡 늘 때까지 담는다."""
         page = int(self.state["cursors"].get(key, 1))
         start = sum(self.added.values()) if genre is None else 0
@@ -288,10 +348,10 @@ class Run:
             if docs is None:
                 return              # 검색 실패 — 커서를 그대로 두고 다음 실행에서 다시
             todo = [d for d in docs if d.get("identifier") and d["identifier"] not in self.seen and d["identifier"] not in self.idents
-                    and not blocked(bp.clean(d.get("title")), tags_of(d.get("subject")))
-                    and self.artists[nk(bp.clean(bp.as_list(d.get("creator") or "")[0] if d.get("creator") else ""))] < PER_ARTIST]
+                    and not blocked(bp.clean(bp.as_list(d.get("title") or "")[0]), [] if ai else tags_of(d.get("subject")))
+                    and (ai or self.artists[nk(bp.clean(bp.as_list(d.get("creator") or "")[0] if d.get("creator") else ""))] < PER_ARTIST)]
             with cf.ThreadPoolExecutor(max_workers=12) as ex:
-                futs = {ex.submit(read_item, d["identifier"], genre, self.policy): d["identifier"] for d in todo}
+                futs = {ex.submit(read_item, d["identifier"], genre, self.policy, ai): d["identifier"] for d in todo}
                 for fut in cf.as_completed(futs):
                     try:
                         recs = fut.result()
@@ -436,16 +496,25 @@ def main() -> int:
     ap.add_argument("--budget", type=int, default=2400, help="최대 실행 시간(초)")
     ap.add_argument("--only", default="", help="이 장르만(쉼표)")
     ap.add_argument("--sites", action="store_true", help="음악가 사이트만")
+    ap.add_argument("--recent", action="store_true", help="2023년 이후 곡만")
+    ap.add_argument("--no-sites", action="store_true", help="월요일이어도 음악가 사이트는 건너뛴다")
     a = ap.parse_args()
     run = Run(a.budget)
-    if not a.only and (a.sites or datetime.now(timezone.utc).weekday() == 0):   # 사이트 목록은 월요일에만 새로 본다
+    if not a.only and not a.no_sites and (a.sites or datetime.now(timezone.utc).weekday() == 0):   # 사이트 목록은 월요일에만 새로 본다
         collect_sites(run)
     if not a.sites:
         only = set(a.only.split(",")) if a.only else set()
         # 적게 모인 장르부터 채운다 — 시간이 모자라도 편중이 줄어든다
+        if (not only and not a.recent) or "ai" in only:
+            run.queue("ai", AI_QUERY, None, 10 ** 6 if a.per > 100 else 400, 80, ai=True)
         order = sorted((q for q in Q if not only or q[0] in only), key=lambda q: run.count[q[0]] // 50)
-        for g, fam, tags, _ in order:
-            run.queue(g, f"mediatype:audio AND {BOTH if g in NET else JAMENDO} AND {CC} AND {YEARS} AND {tag_query(tags)}", (g, fam), a.per)
+        total = Counter()
+        for suffix, years in ((("", YEARS),) if not a.recent else ()) + ((" 최근", RECENT),):      # 최근 곡은 커서를 따로 두고 같은 양만큼 더 받는다
+            total += run.added
+            run.added = Counter()
+            for g, fam, tags, _ in order:
+                run.queue(g + suffix, f"mediatype:audio AND {BOTH if g in NET else JAMENDO} AND {CC} AND {years} AND {tag_query(tags)}", (g, fam), a.per)
+        run.added += total
         if not only or "fma" in only:
             run.queue("fma", f"mediatype:audio AND collection:freemusicarchive AND {CC}", None, a.per * 12)
     run.save()

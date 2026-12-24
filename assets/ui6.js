@@ -222,6 +222,9 @@
     const d = L.dayIndex() + (seed || 0);
     return ks.map((k, i) => { const g = (groups().get(k) || []).filter((t) => t.dur > 60 && U.name(t).length < 38); return g[(d * 7 + i * 3) % (g.length || 1)]; }).filter(Boolean).slice(0, n);
   };
+  /* 순서는 살리되 같은 음악가는 세 곡씩 끊어 뒤로 보낸다 — 곡이 수천 곡인 한 사람이 목록을 다 차지하지 않게 */
+  U.spread = (ts) => { const n = new Map(), at = ts.map((t) => { const w = t.artist || t.id, c = n.get(w) || 0; n.set(w, c + 1); return Math.floor(c / 3); }); return ts.map((t, i) => [t, at[i], i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map((x) => x[0]); };
+  U.shufSpread = (ts, n) => U.spread(U.shuffled(ts)).slice(0, n).map((t) => t.id);
   U.turn = (a, by) => { if (!a.length) return a; const o = (((L.dayIndex() - 20811) * by) % a.length + a.length) % a.length; return a.slice(o).concat(a.slice(0, o)); };
 
   U.mosaic = (ts) => { const s = new Set(), f = ts.filter((t) => { const k = t.img || t.id; if (s.has(k)) return false; s.add(k); return true; }); return f.length > 3 ? `<div class="mo6">${f.slice(0, 4).map((t) => U.cv(t)).join('')}</div>` : f.length ? U.cv(f[0]) : `<div class="mo6 none">${U.ic('lib')}</div>`; };

@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   const L = window.LM;
-  const V = '20261224x';
+  const V = '20261224y';
   const ROUTES = {
     home:      { file: 'index.html',     tpl: 'views/home.html',      js: 'assets/views/home.js',      cls: '',       id: '',    title: '렛츠뮤직 — 바로 듣는 자유 음악' },
     explore:   { file: 'explore.html',   tpl: 'views/explore.html',   js: 'assets/views/explore.js',   cls: '',       id: '',    title: '둘러보기 — 렛츠뮤직' },

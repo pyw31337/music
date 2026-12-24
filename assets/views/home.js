@@ -50,9 +50,9 @@
   const heroOf = (name) => {
     const day = L.dayIndex() - 20811, h = L.home.heroes[name] || {};
     if (day % 5 === 0 && h.k && U.album(h.k)) return [h.k, { list: 1, color: h.c, ink: h.f }];
-    const ks = U.cat(name).filter((k) => !/^ai-/.test(k) && U.album(k).tracks.length >= 5); return [ks[((day * 3) % ks.length + ks.length) % ks.length], { list: 1 }];
+    const ks = U.cat(name).filter((k) => ntAi(k) && U.album(k).tracks.length >= 5); return [ks[((day * 3) % ks.length + ks.length) % ks.length], { list: 1 }];
   };
-  const ntAi = (k) => !/^ai-/.test(k);
+  const ntAi = (k) => { const a = U.album(k); return !(a && L.isAi(a.first)); };
 
   function indie() {
     const [k, o] = heroOf('indie'), ks = U.turn(U.cat('indie').filter((x) => x !== k), 4), gt = U.cat('g:포크').filter(ntAi).filter((x) => x !== k && !ks.slice(0, 12).includes(x));
