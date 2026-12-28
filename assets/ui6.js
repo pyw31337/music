@@ -383,7 +383,7 @@
   function mark() {
     const p = location.pathname.split('/').pop() || 'index.html', q = new URLSearchParams(location.search), r = document.documentElement.getAttribute('data-lm-route');
     const g = p === 'genres.html' ? q.get('g') : '';
-    const on = { 'index.html': 'index.html', 'explore.html': 'explore.html', 'magazine.html': 'explore.html', 'playlists.html': q.get('my') ? 'me.html' : 'explore.html', 'me.html': 'me.html', 'prefs.html': 'me.html', 'taste.html': 'me.html', 'settings.html': 'settings.html', 'stats.html': 'settings.html', 'genres.html': 'explore.html' }[p];
+    const on = { 'explore.html': 'explore.html', 'genres.html': 'genres.html', 'magazine.html': 'magazine.html', 'playlists.html': 'playlists.html', 'frame.html': 'frame.html' }[p];
     document.querySelectorAll('.side6 a:not(.logo6),.tab6 a').forEach((a) => {
       const h = a.getAttribute('href'), hit = a.dataset.g ? a.dataset.g === g : h === on && !(p === 'genres.html' && a.closest('.side6')) && !(p === 'explore.html' && (q.get('q') || q.get('album')) && a.closest('.side6'));
       a.classList.toggle('on', hit); if (hit) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
@@ -410,6 +410,6 @@
     else if (e.code === 'Space' && !/BUTTON|A|SUMMARY/.test(tag) && !(document.activeElement.getAttribute && document.activeElement.getAttribute('role') === 'slider') && P.current) { e.preventDefault(); P.toggle(); }
   });
   /* 새로 들어온 곡 점 */
-  const dot = () => { if (window.LMAlert) window.LMAlert.unseen().then((on) => document.querySelectorAll('.bell6').forEach((b) => { b.classList.toggle('dot', on); b.setAttribute('aria-label', on ? '새로 들어온 곡 있음' : '새로 들어온 곡'); })); };
+  const dot = () => { if (window.LMAlert) window.LMAlert.unseen().then((on) => document.querySelectorAll('.bell6').forEach((b) => { b.classList.toggle('dot', on); b.setAttribute('aria-label', on ? '새로 들어온 곡 있음 — 보기' : '새로 들어온 곡 보기'); })); };
   window.addEventListener('lm:new-seen', dot); (window.requestIdleCallback || setTimeout)(dot);
 })();
