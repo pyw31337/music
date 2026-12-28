@@ -1,23 +1,23 @@
 {
   "schema_version": "1.0.0",
   "service": "music",
-  "observed_at": "2026-12-27T11:18:58Z",
-  "run_id": "music-20261227T111858Z-9dfd5aaf63",
+  "observed_at": "2026-12-28T12:25:22Z",
+  "run_id": "music-20261228T122522Z-de86ce0bb3",
   "note": "Collected and quality-reviewed locally on the iMac; only the compressed public catalog and aggregate telemetry are published. Raw catalog remains on the external LETS data volume.",
   "stages": {
     "collect": {
       "status": "success",
-      "ok": 3235,
+      "ok": 3311,
       "fail": null,
       "source_requests_succeeded": null,
       "failed_sources": [],
       "filtered_spoken_word": 0,
-      "detail": "재생 카탈로그 수집 — 신규 3,235곡 (총 108,230곡) · 콘텐츠·권리 품질 유지보수",
+      "detail": "재생 카탈로그 수집 — 신규 3,311곡 (총 113,094곡) · 콘텐츠·권리 품질 유지보수",
       "artifact": true
     },
     "analyze": {
       "status": "success",
-      "ok": 108230,
+      "ok": 113094,
       "fail": 0
     },
     "quality": {
@@ -41,12 +41,12 @@
     }
   },
   "counts": {
-    "records": 108230,
-    "increment": 3235,
+    "records": 113094,
+    "increment": 3311,
     "recordings": 23974,
     "compressed_bytes": 2237552,
-    "playable_tracks": 108230,
-    "playable_catalog_bytes": 9205914,
+    "playable_tracks": 113094,
+    "playable_catalog_bytes": 9642987,
     "legacy_records": 24289
   }
 }
