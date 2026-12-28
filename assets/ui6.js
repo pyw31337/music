@@ -32,6 +32,123 @@
     if (a === a.toLowerCase() && /\s/.test(a) && U.isOld(t)) a = a.replace(/(^|[\s.-])([a-zà-ÿ])/g, (x, p, c) => p + c.toUpperCase());
     return tc(a).replace(/^Mr\.?\s+(?=\S)/i, '').replace(/^Va$/i, 'Various Artists');
   };
+  /* ---------- 렛츠피플 인물 링크 (docs/INTEGRATION_PEOPLE.md) ----------
+     규칙: ① ID(QID·인물 id)가 있고 렛츠피플에 실재함이 확인될 때만 상세로 간다.
+           ② 이름만 있으면 정확히 같은 이름이 1명일 때만 상세, 2명 이상(동명이인)이면 검색,
+              0명이면 링크를 걸지 않는다. ID가 있는데 확인되지 않으면 이름으로 추측하지 않는다.
+     확인은 렛츠피플 공개 색인(같은 github.io 오리진)으로 한다:
+       이름은 data/search/exact/{hash31%256}.json, ID는 data/profiles/{sum%64}.json (+별칭) */
+  const PEOPLE = 'https://pyw31337.github.io/people/';
+  const peopleNorm = (v) => String(v || '').normalize('NFKC').toLowerCase().replace(/ +/g, ' ').trim();
+  const peopleSkip = (n) => !n || /^(ai 음악|various artists|va|작곡가 미상|연주자 미상|미상|unknown|traditional|전통|국립국악원)$/i.test(n);
+  /* people-link-pure:start (tests/people_link.test.mjs 가 이 구간을 떼어 검사한다) */
+  function peopleIdOf(raw) {
+    const s = String(raw || '').trim();
+    if (/^Q[1-9][0-9]*$/.test(s)) return 'wd-' + s;
+    if (/^wd-Q[1-9][0-9]*$/.test(s)) return s;
+    if (/^[a-z][a-z0-9]*-[A-Za-z0-9_-]+$/.test(s)) return s;
+    return '';
+  }
+  function peopleHref(decision, name) {
+    if (!decision) return '';
+    if (decision.kind === 'person') return PEOPLE + 'person.html?id=' + encodeURIComponent(decision.id);
+    if (decision.kind === 'search') return PEOPLE + 'people.html?q=' + encodeURIComponent(name);
+    return '';
+  }
+  function peopleDecide(id, idExists, nameIds) {
+    if (id) return idExists ? { kind: 'person', id } : null;
+    const ids = [...new Set(nameIds || [])];
+    if (ids.length === 1) return { kind: 'person', id: ids[0] };
+    if (ids.length > 1) return { kind: 'search' };
+    return null;
+  }
+  /* people-link-pure:end */
+  const peopleCache = new Map();
+  const peopleJSON = (path) => {
+    if (!peopleCache.has(path)) peopleCache.set(path, fetch(PEOPLE + path).then((r) => (r.ok ? r.json() : null)).catch(() => null));
+    return peopleCache.get(path);
+  };
+  async function peopleByName(name) {
+    const q = peopleNorm(name);
+    if (!q) return [];
+    const bucket = Array.from(q).reduce((n, c) => (n * 31 + c.codePointAt(0)) % 256, 0).toString(16).padStart(2, '0');
+    const table = await peopleJSON('data/search/exact/' + bucket + '.json');
+    const rows = table && Object.prototype.hasOwnProperty.call(table, q) ? table[q] : [];
+    return rows.map((r) => r && r[0]).filter(Boolean);
+  }
+  async function peopleIdExists(id) {
+    const bucket = (s) => (Array.from(s).reduce((n, c) => n + c.codePointAt(0), 0) % 64).toString(16).padStart(2, '0');
+    const shard = await peopleJSON('data/profiles/' + bucket(id) + '.json');
+    if (shard && shard.profiles && Object.prototype.hasOwnProperty.call(shard.profiles, id)) return id;
+    const aliases = await peopleJSON('data/profile-aliases/' + bucket(id) + '.json');
+    const canon = aliases && aliases[id];
+    if (!canon) return '';
+    const shard2 = await peopleJSON('data/profiles/' + bucket(canon) + '.json');
+    return shard2 && shard2.profiles && Object.prototype.hasOwnProperty.call(shard2.profiles, canon) ? canon : '';
+  }
+  /* 이름 하나를 링크로 바꿀 수 있게 표시만 해 두고, 실제 판정은 화면에 붙은 뒤 비동기로 한다.
+     opts: {names:[조회할 이름들], id:QID/인물 id} */
+  U.peopleName = function (display, opts) {
+    const name = String(display || '').trim();
+    if (!name || peopleSkip(name)) return esc(name);
+    const o = opts || {};
+    const names = [...new Set([name, ...(o.names || [])].map((x) => String(x || '').trim()).filter((x) => x && !peopleSkip(x)))];
+    const id = o.id ? peopleIdOf(o.id) : '';
+    if (o.id && !id) return esc(name);
+    return '<span class="people-name" data-people-names="' + esc(names.join(String.fromCharCode(10))) + '"' + (id ? ' data-people-id="' + esc(id) + '"' : '') + '>' + esc(name) + '</span>';
+  };
+  /* 곡에서 표시 이름(U.who)과 그 이름에 맞는 ID·조회 이름을 고른다 */
+  U.whoLink = function (t) {
+    const display = U.who(t);
+    if (t.artist && display !== 'AI 음악') {
+      return U.peopleName(display, { names: [t.artist], id: t.artist_qid || t.artist_people_id || t.wikidata_qid || t.qid || t.people_id });
+    }
+    return U.peopleName(display, { names: [t.composerKo, t.composer], id: t.composer_qid || t.composer_people_id });
+  };
+  U.composerLink = function (t, display) {
+    return U.peopleName(display || t.composerKo || t.composer || '', { names: [t.composerKo, t.composer], id: t.composer_qid || t.composer_people_id });
+  };
+  U.artistLink = function (t, display) {
+    return U.peopleName(display || U.who(t), { names: [t.artist], id: t.artist_qid || t.artist_people_id || t.wikidata_qid || t.qid || t.people_id });
+  };
+  U.albumLink = function (a) {
+    return a && a.first && a.artist === U.who(a.first) ? U.whoLink(a.first) : U.peopleName(a ? a.artist : '');
+  };
+  async function peopleEnhance(el) {
+    if (el.dataset.peopleDone) return;
+    el.dataset.peopleDone = '1';
+    if (el.closest('a,button')) return;
+    const display = el.textContent.trim();
+    const id = el.dataset.peopleId || '';
+    let decision = null;
+    try {
+      if (id) {
+        const canon = await peopleIdExists(id);
+        decision = peopleDecide(canon || id, !!canon, []);
+      } else {
+        const names = (el.dataset.peopleNames || display).split(String.fromCharCode(10));
+        const found = await Promise.all(names.map(peopleByName));
+        decision = peopleDecide('', false, found.flat());
+      }
+    } catch (e) { decision = null; }
+    const href = peopleHref(decision, display);
+    if (!href || !el.isConnected) return;
+    const a = document.createElement('a');
+    a.className = 'people-link';
+    a.href = href;
+    a.textContent = display;
+    a.title = decision.kind === 'person' ? display + ' — 렛츠피플 인물' : display + ' — 렛츠피플에서 동명이인 찾기';
+    a.addEventListener('click', (e) => e.stopPropagation());
+    el.replaceWith(a);
+  }
+  const peopleScan = (root) => { (root || document).querySelectorAll('.people-name:not([data-people-done])').forEach(peopleEnhance); };
+  U.peopleScan = peopleScan;
+  if (typeof MutationObserver !== 'undefined' && document.body) {
+    let queued = false;
+    new MutationObserver(() => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; peopleScan(document); }); })
+      .observe(document.body, { childList: true, subtree: true });
+    peopleScan(document);
+  }
   U.alName = function (t) {
     let s = String(t.album || ''), a = String(t.artist || '');
     s = s.replace(/^[A-Za-z]{2,8}\d{2,4}\s*[-–:]\s*(?=\S)/, '').replace(/^(?:Various|VA)\s*[-–:]\s*/i, '').replace(/\s*[[(][^\])]*\d{2,}[^\])]*[\])]\s*/g, ' ').replace(/^\s*(?:TFR|DWK|EE|KPU)\d+\s*-\s*/i, '').replace(/^(?:V\/?A|Various Artists)\s*[-–:]\s*/i, '').replace(/\s*[(|]\s*(?:EP|LP|Full Album|Album)\)?\s*$/i, '').trim();
@@ -80,9 +197,9 @@
   U.lp = (t, cls, style) => `<div class="lp6 ${U.is78(t) ? 'b' : ''} ${cls || ''}" ${style ? `style="${style}"` : ''}>${U.cv(t, 'lb')}</div>`;
   U.ab = function (k) {
     const a = U.album(k); if (!a) return '';
-    return `<div class="ab6"><a class="pic" href="${U.alHref(k)}" aria-label="${esc(a.title)}">${U.cv(a.first)}</a><button type="button" class="pl6 on-pic" data-al-play="${esc(k)}" style="--z:44px" aria-label="${esc(a.title)} 재생">${PLAY}</button><a class="n" href="${U.alHref(k)}">${esc(a.title)}</a><p>${esc(a.artist)}</p></div>`;
+    return `<div class="ab6"><a class="pic" href="${U.alHref(k)}" aria-label="${esc(a.title)}">${U.cv(a.first)}</a><button type="button" class="pl6 on-pic" data-al-play="${esc(k)}" style="--z:44px" aria-label="${esc(a.title)} 재생">${PLAY}</button><a class="n" href="${U.alHref(k)}">${esc(a.title)}</a><p>${U.albumLink(a)}</p></div>`;
   };
-  U.rec = (t) => `<div class="ab6 r"><button type="button" class="pic" data-song="${esc(t.id)}" aria-label="${esc(U.name(t))} 재생">${U.cv(t)}</button><a class="n" href="${L.trackHref(t)}">${esc(U.name(t))}</a><p>${esc(U.who(t))}</p></div>`;
+  U.rec = (t) => `<div class="ab6 r"><button type="button" class="pic" data-song="${esc(t.id)}" aria-label="${esc(U.name(t))} 재생">${U.cv(t)}</button><a class="n" href="${L.trackHref(t)}">${esc(U.name(t))}</a><p>${U.whoLink(t)}</p></div>`;
   U.row = (list) => `<div class="row6">${list.join('')}</div>`;
   U.albums = (ks) => U.row(ks.map(U.ab));
   U.sec = (title, body, href, cls) => `<section class="sec6 ${cls || ''}"><div class="sh6"><h2>${title}</h2>${href ? `<a href="${href}">전체 보기</a>` : ''}</div>${body}</section>`;
@@ -94,7 +211,7 @@
     if (lists.size > 60) lists.delete(lists.keys().next().value);
     return `<div class="${o.cls || 'grid6'}" data-list="${key}">${ts.map((t, i) => U.tr(t, o, i)).join('')}</div>`;
   };
-  U.tr = (t, o, i) => `<div class="tr6${P.current && P.current.id === t.id ? ' now' : ''}" data-song="${esc(t.id)}">${o.grip ? `<button type="button" class="grip6" aria-label="끌어서 순서 바꾸기, 위아래 화살표 키로도 옮길 수 있습니다" title="끌어서 순서 바꾸기">${U.ic('grip', 20)}</button>` : ''}${o.num ? `<i>${(o.from || 0) + i + 1}</i>` : ''}${o.cover === false ? '' : U.cv(t)}<div class="tx"><button type="button" class="t">${esc(U.name(t))}</button>${o.who === false ? '' : `<p>${esc(U.who(t))}</p>`}</div>${o.mid ? o.mid(t) : ''}<em>${t.dur ? L.fmt(t.dur) : ''}</em><button type="button" class="mo" data-menu="${esc(t.id)}" aria-label="${esc(U.name(t))} 더 보기" aria-haspopup="menu">${U.ic('more', 20)}</button></div>`;
+  U.tr = (t, o, i) => `<div class="tr6${P.current && P.current.id === t.id ? ' now' : ''}" data-song="${esc(t.id)}">${o.grip ? `<button type="button" class="grip6" aria-label="끌어서 순서 바꾸기, 위아래 화살표 키로도 옮길 수 있습니다" title="끌어서 순서 바꾸기">${U.ic('grip', 20)}</button>` : ''}${o.num ? `<i>${(o.from || 0) + i + 1}</i>` : ''}${o.cover === false ? '' : U.cv(t)}<div class="tx"><button type="button" class="t">${esc(U.name(t))}</button>${o.who === false ? '' : `<p>${U.whoLink(t)}</p>`}</div>${o.mid ? o.mid(t) : ''}<em>${t.dur ? L.fmt(t.dur) : ''}</em><button type="button" class="mo" data-menu="${esc(t.id)}" aria-label="${esc(U.name(t))} 더 보기" aria-haspopup="menu">${U.ic('more', 20)}</button></div>`;
   U.heart = (t, text) => `<span class="ht6 ${text ? 'txt' : ''}" data-re="${esc(t.id)}" data-lets-title="${esc(U.name(t))}" data-lets-tags="${esc(L.trackTags(t).join(','))}"><button type="button" class="${text ? 'bt6' : ''}" data-re-val="1" aria-pressed="false" aria-label="좋아요" title="좋아요">${U.ic('heart', text ? 20 : 0)}${text ? '<span>좋아요</span>' : ''}</button></span>`;
   U.repaint = (root) => { if (window.LetsAuth) window.LetsAuth.repaint(root || document); };
   U.top = (html) => { const e = document.getElementById('top6'); if (e) { e.innerHTML = html || ''; if (window.LDSHScroll && window.LDSHScroll.scan) window.LDSHScroll.scan(e); } };
@@ -159,7 +276,7 @@
     const $ = (s) => box.querySelector(s);
     const paintNow = (light) => {
       const t = songs.find((x) => x.id === now()) || songs[0];
-      $('.cur').innerHTML = `${U.pbtn(`data-song="${esc(t.id)}"`, 60, U.name(t) + ' 재생')}<div><a class="ct" href="${L.trackHref(t)}">${esc(U.name(t))}</a><p>${esc(U.who(t))}</p></div>`;
+      $('.cur').innerHTML = `${U.pbtn(`data-song="${esc(t.id)}"`, 60, U.name(t) + ' 재생')}<div><a class="ct" href="${L.trackHref(t)}">${esc(U.name(t))}</a><p>${U.whoLink(t)}</p></div>`;
       if (!light) $('.disc').innerHTML = o.many ? [t].concat(songs.filter((x) => x !== t)).slice(0, 4).map((x, i) => U.lp(x, i ? '' : 'main', `--n:${i}`)).join('') : U.lp(t, 'main');
       U.sync();
     };
@@ -293,7 +410,7 @@
     const meta = [a.year ? a.year + '년' : '', n + '곡', o.list || !mins ? '' : L.fmtLong(mins * 60)].filter(Boolean).join(', ');
     return `<section class="ah6 ${o.list ? 'li' : ''}" ${o.color ? `data-solid style="--c:${o.color};--cf:${o.ink || '#fff'}"` : `style="${U.toneStyle(a.tone)}"`}>
       ${U.lp(a.first, 'main')}<div class="sl">${U.cv(a.first)}</div>
-      <div class="in"><h1 class="${long ? 'long' : ''}">${o.list ? `<a href="${U.alHref(k)}" style="color:inherit;text-decoration:none">${esc(a.title)}</a>` : esc(a.title)}</h1><p class="who">${esc(a.artist)}</p><p class="meta">${meta}</p>
+      <div class="in"><h1 class="${long ? 'long' : ''}">${o.list ? `<a href="${U.alHref(k)}" style="color:inherit;text-decoration:none">${esc(a.title)}</a>` : esc(a.title)}</h1><p class="who">${U.albumLink(a)}</p><p class="meta">${meta}</p>
       <div class="act6">${U.pbtn(`data-al-play="${esc(k)}"`, 68, a.title + ' 재생')}${o.acts || ''}</div></div>
       ${o.list ? `<div class="tl">${U.songs(a.tracks.slice(0, 8), { num: 1, cover: false, who: false, cls: 'ls6', name: a.title, ids: a.tracks.map((t) => t.id) })}</div>` : ''}</section>`;
   };
