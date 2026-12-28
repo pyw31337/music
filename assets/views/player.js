@@ -88,8 +88,8 @@
   $('#npTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b && track) { tab = b.dataset.tab; panel(); } });
 
   function info(t) {
-    const cr = L.artCredit && L.artCredit(t), rows = [['작곡', t.composer], ['연주', t.artist], ['앨범', t.album && !U.is78(t) ? U.alName(t) : ''], ['녹음', t.year ? t.year + '년' : ''], ['장르', t.genreKo], ['분위기', (t.moods || []).join(', ')], ['만든 방법', L.isAi(t) ? 'AI 생성' + (t.ai_model ? ', ' + t.ai_model : '') : ''], ['재생 확인', t.added ? U.date(String(t.added).slice(0, 10)) : '']].filter((r) => r[1]);
-    $('#npI').innerHTML = `<section><h2>곡 정보</h2>${t.note ? `<p>${esc(t.note)}</p>` : ''}<dl>${rows.map((r) => `<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl></section>
+    const cr = L.artCredit && L.artCredit(t), rows = [['작곡', U.composerLink(t, t.composer)], ['연주', U.artistLink(t, t.artist)], ['앨범', t.album && !U.is78(t) ? U.alName(t) : ''], ['녹음', t.year ? t.year + '년' : ''], ['장르', t.genreKo], ['분위기', (t.moods || []).join(', ')], ['만든 방법', L.isAi(t) ? 'AI 생성' + (t.ai_model ? ', ' + t.ai_model : '') : ''], ['재생 확인', t.added ? U.date(String(t.added).slice(0, 10)) : '']].filter((r) => r[1]);
+    $('#npI').innerHTML = `<section><h2>곡 정보</h2>${t.note ? `<p>${esc(t.note)}</p>` : ''}<dl>${rows.map((r) => `<div><dt>${r[0]}</dt><dd>${(r[0] === '작곡' || r[0] === '연주') ? r[1] : esc(r[1])}</dd></div>`).join('')}</dl></section>
       <section><h2>이용 조건과 출처</h2><p>${t.licUrl ? `<a href="${esc(t.licUrl)}" target="_blank" rel="noopener">${esc(t.licKo || t.lic)}</a>` : esc(t.licKo || t.lic || '퍼블릭 도메인')}</p><p><a href="${esc(t.page)}" target="_blank" rel="noopener">원본 보기</a> (${esc(t.source || 'Internet Archive')})</p>${cr ? `<p style="font-size:13px;opacity:.75">표지는 앨범 표지가 아니라 분위기에 맞춘 그림입니다. <a href="${esc(cr.url)}" target="_blank" rel="noopener">${esc(cr.title)}</a>, ${esc(cr.artist)}${cr.museum ? ', ' + esc(cr.museum) : ''}, ${esc(cr.license)}</p>` : ''}<div id="npMag"></div></section>`;
     (mag = mag || fetch('data/magazine.json').then((r) => r.json()).catch(() => null)).then((d) => {
       const el = $('#npMag'); if (!d || !el || track !== t) return;
@@ -105,7 +105,7 @@
     $('#bigcover').innerHTML = U.cv(t); const im = $('#bigcover img'), box = $('#bigcover .cover-art'); if (im && box && box.dataset.hi && im.src !== box.dataset.hi) { const x = new Image(); x.onload = () => { if (im.isConnected) im.src = x.src; }; x.src = box.dataset.hi; }
     const al = $('#npAl'); al.textContent = a ? a.title : t.genreKo || ''; al.href = a ? U.alHref(k) : 'explore.html?g=' + encodeURIComponent(t.genreKo || '');
     $('#npT').textContent = n; $('#npT').classList.toggle('long', n.length > 22);
-    const co = t.composerKo || t.composer; $('#npW').innerHTML = esc(U.who(t)) + (co && t.artist && co !== t.artist ? `<small>${esc(co)} 작곡</small>` : '');
+    const co = t.composerKo || t.composer; $('#npW').innerHTML = U.whoLink(t) + (co && t.artist && co !== t.artist ? `<small>${U.composerLink(t, co)} 작곡</small>` : '');
     $('#npA').innerHTML = U.heart(t, true) + U.btn('data-c="add"', 'add', '담기') + `<button type="button" class="bt6 ico" data-c="share" aria-label="공유하기">${U.ic('share', 20)}</button>`;
     $('#npFrame').href = P.current && P.current.id === t.id ? L.frameHref('now', { go: 1, start: t.id }) : L.frameHref('track:' + t.id, { go: 1, start: t.id }); $('#npRep').dataset.lmReport = t.id;
     $('#tDur').textContent = L.fmt(t.dur);
