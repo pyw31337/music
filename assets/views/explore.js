@@ -127,10 +127,10 @@
       const score = (t) => { const n = squash(U.name(t)), a = squash(t.artist); return (n === k ? 60 : n.startsWith(k) ? 30 : n.includes(k) ? 20 : 0) + (a === k ? 40 : a.includes(k) ? 18 : 0) + (en && en.test(t.composer || '') ? 25 : 0) + L.quality(t) * .6 + (L.covers[L.identOf(t)] ? 3 : 0); };
       const hit = L.tracks.filter(m).map((t) => [t, score(t)]).sort((a, b) => b[1] - a[1]).map((x) => x[0]);
       const hs = new Set(hit), al = U.findAlbums((f, ts) => ts.some((t) => hs.has(t)) && (squash(U.alName(f) + f.artist).includes(k) || ts.filter((t) => hs.has(t)).length * 2 > ts.length), [], 3);
-      const who = {}; hit.forEach((t) => { const w = U.who(t); if (w && squash(w).includes(k)) who[w] = (who[w] || 0) + 1; });
+      const who = {}, whoHref = {}; hit.forEach((t) => { const w = U.who(t); if (w && squash(w).includes(k)) { who[w] = (who[w] || 0) + 1; if (!whoHref[w]) whoHref[w] = U.artistHrefOf(t); } });
       const ws = Object.keys(who).sort((a, b) => who[b] - who[a]);
       const pl = L.playlists.filter((x) => squash(x.name + x.desc).includes(k)), mine = L.localPl.list().filter((x) => x.items.length && squash(x.name).includes(k));
-      const wsH = (n) => `<div class="art6">${ws.slice(0, n).map((w) => `<a class="bt6" href="explore.html?q=${encodeURIComponent(w)}">${esc(w)}</a>`).join('')}</div>`;
+      const wsH = (n) => `<div class="art6">${ws.slice(0, n).map((w) => `<a class="bt6" href="${whoHref[w] || 'explore.html?q=' + encodeURIComponent(w)}">${esc(w)}</a>`).join('')}</div>`;
       const plH = `<div class="th6">${pl.map(U.theme).join('')}</div>${mine.length ? `<div class="row6 p4" style="margin-top:20px">${mine.map(U.mine).join('')}</div>` : ''}`;
       const none = (n) => U.empty(`‘${esc(q)}’에 맞는 ${n} 없습니다`, '다른 낱말이나 초성으로 찾아보세요.');
       if (sTab === 's') { root.innerHTML = hit.length ? `<p class="sub6">${L.nf(hit.length)}곡</p>` + U.songs(hit.slice(0, shown), { ids: hit.slice(0, 400).map((t) => t.id), name: q }) + more(hit.length) : none('곡이'); bindMore(); }
@@ -140,7 +140,7 @@
       else if (!hit.length && !pl.length && !mine.length) root.innerHTML = none('결과가');
       else {
         const b = hit[0], six = hit.slice(1, 7), rest = hit.slice(7, 13);
-        root.innerHTML = (b ? `<div class="sr6"><div><h2 class="hd6" style="margin-bottom:16px">가장 가까운 결과</h2><div class="best6">${U.keyOf(b) ? `<div class="sl">${U.cv(b)}</div>` : U.lp(b, 'main')}<div><a class="${U.name(b).length > 22 ? 'long' : ''}" href="${L.trackHref(b)}">${esc(U.name(b))}</a><p>${esc(U.who(b))}</p></div>${U.pbtn(`data-song="${esc(b.id)}"`, 68, U.name(b) + ' 재생')}</div></div>
+        root.innerHTML = (b ? `<div class="sr6"><div><h2 class="hd6" style="margin-bottom:16px">가장 가까운 결과</h2><div class="best6">${U.keyOf(b) ? `<div class="sl">${U.cv(b)}</div>` : U.lp(b, 'main')}<div><a class="${U.name(b).length > 22 ? 'long' : ''}" href="${L.trackHref(b)}">${esc(U.name(b))}</a><p>${U.whoLink(b)}</p></div>${U.pbtn(`data-song="${esc(b.id)}"`, 68, U.name(b) + ' 재생')}</div></div>
           ${six.length ? `<div><div class="sh6" style="margin-bottom:12px"><h2>곡</h2><button type="button" class="lk" data-chip="s">전체 보기</button></div>${U.songs(six, { cls: 'ls6', name: q, ids: hit.slice(0, 400).map((t) => t.id) })}</div>` : ''}</div>` : '')
           + (ws.length > 1 ? U.sec('아티스트', wsH(8)) : '') + (al.length ? U.sec('앨범', U.albums(al.slice(0, 6))) : '') + (pl.length || mine.length ? U.sec('플레이리스트', plH) : '')
           + (rest.length > 2 ? U.sec('더 찾은 곡', U.songs(rest, { name: q })) : '');

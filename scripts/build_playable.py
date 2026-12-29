@@ -237,6 +237,22 @@ def is_restricted(t: dict) -> bool:
     return bool(t.get("nc") or t.get("nd"))
 
 
+def add_track_within_cap(tracks: dict, track: dict, restricted_now: int, cap: int) -> tuple[str, int]:
+    """비상업(NC·ND) 곡 수 상한을 지키며 트랙을 넣는다 → ('added'|'duplicate'|'capped', 새 비상업 곡 수).
+
+    상한은 곡 단위로 센다(2026-12-30: 페이지 시작 때만 세 곡이 상한을 101곡 넘어섰고,
+    상한을 넘긴 뒤에는 수집 전체가 멈췄다). 무료 라이선스 곡은 상한과 무관하게 넣는다."""
+    tid = track.get("id")
+    if not tid or tid in tracks:
+        return "duplicate", restricted_now
+    if is_restricted(track):
+        if restricted_now >= cap:
+            return "capped", restricted_now
+        restricted_now += 1
+    tracks[tid] = track
+    return "added", restricted_now
+
+
 def policy_allows(t: dict, policy: dict) -> bool:
     return (not t.get("nc") or policy["allow_nc"]) and (not t.get("nd") or policy["allow_nd"])
 
@@ -1040,6 +1056,9 @@ def main() -> int:
     existing = {"meta": {}, "tracks": []} if args.reset else load_existing()
     state = {"cursors": {}, "seen": [], "runs": []} if args.reset else load_state()
     tracks = {t["id"]: t for t in existing["tracks"]}
+    stats = Counter()
+    policy = load_policy()
+    restricted_now = sum(map(is_restricted, tracks.values()))
     for mpath in [p for p in args.merge.split(",") if p.strip()]:
         mp = Path(mpath.strip())
         if not mp.is_absolute():
@@ -1054,11 +1073,14 @@ def main() -> int:
             owner = em.get("owner")
             if owner:
                 purge_owned(tracks, em)
+                restricted_now = sum(map(is_restricted, tracks.values()))
             added = 0
             for t in extra.get("tracks", []):
-                if t.get("id") and t["id"] not in tracks:
-                    tracks[t["id"]] = t
+                why, restricted_now = add_track_within_cap(tracks, t, restricted_now, policy["max_restricted_tracks"])
+                if why == "added":
                     added += 1
+                elif why == "capped":
+                    stats["skipped_restricted"] += 1
             log(f"[merge] {mp.name}: +{added} (총 {len(tracks)})")
         except Exception as e:  # noqa: BLE001
             log(f"[merge] {mp} 실패 — {e}")
@@ -1069,9 +1091,7 @@ def main() -> int:
     _COMPOSER_INDEX = (comp_full, comp_surname)
     _BIRTH.update(load_birth_years(Path(args.openopus)))
     sources = [s for s in SOURCES if not args.sources or s["key"] in args.sources.split(",")]
-    stats = Counter()
     # 비상업 곡은 예전에 라이선스 때문에 거른 아이템이라 `seen` 에 이미 들어 있다 — 본 목록을 따로 둔다
-    policy = load_policy()
     seen_restricted = set(state.get("seen_restricted") or [])
     if not (policy["allow_nc"] and policy["allow_nd"]):
         # 껐다 다시 켜면 빠졌던 곡을 처음부터 다시 받을 수 있게 비운다
@@ -1104,8 +1124,9 @@ def main() -> int:
         start = int(state["cursors"].get(src["key"], 1))
         log(f"[{src['key']}] pages {start}..{start + pages - 1} — {src['label']}")
         reached = False
+        restricted_now = sum(map(is_restricted, tracks.values())) if restricted else 0
         for page in ([1] + list(range(start, start + pages)) if start > 1 else range(start, start + pages)):
-            if restricted and sum(map(is_restricted, tracks.values())) >= policy["max_restricted_tracks"]:
+            if restricted and restricted_now >= policy["max_restricted_tracks"]:
                 log("  비상업 곡 상한에 닿아 멈춤"); reached = True; break
             docs = search(src, page)
             if docs is None:            # 검색 실패 — 보지 못한 쪽을 건너뛰지 않고 다음 실행에서 다시 본다
@@ -1128,10 +1149,12 @@ def main() -> int:
                     src_seen.add(d["identifier"])
                     stats[why] += 1
                     for r in recs:
-                        if r["id"] not in tracks:
-                            tracks[r["id"]] = r
+                        ok, restricted_now = add_track_within_cap(tracks, r, restricted_now, policy["max_restricted_tracks"])
+                        if ok == "added":
                             stats["added"] += 1
                             stats["added_" + r["genre"]] += 1
+                        elif ok == "capped":
+                            stats["skipped_restricted"] += 1
             state["cursors"][src["key"]] = page + 1
             checkpoint()
             log(f"  page {page}: +{stats['added']} total {len(tracks)} ({why})")

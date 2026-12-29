@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   const L = window.LM;
-  const V = '20261228a';
+  const V = '20261230a';
   const ROUTES = {
     home:      { file: 'index.html',     tpl: 'views/home.html',      js: 'assets/views/home.js',      cls: '',       id: '',    title: '렛츠뮤직 — 바로 듣는 자유 음악' },
     explore:   { file: 'explore.html',   tpl: 'views/explore.html',   js: 'assets/views/explore.js',   cls: '',       id: '',    title: '둘러보기 — 렛츠뮤직' },
@@ -19,6 +19,7 @@
     me:        { file: 'me.html',        tpl: 'views/me.html',        js: 'assets/views/me.js',        cls: '',       id: '',    title: '보관함 — 렛츠뮤직' },
     prefs:     { file: 'prefs.html',     tpl: 'views/prefs.html',     js: 'assets/views/prefs.js',     cls: '',           id: '',    title: '좋아요 정리 — 렛츠뮤직' },
     settings:  { file: 'settings.html',  tpl: 'views/settings.html',  js: 'assets/views/settings.js',  cls: '',           id: '',    title: '설정 — 렛츠뮤직' },
+    artist:    { file: 'artist.html',    tpl: 'views/artist.html',    js: 'assets/views/artist.js',    cls: '',       id: '',    title: '아티스트 — 렛츠뮤직' },
   };
   const FILE_KEY = { '': 'home', 'index.html': 'home' };
   Object.keys(ROUTES).forEach((k) => { FILE_KEY[ROUTES[k].file] = k; });
