@@ -744,7 +744,7 @@ def process_item(doc: dict, src: dict, comp_full: dict, comp_surname: dict) -> t
 
     composer, composer_creator = find_composer(creators, title, comp_full, comp_surname)
     performers = [c for c in creators if c != composer_creator]
-    performer = " · ".join(performers[:2]) if performers else (clean(md.get("publisher")) or clean(md.get("album")) or "")
+    performer = " · ".join(performers[:6]) if performers else (clean(md.get("publisher")) or clean(md.get("album")) or "")
     # 새로 받는 비상업 곡만: 기획 단체 이름이 아니라 곡마다 적힌 연주자를 쓴다(기존 곡 표기는 그대로)
     per_file_artist = bool(src.get("restricted")) and (
         not creators or bool(VARIOUS.match(performer.strip()))
@@ -785,7 +785,7 @@ def process_item(doc: dict, src: dict, comp_full: dict, comp_surname: dict) -> t
             # 여러 연주자 음반은 파일에 적힌 연주자를 쓴다 — 저작자 표시는 라이선스의 조건이다
             "artist": f["artist"] if f.get("artist") and per_file_artist else performer,
             "composer": composer,
-            "creators": creators[:6],
+            "creators": creators[:12], "performers": performers[:6],
             "year": year,
             "dur": round(dur, 1),
             "genre": genre_fam,
