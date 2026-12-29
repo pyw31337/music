@@ -5,7 +5,7 @@
 /* 첫 칠 전에 화면 모드·글자 크기를 정한다(기본 라이트) — 값은 로그인 도구와 같은 저장소를 쓴다 */
 window.lm6Theme=function(){var s={};try{s=JSON.parse(localStorage.getItem('lets.auth.settings.v1')||'{}')||{}}catch(e){}var d=document.documentElement,p=s.theme||'light',t=p==='system'?(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'):p,f=s.font_scale||'md';d.setAttribute('data-lets-theme',t);d.classList.toggle('dark',t==='dark');d.style.colorScheme=t;d.setAttribute('data-fs',f);d.setAttribute('data-lets-fs',f)};lm6Theme();
 </script>
-<script defer src="https://pyw31337.github.io/lets/sdk/lets-auth.js?v=20261220a"></script>
+<script defer src="https://pyw31337.github.io/lets/sdk/lets-auth.js?v=20261224a"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>액자 — 렛츠뮤직</title>

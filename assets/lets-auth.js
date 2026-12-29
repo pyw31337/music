@@ -1,7 +1,7 @@
 /* 렛츠 통합 계정·활동 SDK — lets-auth.js (v2 · 2026-12-11)
    ────────────────────────────────────────────────────────────────────────
    pyw31337.github.io 의 모든 렛츠 서비스가 이 파일 하나로 함께 쓴다.
-     <script src="https://pyw31337.github.io/lets/sdk/lets-auth.js?v=sso2"></script>
+     <script src="https://pyw31337.github.io/lets/sdk/lets-auth.js?v=20261224a"></script>
    서비스 구분은 <html data-lets-app="news"> 또는 주소 첫 조각(/news/…)으로 정한다.
 
    제공하는 것
