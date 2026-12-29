@@ -71,6 +71,7 @@ python3 scripts/collect_gugak.py --refresh
 - `apis.gugak.go.kr`의 악기·장르·악구 목록에서 대표 악구를 고릅니다(민요·판소리·산조·정가·정악·사물놀이·무악 등).
 - 재생 주소로 Range 요청을 보내 오디오 응답을 확인하고, 파일 크기와 320kbps 기준으로 재생시간을 계산합니다.
 - 라이선스는 공공누리 제1유형(출처표시). 결과는 `data/gugak_catalog.json.gz`.
+- 2026-12-29 국악원 API 타임아웃으로 수집 단계가 실패한 뒤: 요청마다 20초 제한·3회 재시도, 목록 받기 240초·재생 확인 600초 상한을 두고, 목록을 못 받거나 저장된 목록(`data/gugak_sources.json`, 깃에는 안 올림)도 없으면 기존 `gugak_catalog.json.gz`를 그대로 둔 채 경고만 남기고 정상 종료합니다. 재생 확인이 덜 된 회차에는 직전 카탈로그의 곡을 합쳐 이미 모은 국악 곡이 빠지지 않게 합니다.
 
 ### `scripts/author_magazine.py` — 읽을거리
 

@@ -10,14 +10,16 @@
 from __future__ import annotations
 
 import gzip
+import http.client
 import http.cookiejar
 import json
 import re
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeout, as_completed
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -32,6 +34,15 @@ UA = {"User-Agent": "letsmusic-catalog/1.0 (personal public-domain music archive
 TARGET = 190
 CANDIDATES = 900
 PER_COMPOSITION = 2
+# 2026-12-29: 국악원 목록 API 연결이 40초 만에 타임아웃나 '국악 수집' 단계가 실패, 그날 수집 전체가 '실패'로 남았다.
+# 요청마다 짧은 시간 제한·재시도를 두고, 전체 시간 상한과 저장된 목록(캐시)으로 버티며, 못 받으면 기존 카탈로그를 그대로 둔다.
+REQUEST_TIMEOUT = 20          # 요청 하나의 연결·읽기 제한(초)
+REQUEST_TRIES = 3             # 타임아웃·연결 오류 시 다시 시도하는 횟수
+SOURCES_BUDGET_S = 240        # 목록 새로 받기 전체 상한(초) — 넘으면 받은 데까지 쓴다
+PROBE_TIMEOUT = 15            # 재생 확인 요청 하나의 제한(초)
+PROBE_BUDGET_S = 600          # 재생 확인 전체 상한(초) — 넘은 후보는 다음 회차로
+PROBE_WORKERS = 10
+CACHE_MAX_AGE_S = 7 * 86400
 EXCLUDE_INSTR = {"반주장구", "정악장구", "소리북", "진도장구"}
 GENRE_QUOTA = {
     "민요": 34, "판소리": 26, "산조": 24, "정가": 28, "정악": 26, "사물놀이": 8,
@@ -78,51 +89,110 @@ def log(*a):
     print(*a, flush=True)
 
 
+class SourceError(Exception):
+    """국악원 API 요청이 실패함 (타임아웃·연결 오류·망가진 응답)."""
+
+
+class SourceUnavailable(Exception):
+    """목록을 새로 받지 못했고 쓸 저장 목록(캐시)도 없음."""
+
+
 class Client:
-    def __init__(self):
+    def __init__(self, timeout: float = REQUEST_TIMEOUT, tries: int = REQUEST_TRIES):
         self.op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+        self.timeout = timeout
+        self.tries = tries
 
-    def warm(self, path="phrase"):
-        req = urllib.request.Request(f"{BASE}/{path}/list.do", headers={"User-Agent": UA["User-Agent"]})
-        self.op.open(req, timeout=40).read(4096)
-
-    def post(self, path, data):
-        req = urllib.request.Request(f"{BASE}/{path}", data=urllib.parse.urlencode(data).encode(), headers=UA)
-        return json.loads(self.op.open(req, timeout=40).read().decode("utf-8"))
-
-
-def load_sources(force: bool = False) -> dict:
-    if CACHE.exists() and not force:
-        try:
-            d = json.loads(CACHE.read_text())
-            age = time.time() - d.get("_fetched", 0)
-            if age < 7 * 86400:
-                return d
-        except Exception:  # noqa: BLE001
-            pass
-    c = Client()
-    c.warm("phrase")
-    instr = c.post("phrase/getInstrumentList.do", {})["instrList"]
-    groups = []
-    for i in instr:
-        try:
-            genres = c.post("phrase/getGenreList.do", {"instrCd": i["instrCd"]})["list"]
-        except Exception as e:  # noqa: BLE001
-            log("genre failed", i["instrName"], e)
-            continue
-        for g in genres:
+    def _get(self, req, deadline: float, limit: int | None = None) -> bytes:
+        last = None
+        for attempt in range(self.tries):
+            left = deadline - time.monotonic()
+            if left <= 1:
+                break
             try:
-                files = c.post("phrase/getFileList.do", {"instrCd": i["instrCd"], "genreCd": g["genreCd"]})["list"]
-            except Exception as e:  # noqa: BLE001
-                log("files failed", i["instrName"], g["genreName"], e)
+                with self.op.open(req, timeout=min(self.timeout, left)) as r:
+                    return r.read(limit) if limit else r.read()
+            except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException) as e:
+                last = e
+                if attempt + 1 < self.tries:
+                    time.sleep(min(4.0, 1.0 * (attempt + 1)))
+        raise SourceError(f"{type(last).__name__}: {last}" if last else "시간 상한 초과")
+
+    def warm(self, path="phrase", deadline: float | None = None):
+        deadline = deadline if deadline is not None else time.monotonic() + SOURCES_BUDGET_S
+        req = urllib.request.Request(f"{BASE}/{path}/list.do", headers={"User-Agent": UA["User-Agent"]})
+        self._get(req, deadline, limit=4096)
+
+    def post(self, path, data, deadline: float | None = None):
+        deadline = deadline if deadline is not None else time.monotonic() + SOURCES_BUDGET_S
+        req = urllib.request.Request(f"{BASE}/{path}", data=urllib.parse.urlencode(data).encode(), headers=UA)
+        raw = self._get(req, deadline)
+        try:
+            return json.loads(raw.decode("utf-8"))
+        except ValueError as e:
+            raise SourceError(f"응답이 JSON 이 아님: {e}") from None
+
+
+def _cached_sources() -> tuple[dict | None, float]:
+    """저장된 목록과 그 나이(초). 없거나 망가졌으면 (None, inf)."""
+    try:
+        d = json.loads(CACHE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None, float("inf")
+    if not isinstance(d, dict) or not d.get("groups"):
+        return None, float("inf")
+    return d, time.time() - float(d.get("_fetched") or 0)
+
+
+def load_sources(force: bool = False, budget: float = SOURCES_BUDGET_S) -> dict:
+    cached, age = _cached_sources()
+    if cached and not force and age < CACHE_MAX_AGE_S:
+        return cached
+    deadline = time.monotonic() + budget
+    c = Client()
+    groups, errors = [], 0
+    try:
+        c.warm("phrase", deadline)
+        instr = (c.post("phrase/getInstrumentList.do", {}, deadline) or {}).get("instrList") or []
+        for i in instr:
+            if time.monotonic() >= deadline:
+                errors += 1
+                log(f"목록 받기 시간 상한({budget:.0f}초)에 닿아 남은 악기는 건너뜁니다")
+                break
+            try:
+                genres = (c.post("phrase/getGenreList.do", {"instrCd": i["instrCd"]}, deadline) or {}).get("list") or []
+            except (SourceError, KeyError, TypeError, ValueError) as e:
+                errors += 1
+                log("genre failed", i.get("instrName"), e)
                 continue
-            for f in files:
-                f["_instr"] = i["instrName"]
-                f["_genre"] = g["genreName"]
-            groups.append({"instr": i["instrName"], "genre": g["genreName"], "items": files})
+            for g in genres:
+                try:
+                    files = (c.post("phrase/getFileList.do", {"instrCd": i["instrCd"], "genreCd": g["genreCd"]}, deadline) or {}).get("list") or []
+                except (SourceError, KeyError, TypeError, ValueError) as e:
+                    errors += 1
+                    log("files failed", i.get("instrName"), g.get("genreName"), e)
+                    continue
+                for f in files:
+                    f["_instr"] = i["instrName"]
+                    f["_genre"] = g["genreName"]
+                groups.append({"instr": i["instrName"], "genre": g["genreName"], "items": files})
+    except (SourceError, KeyError, TypeError, ValueError) as e:
+        log(f"목록 API 실패: {e}")
+        if cached:
+            log(f"저장된 목록으로 계속합니다 (나이 {age / 3600:.1f}시간)")
+            return cached
+        raise SourceUnavailable(str(e)) from None
+    got = sum(len(g["items"]) for g in groups)
+    had = sum(len(g["items"]) for g in cached["groups"]) if cached else 0
+    if cached and (not groups or (errors and got < had * 0.8)):
+        log(f"목록을 다 받지 못했습니다(받은 악구 {got} · 실패 {errors}건) — 저장된 목록으로 계속합니다 (나이 {age / 3600:.1f}시간)")
+        return cached
+    if not groups:
+        raise SourceUnavailable("목록이 비어 있음")
     d = {"_fetched": time.time(), "groups": groups}
     CACHE.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
-    log(f"sources cached: {len(groups)} groups, {sum(len(g['items']) for g in groups)} phrases")
+    log(f"sources cached: {len(groups)} groups, {got} phrases" + (f" · 실패 {errors}건" if errors else ""))
+    d["_partial"] = bool(errors)
     return d
 
 
@@ -212,12 +282,15 @@ def play_url(code: str) -> str:
     return BASE + "/preSound/phrase/play.do?phrase_cd=" + urllib.parse.quote(code)
 
 
-def probe(item: dict) -> dict | None:
+def probe(item: dict, deadline: float | None = None) -> dict | None:
     url = play_url(item["phraseCd"])
     for _ in range(2):
+        left = PROBE_TIMEOUT if deadline is None else min(PROBE_TIMEOUT, deadline - time.monotonic())
+        if left <= 1:
+            return None
         try:
             req = urllib.request.Request(url, headers={"User-Agent": UA["User-Agent"], "Range": "bytes=0-2047"})
-            with urllib.request.urlopen(req, timeout=30) as r:
+            with urllib.request.urlopen(req, timeout=left) as r:
                 ct = (r.headers.get("Content-Type") or "").lower()
                 size = int(r.headers.get("Content-Length") or 0)
                 r.read(256)
@@ -230,6 +303,26 @@ def probe(item: dict) -> dict | None:
         except Exception:  # noqa: BLE001
             time.sleep(0.4)
     return None
+
+
+def _load_existing() -> list[dict]:
+    """직전에 올린 국악 카탈로그의 곡 목록 (없거나 못 읽으면 빈 리스트)."""
+    try:
+        with gzip.open(OUT, "rt", encoding="utf-8") as fh:
+            return list((json.load(fh) or {}).get("tracks") or [])
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+
+
+def merge_previous(out: list[dict], prev: list[dict]) -> list[dict]:
+    """이번에 고른 곡 뒤에 직전 카탈로그에만 있던 곡을 붙인다.
+    목록을 덜 받았거나 재생 확인이 덜 된 회차에도 이미 모은 국악 곡이 사라지지 않게 한다."""
+    if not prev:
+        return out
+    have = {t.get("id") for t in out}
+    extra = [t for t in prev if t.get("id") and t["id"] not in have]
+    room = max(0, max(TARGET, len(prev)) - len(out))
+    return out + extra[:room]
 
 
 def title_of(item: dict) -> str:
@@ -304,24 +397,45 @@ def record(item: dict, probe_info: dict) -> dict:
 
 def main() -> int:
     force = "--refresh" in sys.argv
-    d = load_sources(force)
+    prev = _load_existing()
+    try:
+        d = load_sources(force)
+    except SourceUnavailable as e:
+        log(f"국악 목록을 받을 수 없어 이번 회차는 국악 수집을 건너뜁니다 — {e}")
+        log(f"기존 국악 카탈로그({OUT.name}, {len(prev)}곡)는 그대로 둡니다")
+        print("::warning::국악원 목록 API를 받지 못해 이번 회차 국악 수집을 건너뛰었습니다 (기존 카탈로그 유지)", flush=True)
+        return 0
     cands = pick_candidates(d["groups"], CANDIDATES)
     log(f"candidates: {len(cands)}")
     verified, failed = [], 0
-    with ThreadPoolExecutor(max_workers=10) as ex:
-        futs = {ex.submit(probe, c): c for c in cands}
-        for fut in futs:
-            c = futs[fut]
-            try:
-                info = fut.result()
-            except Exception:  # noqa: BLE001
-                info = None
-            if info:
-                verified.append(record(c, info))
-            else:
-                failed += 1
+    deadline = time.monotonic() + PROBE_BUDGET_S
+    with ThreadPoolExecutor(max_workers=PROBE_WORKERS) as ex:
+        futs = {ex.submit(probe, c, deadline): c for c in cands}
+        try:
+            for fut in as_completed(futs, timeout=max(1.0, deadline - time.monotonic())):
+                c = futs[fut]
+                try:
+                    info = fut.result()
+                except Exception:  # noqa: BLE001
+                    info = None
+                if info:
+                    verified.append(record(c, info))
+                else:
+                    failed += 1
+        except FuturesTimeout:
+            pass
+        skipped = sum(1 for f in futs if not f.done())
+        for f in futs:
+            f.cancel()
     out = select_verified(verified)
-    log(f"verified: {len(verified)} (failed {failed}) · selected {len(out)}")
+    if not out:
+        log(f"재생이 확인된 곡이 없습니다 (verified 0 · failed {failed} · skipped {skipped}) — 기존 카탈로그({len(prev)}곡)를 그대로 둡니다")
+        print("::warning::국악 재생 확인이 하나도 되지 않아 기존 카탈로그를 유지했습니다", flush=True)
+        return 0
+    out = merge_previous(out, prev)
+    # 정상 회차는 후보의 60% 안팎이 재생 확인된다(2026-12-28: 276/464) — 절반 아래면 부분 수집으로 기록
+    partial = bool(d.get("_partial")) or skipped > 0 or len(verified) < max(1, len(cands) // 2)
+    log(f"verified: {len(verified)} (failed {failed} · skipped {skipped}) · selected {len(out)}" + (" · 부분 수집" if partial else ""))
     meta = {
         "updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "total": len(out),
@@ -329,6 +443,10 @@ def main() -> int:
         "source": "국립국악원 국악디지털음원 (apis.gugak.go.kr)",
         "license": "공공누리 제1유형 — 출처표시",
         "verified": "모든 악구는 실제 오디오 응답으로 재생 가능 여부를 확인했습니다.",
+        "verified_count": len(verified),
+        "failed_probes": failed,
+        "skipped_probes": skipped,
+        "partial": partial,
         "groups": sorted({f"{c['_instr']} · {c['_genre']}" for c in cands}),
         "owner": "gugak",
         "purge_ids": "gugak-",
