@@ -17,13 +17,14 @@
 | `genres.html` | 장르(`?g=`) |
 | `playlists.html` | 테마 플레이리스트(`?pl=`)와 내 플레이리스트(`?my=`) |
 | `player.html` | 재생 화면(`?id=`). LP·CD·DJ판, 다음 곡·앨범·가사, 이용 조건과 출처, 신고 |
+| `artist.html` | 아티스트 페이지(`?a=<슬러그>`). 곡·앨범·비슷한 아티스트, 모두 재생·섞어 듣기·공유. 곡 카드와 재생 화면의 아티스트 이름에서 바로 온다 |
 | `me.html` | 보관함(`?t=album·pl·recent`). 좋아요한 곡, 내 취향 믹스 |
 | `settings.html` | 화면 모드, 글자 크기, 신곡 알림, 판 잡음, 계정 |
 | `prefs.html` · `taste.html` | 좋아요 정리, 내 취향 |
 | `magazine.html` · `stats.html` · `frame.html` | 읽을거리, 수집 현황, 액자 |
 
 - 화면 공용 코드는 `assets/ui6.js`(`window.U6`)와 `assets/lm6.css`, 화면별 코드는 `assets/views/*.js`에 둔다. 재생 엔진은 `assets/core.js`(`window.LM`) 하나다.
-- 셸(머리글·메뉴)은 HTML 11장에 같은 내용이 들어 있다. 한 장을 고치면 나머지도 같이 고친다(`tests/test_home_data.py`가 다르면 실패시킨다).
+- 셸(머리글·메뉴)은 HTML 12장에 같은 내용이 들어 있다. 한 장을 고치면 나머지도 같이 고친다(`tests/test_home_data.py`가 다르면 실패시킨다).
 - 화면 모드와 글자 크기는 `lets.auth.settings.v1`(로그인 도구와 같은 저장소)에 두고, `<head>`의 `lm6Theme()`이 첫 칠 전에 적용한다.
 - 히어로 크기는 창이 아니라 본문 폭(`#v6` 컨테이너)에 맞춘다. 글자를 키워도 겹치지 않게 하기 위해서다.
 
@@ -62,7 +63,8 @@
 - `data/modern_catalog.json.gz` — 현대음악·국내 앨범(Kevin MacLeod·Musopen·가리온·거리의 시인들·파란노을·Huremic)
 - `data/gugak_catalog.json.gz` — 국립국악원 국악디지털음원 악구(민요·판소리·산조·정악)
 - `data/ai_catalog.json.gz` — 외부 CC0 AI 음원(Open Lo-Fi 166곡 + Internet Archive의 CC0 AI 컬렉션 860곡). `scripts/collect_ai_music.py`가 수집·검증하고, 다른 보조 카탈로그처럼 본 카탈로그에 합쳐진다
-- `data/license_policy.json` — 비상업(NC)·변경금지(ND) 곡 스위치와 상한. 수익이 생기면 `allow_nc`를 끄고 `python3 scripts/build_playable.py --skip-collect`를 실행하면 해당 곡이 한 번에 빠진다
+- `data/license_policy.json` — 비상업(NC)·변경금지(ND) 곡 스위치와 상한. 수익이 생기면 `allow_nc`를 끄고 `python3 scripts/build_playable.py --skip-collect`를 실행하면 해당 곡이 한 번에 빠진다. 상한은 곡 단위로 지키고, 상한에 닿으면 새 NC·ND 곡만 더 담지 않고 무료 라이선스 곡은 계속 담는다
+- `data/artists_index.json` — 아티스트 색인(슬러그·이름·곡 수·대표 장르, 묶음 이름 제외 30,237명). `scripts/build_artists.py`가 카탈로그에서 만들고 `auto_collect.sh`가 매일 갱신한다. 곡 목록은 넣지 않는다 — 화면이 카탈로그에서 바로 찾는다([docs/ARTIST_PAGES.md](docs/ARTIST_PAGES.md))
 - `data/ai_openlofi.json` — Open Lo-Fi 166곡의 제목·길이·카테고리와 라이선스 근거
 - `data/ai_sources.json` — AI 음원 출처·라이선스·아이템별 수록/제외 기록(사람이 읽는 근거)
 - `data/ai_state.json` — AI 수집 커서·재생 검증 이력(매일 증분 확인용)

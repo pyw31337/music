@@ -11,6 +11,7 @@
 | `data/featured.json` | 첫 화면용 경량 목록(해설 곡 + 장르별 대표) — 가장 먼저 로드 |
 | `data/curation.json` | 사람이 쓴 한글 제목·작품 해설·작곡가 표기 |
 | `data/playable_state.json` | 소스별 페이지 커서 + 이미 본 identifier 목록 |
+| `data/artists_index.json` | 아티스트 색인(슬러그·이름·곡 수·대표 장르) — `scripts/build_artists.py`, 아티스트 페이지는 [ARTIST_PAGES.md](ARTIST_PAGES.md) |
 | `data/recredit_state.json` | 크레딧·링크 재점검을 마친 아이템 목록 |
 | `data/modern_catalog.json.gz` | 현대음악·국내 앨범 보조 카탈로그 |
 | `data/gugak_catalog.json.gz` | 국립국악원 국악디지털음원 악구 보조 카탈로그 |
@@ -36,6 +37,7 @@ python3 scripts/build_playable.py --pages 0      # 수집 없이 메타·feature
 - 각 아이템은 `/metadata/{id}`에서 실제 파일 목록을 받아 **직접 서버 주소**(`https://{d1}{dir}/{file}`)를 만들고 Range 요청으로 `206 audio/*`를 확인합니다. 표준 주소는 `streamAlt`로 함께 저장합니다.
 - 필터: 설교·라디오·인터뷰·팟캐스트·해시 문자열·효과음·테스트 톤 제외, 불명 라이선스 제외, 40초 미만·30분 초과 제외.
 - 비상업(NC)·변경금지(ND): 전용 소스 `cc-nc-korea`·`cc-nc-netlabels`로만 받고 곡에 `nc`·`nd`·`licUrl`을 남깁니다. 스위치와 상한은 `data/license_policy.json`. 같은 곡이 두 라이선스로 있으면 조건이 덜한 쪽을 남깁니다. 음원은 재가공하지 않고 원본 주소로만 재생합니다.
+  - 상한(`max_restricted_tracks`)은 **곡 단위**로 지키고(`add_track_within_cap` — 수집 페이지와 `--merge` 모두), 상한에 닿으면 새 NC·ND 곡만 더 담지 않고 무료 라이선스 곡·검색은 계속합니다. 2026-12-30: 페이지 시작 때만 세던 탓에 60,000 상한을 101곡 넘겼고, 넘긴 뒤에는 `collect_open_music` 이 검색도 하지 않고 끝나 `SearchDown` 테스트까지 깨져서 고쳤습니다(상한은 60,000→80,000, 앞선 20,000→40,000→60,000 과 같은 +20,000).
 - ccMixter는 외부 재생이 403이고 robots.txt가 `/api/`를 막아 수집하지 않습니다(2026-12-23 확인).
 - 크레딧: Open Opus 작곡가 목록으로 작곡가를 찾고, 이름이 제목·식별자에도 나타날 때만 인정(오분류 방지), 녹음 연도보다 늦게 태어난 작곡가는 제외.
 - 페이지마다 중간 저장(`checkpoint`)하므로 긴 백필이 중단돼도 진행이 남습니다.
@@ -49,6 +51,7 @@ python3 scripts/build_playable.py --pages 0      # 수집 없이 메타·feature
 - 2023년 이후 Jamendo·넷레이블 곡도 받습니다(커서 "장르 최근"). AI 여부가 적혀 있지 않으면 확인할 수 없으므로 추측해 표시하지 않습니다.
 - 새 곡은 `data/open_batch.json.gz` 에 쌓이고 `build_playable.py --merge` 가 합친다. 진행 위치는 `data/open_state.json`. 사이트 목록은 월요일에만 다시 본다.
 - 조절: `LETS_MUSIC_OPEN_PER`(장르당 하루 새 곡, 기본 24)·`LETS_MUSIC_OPEN_BUDGET`(초, 기본 1500). 비상업 곡 상한은 `data/license_policy.json`.
+  - 상한에 닿아도 `queue` 는 검색을 계속합니다(무료 라이선스 곡은 더 담고, 검색 실패는 `missed` 로 보고해 `main()` 이 1을 돌려줍니다). 상한 뒤 무료 곡이 없는 장르는 두 쪽 연속 새 곡이 없으면 접고 다음 실행에서 이어 봅니다. 건너뛴 NC·ND 곡 수는 `skipped_restricted` 로 남깁니다.
 - 새 장르를 넣으면 `assets/ui6.js` `U.GN` 과 `scripts/build_home.py` `GENRES` 를 같이 고친다(`tests/test_open_music.py` 가 비교한다).
 
 ### `scripts/collect_modern.py` — 현대음악·국내 앨범

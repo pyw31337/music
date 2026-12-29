@@ -305,6 +305,7 @@ class Run:
         self.count = Counter(t["genreKo"] for t in mine)
         self.artists = Counter(nk(t.get("artist")) for t in mine)
         self.limited = sum(map(bp.is_restricted, every))
+        self.skipped_restricted = 0        # 비상업 곡 상한에 막혀 건너뛴 곡 수
         self.added = Counter()
 
     def left(self) -> float:
@@ -318,6 +319,7 @@ class Run:
                 continue
             if bp.is_restricted(r):
                 if self.limited >= self.policy["max_restricted_tracks"]:
+                    self.skipped_restricted += 1
                     continue
                 self.limited += 1
             self.keys.add(k)
@@ -339,12 +341,17 @@ class Run:
         """검색 결과를 순서대로 읽어 장르가 per 곡 늘 때까지 담는다."""
         page = int(self.state["cursors"].get(key, 1))
         start = sum(self.added.values()) if genre is None else 0
+        dry = 0
         for _ in range(pages):
-            if self.left() <= 0 or self.limited >= self.policy["max_restricted_tracks"]:
+            if self.left() <= 0:
                 return
             grown = self.added[genre[0]] if genre else sum(self.added.values()) - start
             if grown >= per or (genre and self.count[genre[0]] >= CAP[genre[0]]):
                 return
+            # 비상업(NC·ND) 곡 상한에 닿아도 검색은 계속한다 — 상한은 비상업 곡에만 적용되고
+            # 무료 라이선스 곡은 더 담을 수 있다. 검색 실패(missed)도 그대로 드러나야 한다.
+            capped = self.limited >= self.policy["max_restricted_tracks"]
+            before = sum(self.added.values())
             docs = bp.search({"key": key, "query": query, "rows": 50}, page)
             self.asked += 1
             if docs is None:
@@ -368,6 +375,13 @@ class Run:
             log(f"  {key} p{page - 1}: 새 곡 {sum(self.added.values())} · {genre[0] + ' ' + str(self.count[genre[0]]) if genre else ''} · {time.time() - self.t0:.0f}s")
             if page == 1:
                 return
+            # 상한에 닿은 뒤에는 무료 라이선스 곡이 드문 장르를 끝없이 훑지 않는다 — 두 쪽 연속 새 곡이 없으면 다음 실행에서 이어 본다
+            if capped and sum(self.added.values()) == before:
+                dry += 1
+                if dry >= 2:
+                    return
+            else:
+                dry = 0
 
 
 # ---------------------------------------------------------------- 음악가가 직접 운영하는 사이트
@@ -522,6 +536,8 @@ def main() -> int:
             run.queue("fma", f"mediatype:audio AND collection:freemusicarchive AND {CC}", None, a.per * 12)
     run.save()
     log(f"끝: 새 곡 {sum(run.added.values())} · 합치기 대기 {len(run.batch)} · 비상업 조건 {run.limited} · {time.time() - run.t0:.0f}s")
+    if run.limited >= run.policy["max_restricted_tracks"]:
+        log(f"비상업 곡 상한 도달 {run.limited:,}/{run.policy['max_restricted_tracks']:,} — 새 비상업 곡은 담지 않고(건너뜀 {run.skipped_restricted:,}) 무료 라이선스 곡만 계속 담습니다")
     log(dict(run.added.most_common()))
     if run.missed > run.asked / 2:          # 한두 번은 흔한 일이지만 절반이 넘으면 그날 수집은 안 된 것이다
         log(f"검색 {run.asked}번 가운데 {run.missed}번 실패")

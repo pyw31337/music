@@ -4,7 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
-SHELLS = 'index explore genres playlists player taste stats magazine me prefs settings'.split()
+SHELLS = 'index explore genres playlists player taste stats magazine me prefs settings artist'.split()
 
 
 def load(p):
@@ -28,6 +28,16 @@ class HomeData(unittest.TestCase):
         self.assertRegex(new['date'], r'^\d{4}-\d\d-\d\d$')
         self.assertLessEqual(len(new['tracks']), 48)
         self.assertEqual([t['title'] for t in new['tracks'] if b.SLUR.search(t['title']) or b.LEWD.search(t['title'])], [])
+
+    def test_home_tracks_carry_creators_for_artist_links(self):
+        # 아티스트 페이지 링크(artist.html?a=)는 creators 로 슬러그를 만든다 — slim 하다가 빠지면 첫 화면 링크가 어긋난다
+        import build_home as b
+        self.assertIn('creators', b.KEEP)
+        raw = json.loads(gzip.decompress((ROOT / 'data/playable_catalog.json.gz').read_bytes()))
+        by = {t['id']: t for t in raw['tracks']}
+        for name in ('data/home.json', 'data/new.json'):
+            for t in load(name)['tracks']:
+                self.assertEqual(t.get('creators'), by[t['id']].get('creators') or None, name + ' ' + t['id'])
 
     def test_build_new_keeps_old_news_when_nothing_added(self):
         import build_home as b

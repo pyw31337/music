@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA, POOL = ROOT / 'data', ROOT / 'assets/covers/pool'
 CATALOG = 'data/playable_catalog.json.gz'
 UA = {'User-Agent': 'letsmusic-collector/1.0'}
-KEEP = ('id title titleKo artist composer composerKo year dur genreKo moods lic licKo licUrl stream streamAlt page img '
+KEEP = ('id title titleKo artist creators composer composerKo year dur genreKo moods lic licKo licUrl stream streamAlt page img '
         'source album track source_type era region nc nd cors note').split()
 # assets/ui6.js 의 U.GN 과 같아야 한다(tests/test_open_music.py)
 GENRES = {

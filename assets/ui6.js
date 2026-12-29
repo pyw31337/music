@@ -32,6 +32,52 @@
     if (a === a.toLowerCase() && /\s/.test(a) && U.isOld(t)) a = a.replace(/(^|[\s.-])([a-zà-ÿ])/g, (x, p, c) => p + c.toUpperCase());
     return tc(a).replace(/^Mr\.?\s+(?=\S)/i, '').replace(/^Va$/i, 'Various Artists');
   };
+  /* ---------- 렛츠뮤직 아티스트 페이지 (artist.html?a=<slug>) ----------
+     아티스트 한 명 = 창작자 이름(creators, 없으면 artist)의 슬러그.
+     scripts/build_artists.py 의 slugify·BUNDLE_RX 와 같은 규칙이다(tests/artist_slug.test.mjs·test_artists.py 가 대조). */
+  /* artist-slug-pure:start */
+  const ARTIST_BUNDLE = /^(?:various(?:\s+artists?\b.*)?|v\.?\s*\/?\s*a\.?|va|ai\s+(?:songs|음악|music)|compilation|unknown)$/i;
+  const artistSlugCache = new Map();
+  function artistSlug(name) {
+    const raw = String(name == null ? '' : name);
+    if (artistSlugCache.has(raw)) return artistSlugCache.get(raw);
+    let s = raw;
+    try { s = s.normalize('NFKC'); } catch (e) { /* 무시 */ }
+    s = s.toLowerCase();
+    let out = '', dash = false;
+    for (const ch of s) {
+      if (/[\p{L}\p{N}]/u.test(ch)) { out += ch; dash = false; }
+      else if (!dash && out) { out += '-'; dash = true; }
+    }
+    out = out.replace(/-+$/, '');
+    if (artistSlugCache.size > 60000) artistSlugCache.clear();
+    artistSlugCache.set(raw, out);
+    return out;
+  }
+  function artistNameOk(name) {
+    const s = String(name == null ? '' : name).replace(/\s+/g, ' ').trim();
+    return !!s && !ARTIST_BUNDLE.test(s);
+  }
+  function artistNamesOf(t) {
+    const cs = ((t && t.creators) || []).map((x) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim()).filter(Boolean);
+    const ns = cs.length ? cs : [String((t && t.artist) || '').replace(/\s+/g, ' ').trim()].filter(Boolean);
+    return ns.filter((x, i) => ns.indexOf(x) === i);
+  }
+  function artistHref(name) {
+    const slug = artistNameOk(name) ? artistSlug(name) : '';
+    return slug ? 'artist.html?a=' + encodeURIComponent(slug) : '';
+  }
+  /* artist-slug-pure:end */
+  U.artistSlug = artistSlug;
+  U.artistNameOk = artistNameOk;
+  U.artistNames = artistNamesOf;
+  U.artistHref = artistHref;
+  /* 곡이 실제로 속한 아티스트 페이지 — creators 첫 이름(없으면 artist)의 슬러그. 묶음 이름뿐이면 무링크 */
+  U.artistHrefOf = function (t) {
+    for (const n of artistNamesOf(t)) { const h = artistHref(n); if (h) return h; }
+    return '';
+  };
+
   /* ---------- 렛츠피플 인물 링크 (docs/INTEGRATION_PEOPLE.md) ----------
      규칙: ① ID(QID·인물 id)가 있고 렛츠피플에 실재함이 확인될 때만 상세로 간다.
            ② 이름만 있으면 정확히 같은 이름이 1명일 때만 상세, 2명 이상(동명이인)이면 검색,
@@ -97,9 +143,12 @@
     if (o.id && !id) return esc(name);
     return '<span class="people-name" data-people-names="' + esc(names.join(String.fromCharCode(10))) + '"' + (id ? ' data-people-id="' + esc(id) + '"' : '') + '>' + esc(name) + '</span>';
   };
-  /* 곡에서 표시 이름(U.who)과 그 이름에 맞는 ID·조회 이름을 고른다 */
+  /* 곡에서 표시 이름(U.who)과 그 이름에 맞는 ID·조회 이름을 고른다.
+     아티스트 페이지(artist.html?a=)가 먼저다 — 렛츠피플 링크는 작곡가와, 묶음 이름·아티스트 페이지가 없는 이름의 폴백으로 남긴다. */
   U.whoLink = function (t) {
     const display = U.who(t);
+    const ah = U.artistHrefOf(t);
+    if (ah && U.artistNameOk(display)) return `<a class="aw6" href="${ah}">${esc(display)}</a>`;
     if (t.artist && display !== 'AI 음악') {
       return U.peopleName(display, { names: [t.artist], id: t.artist_qid || t.artist_people_id || t.wikidata_qid || t.qid || t.people_id });
     }
@@ -109,10 +158,16 @@
     return U.peopleName(display || t.composerKo || t.composer || '', { names: [t.composerKo, t.composer], id: t.composer_qid || t.composer_people_id });
   };
   U.artistLink = function (t, display) {
-    return U.peopleName(display || U.who(t), { names: [t.artist], id: t.artist_qid || t.artist_people_id || t.wikidata_qid || t.qid || t.people_id });
+    const d = display || U.who(t);
+    const ah = U.artistHrefOf(t);
+    if (ah && U.artistNameOk(d)) return `<a class="aw6" href="${ah}">${esc(d)}</a>`;
+    return U.peopleName(d, { names: [t.artist], id: t.artist_qid || t.artist_people_id || t.wikidata_qid || t.qid || t.people_id });
   };
   U.albumLink = function (a) {
-    return a && a.first && a.artist === U.who(a.first) ? U.whoLink(a.first) : U.peopleName(a ? a.artist : '');
+    if (!a) return '';
+    const ah = a.first && U.artistHrefOf(a.first);
+    if (ah && U.artistNameOk(a.artist)) return `<a class="aw6" href="${ah}">${esc(a.artist)}</a>`;
+    return a.first && a.artist === U.who(a.first) ? U.whoLink(a.first) : U.peopleName(a.artist || '');
   };
   async function peopleEnhance(el) {
     if (el.dataset.peopleDone) return;

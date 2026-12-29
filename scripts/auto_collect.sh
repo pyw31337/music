@@ -164,6 +164,10 @@ step "검색 색인" python3 scripts/build_search_index.py
 step "홈 화면" python3 scripts/build_home.py
 mkdir -p assets/covers/pool
 
+# 7-1) 아티스트 색인 — artist.html?a=<slug> 가 이름·곡 수를 먼저 보여 주는 데 쓴다
+#      (곡 목록은 화면이 카탈로그에서 바로 찾으므로 색인에는 이름·곡 수·대표 장르만)
+step "아티스트 색인" python3 scripts/build_artists.py
+
 # 8) 올리기 전 확인 — 곡이 뭉텅이로 사라졌거나 파일이 깨졌으면 여기서 멈춘다(위 on_exit 가 되돌린다)
 python3 scripts/collect_guard.py
 
@@ -174,7 +178,7 @@ git add data/catalog.json.gz data/observability/latest.json search-index.json \
         data/modern_catalog.json.gz data/gugak_catalog.json.gz data/magazine.json data/magazine_auto.json \
         data/analysis.json.gz data/lyrics.json.gz data/lyrics-state.json data/analysis_summary.json \
         data/ai_catalog.json.gz data/ai_sources.json data/ai_state.json data/bpm_measured.json data/takedowns.json \
-        data/open_batch.json.gz data/open_state.json
+        data/open_batch.json.gz data/open_state.json data/artists_index.json
 if ! git diff --cached --quiet; then
   git -c user.name="pyw31337 iMac collector" \
       -c user.email="pyw31337@users.noreply.github.com" \
