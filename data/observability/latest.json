@@ -1,35 +1,35 @@
 {
   "schema_version": "1.0.0",
   "service": "music",
-  "observed_at": "2026-12-30T11:44:20Z",
-  "run_id": "music-20261230T114420Z-27ee5f24c0",
+  "observed_at": "2026-12-30T22:01:25Z",
+  "run_id": "music-20261230T220125Z-14919da9a7",
   "note": "Collected and quality-reviewed locally on the iMac; only the compressed public catalog and aggregate telemetry are published. Raw catalog remains on the external LETS data volume.",
   "stages": {
     "collect": {
       "status": "success",
-      "ok": 3434,
+      "ok": 3342,
       "fail": null,
       "source_requests_succeeded": null,
       "failed_sources": [],
       "filtered_spoken_word": 0,
-      "detail": "재생 카탈로그 수집 — 신규 3,434곡 (총 125,895곡) · 콘텐츠·권리 품질 유지보수",
+      "detail": "재생 카탈로그 수집 — 신규 3,342곡 (총 130,333곡) · 콘텐츠·권리 품질 유지보수",
       "artifact": true
     },
     "analyze": {
       "status": "success",
-      "ok": 125895,
+      "ok": 130333,
       "fail": 0
     },
     "quality": {
       "blocking_issue_count": 0,
-      "quality_issue_count": 32375,
+      "quality_issue_count": 32745,
       "status": "degraded",
       "legacy_warning_counts": {
         "mojibake_titles": 6,
         "metadata_only_works_without_recordings": 315,
         "recordings_needing_rights_review": 6973,
         "spoken_word_hidden_from_music_shelves": 289,
-        "unverified_creator_credits": 24792,
+        "unverified_creator_credits": 25162,
         "machine_translation_drafts": 227
       },
       "catalog_validation": "structural validation passed; quality warnings describe rights and metadata review queues",
@@ -41,12 +41,12 @@
     }
   },
   "counts": {
-    "records": 125895,
-    "increment": 3434,
-    "recordings": 24792,
-    "compressed_bytes": 2319533,
-    "playable_tracks": 125895,
-    "playable_catalog_bytes": 10842760,
-    "legacy_records": 25107
+    "records": 130333,
+    "increment": 3342,
+    "recordings": 25162,
+    "compressed_bytes": 2357119,
+    "playable_tracks": 130333,
+    "playable_catalog_bytes": 11260084,
+    "legacy_records": 25477
   }
 }
