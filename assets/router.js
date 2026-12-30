@@ -120,14 +120,10 @@
 
   /* 미니플레이어는 앱 전체에 하나 — 셸에서 한 번만 만든다 */
   if (L.miniPlayer) L.miniPlayer();
-  /* 취향 메타데이터(장르·템포·보컬·BPM·시대…)는 첫 화면부터 미리 받아 둔다 */
-  /* 첫 화면(featured 188KB)을 먼저 그리고, 0.7MB 분석 파일은 그 뒤 유휴 시간에 받는다.
-     분석이 필요한 화면은 L.loadAnalysis() 를 직접 불러 같은 요청을 쓴다. */
-  if (L.loadAnalysis) {
-    const warm = () => L.loadAnalysis();
-    if ('requestIdleCallback' in window) requestIdleCallback(warm, { timeout: 4000 });
-    else setTimeout(warm, 2500);
-  }
+  /* 취향 메타데이터(장르·템포·보컬·BPM·시대… data/analysis.json.gz 1.5MB)는 첫 화면에 쓰지 않는다.
+     예전에는 모든 화면에서 유휴 시간에 미리 받았지만, 그 1.5MB 가 첫 화면 데이터(home.json)와
+     같은 회선을 나눠 쓰느라 4G 첫 콘텐츠가 2초 넘게 늦어졌다. 분석이 필요한 화면(좋아요·취향·믹스)이
+     L.loadAnalysis() 를 직접 불러 같은 요청을 쓴다. */
 
   const view = document.getElementById('lm-view');
 
