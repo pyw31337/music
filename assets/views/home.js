@@ -100,6 +100,8 @@
     U.sync(); U.repaint();
     if (mix) L.router.go('me', 'me.html?mix=' + encodeURIComponent(mix));   // 예전 믹스 공유 주소
     if (location.hash === '#play' && P.toggle) history.replaceState(null, '', location.pathname + location.search);
-    (window.requestIdleCallback || setTimeout)(() => L.loadAll());
+    /* 전체 카탈로그(playable_catalog.json.gz, 12만 곡 10MB gzip)는 첫 화면에 필요하지 않다.
+       좋아요·최근 들은 곡이 있는 방문자만 위 reco·again 갈래에서 L.loadAll() 을 부른다.
+       탐색·장르·매거진·플레이리스트 등 전체 목록이 필요한 화면은 각 화면이 직접 불러온다. */
   });
 })();

@@ -149,13 +149,23 @@
 
   (async function () {
     const id = L.qs('id', '') || (P.current && P.current.id) || '';
-    await L.loadHome(); let t = L.byId[id]; if (t && LMS.alive()) render(t);
-    await L.loadAll(); if (!LMS.alive()) return;
-    if (id && L.isBlocked(id)) { down(); return; }
-    t = L.byId[id] || (id ? null : L.daily().hero);
-    if (!t) { root.innerHTML = `<div style="padding:24px">${id && L.tracks.length ? U.empty('곡을 찾지 못했습니다', '주소가 바뀌었거나 내려간 곡입니다.', '<a class="bt6 solid" href="explore.html">다른 음악 찾기</a>') : U.fail()}</div>`; return; }
-    if (!track || track.id === t.id) { list = []; render(t); }
-    paintTime();
-    state();
+    await L.loadHome(); let t = L.byId[id]; if (t && LMS.alive()) { render(t); paintTime(); state(); }
+    /* 전체 카탈로그(playable_catalog.json.gz, 12만 곡 10MB gzip)는 첫 화면을 그린 뒤 유휴 시간에 받는다.
+       곡이 home.json 에 없을 때만 바로 받아 찾는다. 받는 즉시 다음 곡 목록·같은 장르를 다시 그린다. */
+    const finish = async () => {
+      await L.loadAll(); if (!LMS.alive()) return;
+      if (id && L.isBlocked(id)) { down(); return; }
+      t = L.byId[id] || (id ? null : L.daily().hero);
+      if (!t) { root.innerHTML = `<div style="padding:24px">${id && L.tracks.length ? U.empty('곡을 찾지 못했습니다', '주소가 바뀌었거나 내려간 곡입니다.', '<a class="bt6 solid" href="explore.html">다른 음악 찾기</a>') : U.fail()}</div>`; return; }
+      if (!track || track.id === t.id) { list = []; render(t); }
+      paintTime();
+      state();
+    };
+    if (t) {
+      if ('requestIdleCallback' in window) requestIdleCallback(finish, { timeout: 4000 });
+      else setTimeout(finish, 2500);
+    } else {
+      finish();
+    }
   })();
 })();
