@@ -77,6 +77,7 @@ html[data-lets-app="music"] .lauth-modal{--lauth-accent:#d63c0f}html[data-lets-t
 @media (hover:hover){.tr6:hover em,.tr6:focus-within em{opacity:0}.tr6:hover .mo,.tr6:focus-within .mo{opacity:1}}
 @media (hover:none){.tr6 .mo{position:static;translate:none;opacity:.7;margin-right:-10px}.pl6.on-pic{opacity:1}}
 .line6 .tr6{border-bottom:1px solid var(--ln6);border-radius:0;min-height:60px}
+.catb{display:inline-block;margin-left:6px;padding:1px 6px;border:1px solid color-mix(in srgb,currentColor 22%,transparent);border-radius:6px;font-size:12px!important;font-weight:600;letter-spacing:.02em;opacity:.68;vertical-align:1px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .pop6{position:fixed;z-index:1200;min-width:210px;padding:8px;border-radius:16px;background:var(--bar6);color:var(--f6);box-shadow:0 18px 50px #0004,0 0 0 1px var(--ln6)}
 .pop6>*{display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;min-height:42px;padding:0 12px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;font-size:15px;font-weight:500;text-decoration:none;text-align:left;cursor:pointer;box-sizing:border-box}.pop6>*:hover,.pop6>*:focus{background:var(--in6);outline:0}
 .em6{padding:56px 20px;text-align:center;background:var(--hy6);border-radius:20px}.em6 b{font-size:20px;letter-spacing:-.02em}.em6 p{margin:8px 0 0;color:var(--f6-2);font-size:15px}.em6 .bt6{margin-top:20px}
