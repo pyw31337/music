@@ -8,6 +8,62 @@
   const PLAY = L.ic('play'), PAUSE = L.ic('pause');
   U.PLAY = PLAY; U.PAUSE = PAUSE;
 
+  /* data-format-pure:start — 화면 표시 직전 정제(lets docs/DATA_DISPLAY_STANDARD.md §2·§5 음원 · sdk/lets-format.js v1.0.0 이식). 데이터는 그대로 둔다. */
+  const CP1252_TO_BYTE = { '\u20AC': 0x80, '\u201A': 0x82, '\u0192': 0x83, '\u201E': 0x84, '\u2026': 0x85, '\u2020': 0x86, '\u2021': 0x87, '\u02C6': 0x88, '\u2030': 0x89, '\u0160': 0x8A, '\u2039': 0x8B, '\u0152': 0x8C, '\u017D': 0x8E, '\u2018': 0x91, '\u2019': 0x92, '\u201C': 0x93, '\u201D': 0x94, '\u2022': 0x95, '\u2013': 0x96, '\u2014': 0x97, '\u02DC': 0x98, '\u2122': 0x99, '\u0161': 0x9A, '\u203A': 0x9B, '\u0153': 0x9C, '\u017E': 0x9E, '\u0178': 0x9F };
+  const MOJI_RE = /\uFFFD|(?:Ã|Â|â€|Å|Ð|Ñ)[\u0080-\u00BF\u00A0\u2018-\u203A™œ]|Ã\s|(?:[À-ÿ]\s?){4,}/;
+  function looksMojibake(s) { return !!s && MOJI_RE.test(s); }
+  function mojiToBytes(s, cp1252) {
+    const out = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i], c = ch.charCodeAt(0);
+      if (cp1252 && CP1252_TO_BYTE[ch] != null) out[i] = CP1252_TO_BYTE[ch];
+      else if (c <= 255) out[i] = c;
+      else return null;
+    }
+    return out;
+  }
+  function tryDecode(bytes, enc) {
+    try { return new TextDecoder(enc, { fatal: true }).decode(bytes); } catch (e) { return ''; }
+  }
+  /* UTF-8 이 latin1/cp1252 로 잘못 읽힌 글자(Ã©·â€™·Å« …)와 CP1251 이 latin1 로 읽힌 러시아어(Áåññ…)를 되돌린다. 두 번 겹친 깨짐은 두 번 돌린다. 못 되돌리면 ''. */
+  function repairOnce(s) {
+    const b1 = mojiToBytes(s, false);
+    if (b1) { const r = tryDecode(b1, 'utf-8'); if (r && r !== s && !looksMojibake(r)) return r; }
+    const b2 = mojiToBytes(s, true);
+    if (b2) { const r = tryDecode(b2, 'utf-8'); if (r && r !== s && !looksMojibake(r)) return r; }
+    if (b1) {
+      const r = tryDecode(b1, 'windows-1251');
+      if (r && r !== s && !looksMojibake(r) && /^[\u0400-\u04FF\s\d.,:;!?'"()\-–—«»…]+$/.test(r)) return r;
+    }
+    return '';
+  }
+  function repairMojibake(value) {
+    let s = String(value == null ? '' : value);
+    if (!looksMojibake(s)) return s;
+    for (let pass = 0; pass < 2; pass++) {
+      const r = repairOnce(s);
+      if (!r) return '';
+      s = r;
+      if (!looksMojibake(s)) return s;
+    }
+    return looksMojibake(s) ? '' : s;
+  }
+  /* 제목 끝 미니앨범·레이블 카탈로그 번호([RACC013MP3]·[MDSQ002] …)는 제목에서 떼어 배지로 보여 준다. 버전 표기 [V2] 등은 카탈로그가 아니다. */
+  function catalogCode(title) {
+    const m = String(title || '').match(/\s*\[([^\[\]]{1,24})\]\s*$/);
+    if (!m) return '';
+    const g = m[1].trim(), up = g.toUpperCase();
+    if (/^[VP]\.?\s*\d+$/.test(up)) return '';
+    if (/\d/.test(up) && /MP3$/.test(up)) return up;
+    if (/^[A-Z0-9][A-Z0-9._-]{1,23}$/.test(up) && /\d/.test(up) && /[A-Z]/.test(up)) return up;
+    return '';
+  }
+  function splitCatalog(title) {
+    const s = String(title || ''), c = catalogCode(s);
+    if (!c) return { title: s, catalog: '' };
+    return { title: s.replace(/\s*\[[^\[\]]{1,24}\]\s*$/, '').replace(/\s+$/, ''), catalog: c };
+  }
+  /* data-format-pure:end */
   /* ---------- 이름 다듬기 (화면 표시만, 데이터는 그대로) ---------- */
   const SMALL = /^(a|an|the|and|or|of|in|on|to|for|at|by|my|is|it|me|de|la|le|du|et|von|der|die|das)$/i;
   function tc(s) {                                   // 옛 음반의 전부 대문자 표기를 읽기 쉽게
@@ -22,15 +78,21 @@
     let s = String(t.title || '').replace(/^0\d[\s.\-_]+(?=\S)/, '');
     if (t.track) s = s.replace(new RegExp('^' + t.track + '[.\\-_]\\s*(?=\\S)'), '');
     if (t.artist && t.album) { const c = s.replace(new RegExp('^' + rx(t.artist) + '\\s+[-–]\\s+(?:\\d+\\s*[-–]\\s*)?', 'i'), ''); if (c) s = c; }
-    return tc(s).replace(/\s+·\s+\d$/, '') || t.title;
+    s = tc(s).replace(/\s+·\s+\d$/, '') || String(t.title || '');
+    s = splitCatalog(s).title;                       // 카탈로그 번호 [RACC013MP3]는 배지(U.catalog)로 분리
+    s = repairMojibake(s);                            // 깨진 인코딩은 복구하고, 못 되돌리면 원문 노이즈를 숨긴다
+    return s || '제목 확인 필요';
   };
+  U.catalog = function (t) { return t && !t.titleKo ? catalogCode(t.title) : ''; };
+  U.catBadge = function (t) { const c = U.catalog(t); return c ? '<span class="catb">' + esc(c) + '</span>' : ''; };
   U.who = function (t) {
     if (L.isAi(t) && (!t.artist || /^AI\b/.test(t.artist))) return 'AI 음악';
     let a = String(t.artist || t.composerKo || t.composer || '').split(' · ')[0];
     if (/ ;|; /.test(a)) a = a.split(/\s*;\s*/)[0];                          // 'murray, billy ; banta, frank' → Billy Murray
     const cm = a.match(/^([^,\d]+), ([^,\d]{2,24})$/); if (cm && U.isOld(t)) a = cm[2] + ' ' + cm[1];
     if (a === a.toLowerCase() && /\s/.test(a) && U.isOld(t)) a = a.replace(/(^|[\s.-])([a-zà-ÿ])/g, (x, p, c) => p + c.toUpperCase());
-    return tc(a).replace(/^Mr\.?\s+(?=\S)/i, '').replace(/^Va$/i, 'Various Artists');
+    const w = tc(a).replace(/^Mr\.?\s+(?=\S)/i, '').replace(/^Va$/i, 'Various Artists');
+    return w ? repairMojibake(w) : '';
   };
   /* ---------- 렛츠뮤직 아티스트 페이지 (artist.html?a=<slug>) ----------
      아티스트 한 명 = 창작자 이름(creators, 없으면 artist)의 슬러그.
@@ -210,7 +272,8 @@
     if (a) s = s.replace(new RegExp('^' + rx(a) + '\\s*[-–:]\\s*', 'i'), '');
     s = s.replace(/^["“](.+)["”]$/, '$1').replace(/[\s–-]+$/, '');
     if (L.isAi(t)) s = s.replace(/^AI\s+(?=\S)/, '').replace(/\s+music$/i, '');
-    return s || t.album || U.name(t);
+    const fixed = repairMojibake(s || t.album || U.name(t));
+    return fixed || U.name(t);
   };
 
   /* ---------- 앨범 묶음 ---------- */
@@ -252,9 +315,10 @@
   U.lp = (t, cls, style) => `<div class="lp6 ${U.is78(t) ? 'b' : ''} ${cls || ''}" ${style ? `style="${style}"` : ''}>${U.cv(t, 'lb')}</div>`;
   U.ab = function (k) {
     const a = U.album(k); if (!a) return '';
-    return `<div class="ab6"><a class="pic" href="${U.alHref(k)}" aria-label="${esc(a.title)}">${U.cv(a.first)}</a><button type="button" class="pl6 on-pic" data-al-play="${esc(k)}" style="--z:44px" aria-label="${esc(a.title)} 재생">${PLAY}</button><a class="n" href="${U.alHref(k)}">${esc(a.title)}</a><p>${U.albumLink(a)}</p></div>`;
+    const al = U.albumLink(a);   // 앨범 아티스트가 비면 빈 <p> 를 남기지 않는다
+    return `<div class="ab6"><a class="pic" href="${U.alHref(k)}" aria-label="${esc(a.title)}">${U.cv(a.first)}</a><button type="button" class="pl6 on-pic" data-al-play="${esc(k)}" style="--z:44px" aria-label="${esc(a.title)} 재생">${PLAY}</button><a class="n" href="${U.alHref(k)}">${esc(a.title)}</a>${al ? `<p>${al}</p>` : ''}</div>`;
   };
-  U.rec = (t) => `<div class="ab6 r"><button type="button" class="pic" data-song="${esc(t.id)}" aria-label="${esc(U.name(t))} 재생">${U.cv(t)}</button><a class="n" href="${L.trackHref(t)}">${esc(U.name(t))}</a><p>${U.whoLink(t)}</p></div>`;
+  U.rec = (t) => { const wh = U.whoLink(t); return `<div class="ab6 r"><button type="button" class="pic" data-song="${esc(t.id)}" aria-label="${esc(U.name(t))} 재생">${U.cv(t)}</button><a class="n" href="${L.trackHref(t)}">${esc(U.name(t))}${U.catBadge(t)}</a>${wh ? `<p>${wh}</p>` : ''}</div>`; };
   U.row = (list) => `<div class="row6">${list.join('')}</div>`;
   U.albums = (ks) => U.row(ks.map(U.ab));
   U.sec = (title, body, href, cls) => `<section class="sec6 ${cls || ''}"><div class="sh6"><h2>${title}</h2>${href ? `<a href="${href}">전체 보기</a>` : ''}</div>${body}</section>`;
@@ -266,7 +330,10 @@
     if (lists.size > 60) lists.delete(lists.keys().next().value);
     return `<div class="${o.cls || 'grid6'}" data-list="${key}">${ts.map((t, i) => U.tr(t, o, i)).join('')}</div>`;
   };
-  U.tr = (t, o, i) => `<div class="tr6${P.current && P.current.id === t.id ? ' now' : ''}" data-song="${esc(t.id)}">${o.grip ? `<button type="button" class="grip6" aria-label="끌어서 순서 바꾸기, 위아래 화살표 키로도 옮길 수 있습니다" title="끌어서 순서 바꾸기">${U.ic('grip', 20)}</button>` : ''}${o.num ? `<i>${(o.from || 0) + i + 1}</i>` : ''}${o.cover === false ? '' : U.cv(t)}<div class="tx"><button type="button" class="t">${esc(U.name(t))}</button>${o.who === false ? '' : `<p>${U.whoLink(t)}</p>`}</div>${o.mid ? o.mid(t) : ''}<em>${t.dur ? L.fmt(t.dur) : ''}</em><button type="button" class="mo" data-menu="${esc(t.id)}" aria-label="${esc(U.name(t))} 더 보기" aria-haspopup="menu">${U.ic('more', 20)}</button></div>`;
+  U.tr = (t, o, i) => {
+    const wh = o.who === false ? '' : U.whoLink(t);   // 아티스트가 비면(<p> 빈 슬롯) 렌더하지 않는다
+    return `<div class="tr6${P.current && P.current.id === t.id ? ' now' : ''}" data-song="${esc(t.id)}">${o.grip ? `<button type="button" class="grip6" aria-label="끌어서 순서 바꾸기, 위아래 화살표 키로도 옮길 수 있습니다" title="끌어서 순서 바꾸기">${U.ic('grip', 20)}</button>` : ''}${o.num ? `<i>${(o.from || 0) + i + 1}</i>` : ''}${o.cover === false ? '' : U.cv(t)}<div class="tx"><button type="button" class="t">${esc(U.name(t))}${U.catBadge(t)}</button>${wh ? `<p>${wh}</p>` : ''}</div>${o.mid ? o.mid(t) : ''}<em>${t.dur ? L.fmt(t.dur) : ''}</em><button type="button" class="mo" data-menu="${esc(t.id)}" aria-label="${esc(U.name(t))} 더 보기" aria-haspopup="menu">${U.ic('more', 20)}</button></div>`;
+  };
   U.heart = (t, text) => `<span class="ht6 ${text ? 'txt' : ''}" data-re="${esc(t.id)}" data-lets-title="${esc(U.name(t))}" data-lets-tags="${esc(L.trackTags(t).join(','))}"><button type="button" class="${text ? 'bt6' : ''}" data-re-val="1" aria-pressed="false" aria-label="좋아요" title="좋아요">${U.ic('heart', text ? 20 : 0)}${text ? '<span>좋아요</span>' : ''}</button></span>`;
   U.repaint = (root) => { if (window.LetsAuth) window.LetsAuth.repaint(root || document); };
   U.top = (html) => { const e = document.getElementById('top6'); if (e) { e.innerHTML = html || ''; if (window.LDSHScroll && window.LDSHScroll.scan) window.LDSHScroll.scan(e); } };
