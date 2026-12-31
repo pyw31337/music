@@ -1,6 +1,6 @@
 // 평문 링크화: 정확 1건 상세, 동명 검색, 모호 평문(SDK 규칙)
 (function(){
- var SDK='https://pyw31337.github.io/lets/sdk/lets-entity.js?v=20261230';
+ var SDK='https://pyw31337.github.io/lets-sdk/sdk/lets-entity.js?v=20261230';
  var RULES=[['[data-artist],.artist-name','person'],['[data-track],.track-title,.song-title','music_track'],['[data-playlist],.playlist-title','music_playlist']];
  var NAMES={person:['아이유','임영웅','이찬원','김호중'],org:['방탄소년단','블랙핑크','뉴진스','세븐틴']};
  function mark(){

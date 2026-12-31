@@ -1,7 +1,7 @@
 /* 렛츠 통합 계정·활동 SDK — lets-auth.js (v2 · 2026-12-11)
    ────────────────────────────────────────────────────────────────────────
    pyw31337.github.io 의 모든 렛츠 서비스가 이 파일 하나로 함께 쓴다.
-     <script src="https://pyw31337.github.io/lets/sdk/lets-auth.js?v=20261224a"></script>
+     <script src="https://pyw31337.github.io/lets-sdk/sdk/lets-auth.js?v=20261224a"></script>
    서비스 구분은 <html data-lets-app="news"> 또는 주소 첫 조각(/news/…)으로 정한다.
 
    제공하는 것
@@ -26,7 +26,7 @@
   const APPS = {
     lets: '렛츠허브', news: '렛츠뉴스', people: '렛츠피플', insu: '렛츠인슈', law: '렛츠로',
     asset: '렛츠에셋', music: '렛츠뮤직', art: '렛츠아트', calendar: '렛츠캘린더', cctv: '렛츠뷰',
-    culture: '렛츠컬처', camp: '렛츠캠핑', meat: '렛츠미트', pick: '렛츠픽', hair: '렛츠헤어',
+    culture: '컬처플로우', camp: '렛츠캠핑', meat: '렛츠미트', pick: '렛츠픽', hair: '렛츠헤어',
     all: '포트폴리오', cart: '렛츠카트', metro: '렛츠메트로',
   };
 
@@ -34,7 +34,7 @@
      모달·바텀시트가 아니라 서비스마다 자기 마이페이지 페이지로 이동한다.
      그 페이지는 lets-mypage.js 가 그리고, 자기 서비스 기록(?app=)만 보여 준다. */
   const MY_PAGE = {
-    lets: 'https://pyw31337.github.io/lets/me.html',
+    lets: 'https://pyw31337.github.io/lets-sdk/me.html',
     asset: 'https://pyw31337.github.io/asset/me.html',
     art: 'https://pyw31337.github.io/art/me.html',
     cart: 'https://pyw31337.github.io/cart/me.html',
@@ -56,7 +56,7 @@
 
   /* 서비스별 '내 화면' — 마이페이지 안에서 바로 연다 */
   const SERVICE_LINKS = {
-    lets: [['내 활동 전체', 'https://pyw31337.github.io/lets/me.html']],
+    lets: [['내 활동 전체', 'https://pyw31337.github.io/lets-sdk/me.html']],
     music: [['취향 분석', 'https://pyw31337.github.io/music/taste.html'], ['내 플레이리스트', 'https://pyw31337.github.io/music/playlists.html'], ['감상 통계', 'https://pyw31337.github.io/music/stats.html']],
     art: [['내 컬렉션·좋아요', 'https://pyw31337.github.io/art/collection.html'], ['내 취향', 'https://pyw31337.github.io/art/taste.html'], ['화면·액자 설정', 'https://pyw31337.github.io/art/settings.html']],
     cart: [['내 장바구니·좋아요', 'https://pyw31337.github.io/cart/my/'], ['가격 트래커', 'https://pyw31337.github.io/cart/tracker/'], ['내 취향', 'https://pyw31337.github.io/cart/taste.html'], ['렛츠카트 허브', 'https://pyw31337.github.io/cart/hub/']],
@@ -119,7 +119,7 @@
       if (document.querySelector('link[data-lets-auth]')) return;
       const l = document.createElement('link');
       l.rel = 'stylesheet';
-      l.href = (SDK_BASE || 'https://pyw31337.github.io/lets/sdk') + '/lets-auth.css?v=' + VERSION;
+      l.href = (SDK_BASE || 'https://pyw31337.github.io/lets-sdk/sdk') + '/lets-auth.css?v=' + VERSION;
       l.setAttribute('data-lets-auth', '');
       (document.head || document.documentElement).appendChild(l);
     } catch (e) { /* 무시 */ }
@@ -1160,7 +1160,7 @@
     if (attr) { try { return new URL(attr, location.href).href.replace(/\/?$/, '/'); } catch (e) { /* 아래로 */ } }
     const seg = (location.pathname.split('/')[1] || '').toLowerCase();
     if (APPS[seg]) return location.origin + '/' + seg + '/';
-    return (SDK_BASE || 'https://pyw31337.github.io/lets/sdk').replace(/\/sdk$/, '') + '/';
+    return (SDK_BASE || 'https://pyw31337.github.io/lets-sdk/sdk').replace(/\/sdk$/, '') + '/';
   })();
   const SEARCH_CONF = window.LETS_SEARCH || {};
   const INDEX_URL = SEARCH_CONF.index
@@ -1169,7 +1169,7 @@
   const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
   const chosen = (s) => String(s).replace(/[가-힣]/g, (c) => CHO[Math.floor((c.charCodeAt(0) - 44032) / 588)]).toLowerCase();
   const indexCache = {};
-  const CENTRAL_INDEX = (SDK_BASE || 'https://pyw31337.github.io/lets/sdk').replace(/\/sdk$/, '') + '/search/' + APP + '.json';
+  const CENTRAL_INDEX = (SDK_BASE || 'https://pyw31337.github.io/lets-sdk/sdk').replace(/\/sdk$/, '') + '/search/' + APP + '.json';
   function loadSearchIndex() {
     if (!indexCache[APP]) {
       const fetchJson = (url) => fetch(url, { credentials: 'omit' }).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
